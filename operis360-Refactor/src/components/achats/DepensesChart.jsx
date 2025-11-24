@@ -1,0 +1,78 @@
+import React, { useMemo } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { TrendingDown } from 'lucide-react';
+import { format, parseISO, startOfMonth } from 'date-fns';
+import { fr } from 'date-fns/locale';
+
+export default function DepensesChart({ achats }) {
+  const data = useMemo(() => {
+    const monthlyData = {};
+    
+    achats.forEach(a => {
+      const monthKey = format(startOfMonth(parseISO(a.date_achat)), 'yyyy-MM');
+      if (!monthlyData[monthKey]) {
+        monthlyData[monthKey] = 0;
+      }
+      monthlyData[monthKey] += a.montant_ttc;
+    });
+
+    return Object.entries(monthlyData)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([month, total]) => ({
+        month: format(parseISO(month + '-01'), 'MMM yyyy', { locale: fr }),
+        montant: Math.round(total)
+      }));
+  }, [achats]);
+
+  return (
+    <Card className="border-none shadow-lg">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-slate-900">
+          <TrendingDown className="w-5 h-5 text-orange-600" />
+          Évolution des achats
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <ResponsiveContainer width="100%" height={300}>
+          <AreaChart data={data}>
+            <defs>
+              <linearGradient id="colorAchats" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor="#ea580c" stopOpacity={0.8}/>
+                <stop offset="95%" stopColor="#ea580c" stopOpacity={0}/>
+              </linearGradient>
+            </defs>
+            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+            <XAxis 
+              dataKey="month" 
+              stroke="#64748b"
+              style={{ fontSize: '12px' }}
+            />
+            <YAxis 
+              stroke="#64748b"
+              style={{ fontSize: '12px' }}
+              tickFormatter={(value) => `${(value / 1000).toFixed(0)}k €`}
+            />
+            <Tooltip 
+              formatter={(value) => [`${value.toLocaleString('fr-FR')} €`, 'Achats']}
+              contentStyle={{ 
+                borderRadius: '12px', 
+                border: 'none', 
+                boxShadow: '0 10px 40px rgba(0,0,0,0.1)',
+                padding: '12px'
+              }}
+            />
+            <Area 
+              type="monotone" 
+              dataKey="montant" 
+              stroke="#ea580c" 
+              strokeWidth={3}
+              fillOpacity={1} 
+              fill="url(#colorAchats)" 
+            />
+          </AreaChart>
+        </ResponsiveContainer>
+      </CardContent>
+    </Card>
+  );
+}

@@ -1,0 +1,339 @@
+import React, { useState, useEffect } from "react";
+import { base44 } from "@/api/base44Client";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Plus, Trash2, X } from "lucide-react";
+import { toast } from "sonner";
+
+export default function DocumentForm({ type, onClose, document }) {
+  const queryClient = useQueryClient();
+  const isDevis = type === 'devis';
+  
+  const [formData, setFormData] = useState({
+    client_id: document?.client_id || '',
+    date_emission: document?.date_emission || new Date().toISOString().split('T')[0],
+    date_validite: document?.date_validite || '',
+    date_echeance: document?.date_echeance || '',
+    lignes: document?.lignes || [],
+    notes: document?.notes || '',
+    statut: document?.statut || (isDevis ? 'Brouillon' : 'Non payée'),
+  });
+
+  const { data: clients = [] } = useQuery({
+    queryKey: ['clients'],
+    queryFn: () => base44.entities.Client.list(),
+  });
+
+  const { data: produits = [] } = useQuery({
+    queryKey: ['produits'],
+    queryFn: () => base44.entities.Produit.list(),
+  });
+
+  const { data: config } = useQuery({
+    queryKey: ['config'],
+    queryFn: async () => {
+      const configs = await base44.entities.Configuration.list();
+      return configs[0];
+    },
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async (data) => {
+      const client = clients.find(c => c.id === data.client_id);
+      
+      // Générer le numéro
+      const now = new Date();
+      const year = now.getFullYear();
+      const prefix = isDevis ? 'DEV' : 'FAC';
+      const numero = `${prefix}-${year}-${String(Math.floor(Math.random() * 9999) + 1).padStart(4, '0')}`;
+      
+      const docData = {
+        ...data,
+        [isDevis ? 'numero_devis' : 'numero_facture']: numero,
+        client_nom: client?.nom || '',
+      };
+      
+      if (isDevis) {
+        return base44.entities.Devis.create(docData);
+      } else {
+        return base44.entities.Facture.create(docData);
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [isDevis ? 'devis' : 'factures'] });
+      toast.success(`${isDevis ? 'Devis' : 'Facture'} créé avec succès`);
+      onClose();
+    },
+    onError: (error) => {
+      toast.error(`Erreur: ${error.message}`);
+    }
+  });
+
+  const addLigne = () => {
+    setFormData({
+      ...formData,
+      lignes: [...formData.lignes, {
+        produit_id: '',
+        produit_nom: '',
+        quantite: 1,
+        prix_unitaire_ht: 0,
+        remise: 0,
+        tva: config?.taux_tva_defaut || 18,
+        total_ht: 0,
+      }]
+    });
+  };
+
+  const updateLigne = (index, field, value) => {
+    const newLignes = [...formData.lignes];
+    newLignes[index][field] = value;
+    
+    if (field === 'produit_id') {
+      const produit = produits.find(p => p.id === value);
+      if (produit) {
+        newLignes[index].produit_nom = produit.nom;
+        newLignes[index].prix_unitaire_ht = produit.prix_vente_ht || 0;
+        newLignes[index].tva = produit.tva || config?.taux_tva_defaut || 18;
+      }
+    }
+    
+    // Calculer le total HT
+    const quantite = parseFloat(newLignes[index].quantite) || 0;
+    const prixUnitaire = parseFloat(newLignes[index].prix_unitaire_ht) || 0;
+    const remise = parseFloat(newLignes[index].remise) || 0;
+    newLignes[index].total_ht = (quantite * prixUnitaire) - remise;
+    
+    setFormData({ ...formData, lignes: newLignes });
+  };
+
+  const removeLigne = (index) => {
+    const newLignes = formData.lignes.filter((_, i) => i !== index);
+    setFormData({ ...formData, lignes: newLignes });
+  };
+
+  const calculateTotals = () => {
+    const montant_ht = formData.lignes.reduce((sum, ligne) => sum + (ligne.total_ht || 0), 0);
+    const montant_tva = formData.lignes.reduce((sum, ligne) => {
+      const tva = (ligne.total_ht || 0) * ((ligne.tva || 0) / 100);
+      return sum + tva;
+    }, 0);
+    const montant_ttc = montant_ht + montant_tva;
+
+    return { montant_ht, montant_tva, montant_ttc, montant_total: montant_ttc };
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    
+    if (!formData.client_id) {
+      toast.error('Veuillez sélectionner un client');
+      return;
+    }
+    
+    if (formData.lignes.length === 0) {
+      toast.error('Veuillez ajouter au moins une ligne');
+      return;
+    }
+    
+    const totals = calculateTotals();
+    createMutation.mutate({ ...formData, ...totals });
+  };
+
+  const totals = calculateTotals();
+
+  return (
+    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 overflow-y-auto">
+      <Card className="w-full max-w-4xl my-8">
+        <CardHeader>
+          <div className="flex justify-between items-center">
+            <CardTitle>Nouveau {isDevis ? 'devis' : 'facture'}</CardTitle>
+            <Button variant="ghost" size="icon" onClick={onClose}>
+              <X className="w-4 h-4" />
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div className="grid md:grid-cols-2 gap-4">
+              <div>
+                <Label>Client *</Label>
+                <Select value={formData.client_id} onValueChange={(value) => setFormData({...formData, client_id: value})}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Sélectionner un client" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {clients.map(client => (
+                      <SelectItem key={client.id} value={client.id}>
+                        {client.nom}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label>Date d'émission *</Label>
+                <Input
+                  type="date"
+                  value={formData.date_emission}
+                  onChange={(e) => setFormData({...formData, date_emission: e.target.value})}
+                  required
+                />
+              </div>
+
+              <div>
+                <Label>{isDevis ? 'Date de validité' : "Date d'échéance"} *</Label>
+                <Input
+                  type="date"
+                  value={isDevis ? formData.date_validite : formData.date_echeance}
+                  onChange={(e) => setFormData({
+                    ...formData,
+                    [isDevis ? 'date_validite' : 'date_echeance']: e.target.value
+                  })}
+                  required
+                />
+              </div>
+
+              {isDevis && (
+                <div>
+                  <Label>Statut</Label>
+                  <Select value={formData.statut} onValueChange={(value) => setFormData({...formData, statut: value})}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Brouillon">Brouillon</SelectItem>
+                      <SelectItem value="Envoyé">Envoyé</SelectItem>
+                      <SelectItem value="Accepté">Accepté</SelectItem>
+                      <SelectItem value="Refusé">Refusé</SelectItem>
+                      <SelectItem value="Expiré">Expiré</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+            </div>
+
+            <div>
+              <div className="flex justify-between items-center mb-4">
+                <Label>Lignes du document *</Label>
+                <Button type="button" variant="outline" size="sm" onClick={addLigne}>
+                  <Plus className="w-4 h-4 mr-2" />
+                  Ajouter une ligne
+                </Button>
+              </div>
+
+              <div className="space-y-4">
+                {formData.lignes.map((ligne, index) => (
+                  <div key={index} className="p-4 bg-slate-50 rounded-lg space-y-3">
+                    <div className="grid md:grid-cols-5 gap-3">
+                      <div className="md:col-span-2">
+                        <Label className="text-xs">Produit</Label>
+                        <Select
+                          value={ligne.produit_id}
+                          onValueChange={(value) => updateLigne(index, 'produit_id', value)}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Sélectionner" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {produits.map(produit => (
+                              <SelectItem key={produit.id} value={produit.id}>
+                                {produit.nom}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      <div>
+                        <Label className="text-xs">Quantité</Label>
+                        <Input
+                          type="number"
+                          value={ligne.quantite}
+                          onChange={(e) => updateLigne(index, 'quantite', e.target.value)}
+                          min="0"
+                          step="0.01"
+                        />
+                      </div>
+
+                      <div>
+                        <Label className="text-xs">Prix unitaire HT</Label>
+                        <Input
+                          type="number"
+                          value={ligne.prix_unitaire_ht}
+                          onChange={(e) => updateLigne(index, 'prix_unitaire_ht', e.target.value)}
+                          min="0"
+                          step="0.01"
+                        />
+                      </div>
+
+                      <div>
+                        <Label className="text-xs">Total HT</Label>
+                        <Input
+                          type="number"
+                          value={ligne.total_ht.toFixed(2)}
+                          disabled
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex justify-end">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => removeLigne(index)}
+                      >
+                        <Trash2 className="w-4 h-4 mr-2" />
+                        Supprimer
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="bg-slate-50 p-4 rounded-lg space-y-2">
+              <div className="flex justify-between text-sm">
+                <span>Total HT:</span>
+                <span className="font-semibold">{totals.montant_ht.toFixed(2)} FCFA</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span>TVA:</span>
+                <span className="font-semibold">{totals.montant_tva.toFixed(2)} FCFA</span>
+              </div>
+              <div className="flex justify-between text-lg font-bold border-t pt-2">
+                <span>Total TTC:</span>
+                <span>{totals.montant_ttc.toFixed(2)} FCFA</span>
+              </div>
+            </div>
+
+            <div>
+              <Label>Notes</Label>
+              <Textarea
+                value={formData.notes}
+                onChange={(e) => setFormData({...formData, notes: e.target.value})}
+                rows={3}
+                placeholder="Notes ou conditions particulières..."
+              />
+            </div>
+
+            <div className="flex justify-end gap-3">
+              <Button type="button" variant="outline" onClick={onClose}>
+                Annuler
+              </Button>
+              <Button type="submit" disabled={createMutation.isPending}>
+                {createMutation.isPending ? 'Création...' : `Créer le ${isDevis ? 'devis' : 'la facture'}`}
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
