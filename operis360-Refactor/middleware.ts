@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { auth } from "@/lib/auth";
+import { jwtVerify } from "jose";
 
-export default auth(async (req) => {
+export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   // Pages publiques (sans authentification requise)
@@ -12,8 +12,8 @@ export default auth(async (req) => {
     '/forgot-password',
     '/api/auth',
     '/home-page',
-    '/cgu', // Conditions générales d'utilisation
-    '/', // Page d'accueil racine
+    '/cgu',
+    '/',
   ];
 
   // Pages accessibles pour les comptes non actifs (pending/suspended)
@@ -32,37 +32,49 @@ export default auth(async (req) => {
     return NextResponse.next();
   }
 
-  // Vérifier si l'utilisateur est authentifié
-  if (!req.auth) {
+  // Vérifier l'authentification via le cookie JWT
+  const token = req.cookies.get('authjs.session-token')?.value || req.cookies.get('__Secure-authjs.session-token')?.value;
+
+  if (!token) {
     const loginUrl = new URL('/login', req.url);
     loginUrl.searchParams.set('callbackUrl', pathname);
     return NextResponse.redirect(loginUrl);
   }
 
-  // Vérifier le rôle et le statut d'abonnement
-  const userRole = req.auth.user?.role;
-  const subscriptionStatus = req.auth.user?.subscriptionStatus;
+  try {
+    // Décoder le JWT pour obtenir les informations utilisateur
+    const secret = new TextEncoder().encode(process.env.AUTH_SECRET);
+    const { payload } = await jwtVerify(token, secret);
 
-  // Les administrateurs ont toujours accès complet
-  if (userRole === 'admin') {
-    return NextResponse.next();
-  }
+    const userRole = payload.role as string | undefined;
+    const subscriptionStatus = payload.subscriptionStatus as string | undefined;
 
-  // Si le compte n'est pas actif (pending, suspended, cancelled)
-  if (subscriptionStatus !== 'active') {
-    // Autoriser l'accès aux pages de paiement/activation
-    if (isRestrictedAccessPath) {
+    // Les administrateurs ont toujours accès complet
+    if (userRole === 'admin') {
       return NextResponse.next();
     }
 
-    // Rediriger vers la page d'activation pour toutes les autres routes
-    const pendingUrl = new URL('/pending-activation', req.url);
-    return NextResponse.redirect(pendingUrl);
-  }
+    // Si le compte n'est pas actif (pending, suspended, cancelled)
+    if (subscriptionStatus !== 'active') {
+      // Autoriser l'accès aux pages de paiement/activation
+      if (isRestrictedAccessPath) {
+        return NextResponse.next();
+      }
 
-  // Compte actif : accès complet
-  return NextResponse.next();
-});
+      // Rediriger vers la page d'activation pour toutes les autres routes
+      const pendingUrl = new URL('/pending-activation', req.url);
+      return NextResponse.redirect(pendingUrl);
+    }
+
+    // Compte actif : accès complet
+    return NextResponse.next();
+  } catch (error) {
+    // Token invalide, rediriger vers login
+    const loginUrl = new URL('/login', req.url);
+    loginUrl.searchParams.set('callbackUrl', pathname);
+    return NextResponse.redirect(loginUrl);
+  }
+}
 
 export const config = {
   matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
