@@ -25,7 +25,8 @@ export function middleware(req: NextRequest) {
   }
 
   // Vérifier si l'utilisateur est authentifié via le cookie de session
-  const token = req.cookies.get('next-auth.session-token') || req.cookies.get('__Secure-next-auth.session-token');
+  const token = req.cookies.get('authjs.session-token') ||
+                req.cookies.get('__Secure-authjs.session-token');
 
   if (!token) {
     const loginUrl = new URL('/login', req.url);

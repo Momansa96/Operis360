@@ -35,9 +35,11 @@ function LoginForm() {
 
       if (result?.error) {
         setError('Email ou mot de passe incorrect');
+      } else if (result?.ok) {
+        // Force full page reload to ensure cookie is set before middleware check
+        window.location.href = callbackUrl;
       } else {
-        router.push(callbackUrl);
-        router.refresh();
+        setError('Erreur de connexion');
       }
     } catch (error) {
       setError('Une erreur est survenue');
