@@ -166,11 +166,13 @@ export default function Layout({ children, currentPageName }) {
     return children;
   }
 
-  const allNavigationItems = user?.role === 'admin' 
-    ? [...NAVIGATION_ITEMS, ...ADMIN_ITEMS] 
+  const allNavigationItems = user?.role === 'admin'
+    ? [...NAVIGATION_ITEMS, ...ADMIN_ITEMS]
     : NAVIGATION_ITEMS;
 
-  const isPending = user?.account_status !== 'active' && user?.role !== 'admin';
+  const subscriptionStatus = user?.subscriptionStatus;
+  const isActive = subscriptionStatus === 'active' || user?.role === 'admin';
+  const isPending = !isActive;
 
   return (
     <SidebarProvider>
@@ -198,21 +200,22 @@ export default function Layout({ children, currentPageName }) {
           
           <SidebarContent className="p-3">
             {isPending && (
-              <div className="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-lg">
-                <p className="text-xs text-amber-800 font-medium mb-2">
-                  ⚠️ Compte en attente d'activation
+              <div className="mb-4 p-3 bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-300 rounded-lg shadow-sm">
+                <p className="text-xs text-amber-900 font-bold mb-1 flex items-center gap-1">
+                  <span className="text-base">⚠️</span> Compte non actif
                 </p>
-                <p className="text-xs text-amber-600 mb-3">
-                  Payez votre abonnement pour activer votre compte
+                <p className="text-xs text-amber-700 mb-3">
+                  Activez votre abonnement pour accéder à toutes les fonctionnalités
                 </p>
-                <Button
-                  size="sm"
-                  onClick={() => router.push(createPageUrl("Checkout"))}
-                  className="w-full bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-600"
-                >
-                  <CreditCard className="w-3 h-3 mr-2" />
-                  Payer maintenant
-                </Button>
+                <Link href="/pricing">
+                  <Button
+                    size="sm"
+                    className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-semibold"
+                  >
+                    <CreditCard className="w-3 h-3 mr-2" />
+                    Activer maintenant
+                  </Button>
+                </Link>
               </div>
             )}
 
@@ -223,23 +226,38 @@ export default function Layout({ children, currentPageName }) {
                 </SidebarGroupLabel>
                 <SidebarGroupContent>
                   <SidebarMenu>
-                    {section.items.map((item) => (
-                      <SidebarMenuItem key={item.title}>
-                        <SidebarMenuButton
-                          asChild
-                          className={`hover:bg-blue-50 hover:text-blue-900 transition-all duration-200 rounded-xl mb-1 ${
-                            pathname === item.url
-                              ? 'bg-gradient-to-r from-blue-900 to-blue-700 text-white shadow-md'
-                              : 'text-slate-600'
-                          }`}
-                        >
-                          <Link href={item.url} className="flex items-center gap-3 px-4 py-3">
-                            <item.icon className="w-5 h-5" />
-                            <span className="font-medium">{item.title}</span>
-                          </Link>
-                        </SidebarMenuButton>
-                      </SidebarMenuItem>
-                    ))}
+                    {section.items.map((item) => {
+                      // Les items admin ne sont jamais désactivés
+                      const isAdminSection = section.section === "Administration";
+                      const isDisabled = isPending && !isAdminSection;
+                      return (
+                        <SidebarMenuItem key={item.title}>
+                          <SidebarMenuButton
+                            asChild={!isDisabled}
+                            disabled={isDisabled}
+                            className={`transition-all duration-200 rounded-xl mb-1 ${
+                              isDisabled
+                                ? 'opacity-40 cursor-not-allowed bg-slate-100 text-slate-400'
+                                : pathname === item.url
+                                ? 'bg-gradient-to-r from-blue-900 to-blue-700 text-white shadow-md'
+                                : 'text-slate-600 hover:bg-blue-50 hover:text-blue-900'
+                            }`}
+                          >
+                            {isDisabled ? (
+                              <div className="flex items-center gap-3 px-4 py-3">
+                                <item.icon className="w-5 h-5" />
+                                <span className="font-medium">{item.title}</span>
+                              </div>
+                            ) : (
+                              <Link href={item.url} className="flex items-center gap-3 px-4 py-3">
+                                <item.icon className="w-5 h-5" />
+                                <span className="font-medium">{item.title}</span>
+                              </Link>
+                            )}
+                          </SidebarMenuButton>
+                        </SidebarMenuItem>
+                      );
+                    })}
                   </SidebarMenu>
                 </SidebarGroupContent>
               </SidebarGroup>
@@ -264,6 +282,11 @@ export default function Layout({ children, currentPageName }) {
                       <p className="text-xs text-slate-500 truncate">
                         {user?.email}
                       </p>
+                      {isPending && (
+                        <span className="inline-block mt-1 px-2 py-0.5 bg-amber-100 text-amber-700 text-[10px] font-semibold rounded">
+                          Non activé
+                        </span>
+                      )}
                     </div>
                   </div>
                 </Button>

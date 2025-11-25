@@ -1,6 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -11,23 +8,24 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
-// ====================================
-// AUTHENTIFICATION (NextAuth)
-// ====================================
-
 model User {
-  id            String    @id @default(cuid())
-  name          String?
-  email         String    @unique
-  emailVerified DateTime?
-  image         String?
-  password      String?
-  role          String    @default("user") // 'admin', 'user'
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  id                 String    @id @default(cuid())
+  name               String?
+  email              String    @unique
+  emailVerified      DateTime?
+  image              String?
+  password           String?
+  role               String    @default("user")
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  subscriptionStatus String    @default("pending")
+  subscriptionPlan   String?
+  subscriptionDate   DateTime?
+  subscriptionExpiry DateTime?
+  accounts           Account[]
+  sessions           Session[]
 
-  accounts      Account[]
-  sessions      Session[]
+  @@index([subscriptionStatus])
 }
 
 model Account {
@@ -42,11 +40,9 @@ model Account {
   scope             String?
   id_token          String?
   session_state     String?
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([provider, providerAccountId])
 }
@@ -55,10 +51,9 @@ model Session {
   sessionToken String   @unique
   userId       String
   expires      DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
 
   @@index([userId])
 }
@@ -71,10 +66,6 @@ model VerificationToken {
   @@id([identifier, token])
 }
 
-// ====================================
-// ENTITÉS PRINCIPALES
-// ====================================
-
 model Client {
   id           String    @id @default(cuid())
   nom          String
@@ -84,36 +75,32 @@ model Client {
   created_by   String
   created_date DateTime  @default(now())
   updated_at   DateTime  @updatedAt
-
-  // Relations
-  factures     Facture[]
   devis        Devis[]
+  factures     Facture[]
 
   @@index([created_by])
   @@index([nom])
 }
 
 model Produit {
-  id              String            @id @default(cuid())
-  nom             String
-  description     String?
-  prix_vente      Float?            // Prix de vente TTC (legacy)
-  prix_vente_ht   Float?            // Prix de vente hors taxes
-  prix_achat      Float?
-  tva             Float?            @default(18) // Taux de TVA en %
-  categorie       String?
-  unite           String?           @default("Unité")
-  stock_actuel    Float?            @default(0)
-  stock           Float?            @default(0) // Alias pour compatibilité
-  stock_initial   Float?            @default(0) // Stock de départ
-  stock_minimum   Float?            @default(5) // Seuil d'alerte
-  actif           Boolean           @default(true) // Produit actif/inactif
-  created_by      String
-  created_date    DateTime          @default(now())
-  updated_at      DateTime          @updatedAt
-
-  // Relations
-  mouvements      MouvementStock[]
+  id            String           @id @default(cuid())
+  nom           String
+  description   String?
+  prix_vente    Float?
+  prix_achat    Float?
+  categorie     String?
+  unite         String?
+  stock_actuel  Float?           @default(0)
+  created_by    String
+  created_date  DateTime         @default(now())
+  updated_at    DateTime         @updatedAt
+  actif         Boolean          @default(true)
+  stock_initial Float?           @default(0)
+  stock_minimum Float?           @default(5)
+  prix_vente_ht Float?
+  tva           Float?           @default(18)
+  stock         Float?           @default(0)
+  mouvements    MouvementStock[]
 
   @@index([created_by])
   @@index([nom])
@@ -123,16 +110,14 @@ model Produit {
 }
 
 model Fournisseur {
-  id           String               @id @default(cuid())
+  id           String             @id @default(cuid())
   nom          String
   email        String?
   telephone    String?
   adresse      String?
   created_by   String
-  created_date DateTime             @default(now())
-  updated_at   DateTime             @updatedAt
-
-  // Relations
+  created_date DateTime           @default(now())
+  updated_at   DateTime           @updatedAt
   achats       AchatFournisseur[]
 
   @@index([created_by])
@@ -140,23 +125,21 @@ model Fournisseur {
 }
 
 model Facture {
-  id             String     @id @default(cuid())
-  numero         String     @unique
-  client_id      String
-  date_emission  DateTime
-  date_echeance  DateTime?
-  montant_total  Float
-  montant_paye   Float?     @default(0)
-  statut         String     // 'brouillon', 'envoyee', 'payee', 'annulee'
-  notes          String?
-  items          String     // JSON stringifié
-  created_by     String
-  created_date   DateTime   @default(now())
-  updated_at     DateTime   @updatedAt
-
-  // Relations
-  client         Client     @relation(fields: [client_id], references: [id], onDelete: Cascade)
-  paiements      Paiement[]
+  id            String     @id @default(cuid())
+  numero        String     @unique
+  client_id     String
+  date_emission DateTime
+  date_echeance DateTime?
+  montant_total Float
+  montant_paye  Float?     @default(0)
+  statut        String
+  notes         String?
+  items         String
+  created_by    String
+  created_date  DateTime   @default(now())
+  updated_at    DateTime   @updatedAt
+  client        Client     @relation(fields: [client_id], references: [id], onDelete: Cascade)
+  paiements     Paiement[]
 
   @@index([client_id])
   @@index([created_by])
@@ -165,21 +148,19 @@ model Facture {
 }
 
 model Devis {
-  id             String    @id @default(cuid())
-  numero         String    @unique
-  client_id      String
-  date_emission  DateTime
-  date_validite  DateTime?
-  montant_total  Float
-  statut         String    // 'brouillon', 'envoye', 'accepte', 'refuse', 'expire'
-  notes          String?
-  items          String    // JSON stringifié
-  created_by     String
-  created_date   DateTime  @default(now())
-  updated_at     DateTime  @updatedAt
-
-  // Relations
-  client         Client    @relation(fields: [client_id], references: [id], onDelete: Cascade)
+  id            String    @id @default(cuid())
+  numero        String    @unique
+  client_id     String
+  date_emission DateTime
+  date_validite DateTime?
+  montant_total Float
+  statut        String
+  notes         String?
+  items         String
+  created_by    String
+  created_date  DateTime  @default(now())
+  updated_at    DateTime  @updatedAt
+  client        Client    @relation(fields: [client_id], references: [id], onDelete: Cascade)
 
   @@index([client_id])
   @@index([created_by])
@@ -188,19 +169,17 @@ model Devis {
 }
 
 model Paiement {
-  id             String   @id @default(cuid())
-  facture_id     String
-  montant        Float
-  date_paiement  DateTime
-  mode_paiement  String   // 'especes', 'virement', 'cheque', 'carte', 'mobile'
-  reference      String?
-  notes          String?
-  created_by     String
-  created_date   DateTime @default(now())
-  updated_at     DateTime @updatedAt
-
-  // Relations
-  facture        Facture  @relation(fields: [facture_id], references: [id], onDelete: Cascade)
+  id            String   @id @default(cuid())
+  facture_id    String
+  montant       Float
+  date_paiement DateTime
+  mode_paiement String
+  reference     String?
+  notes         String?
+  created_by    String
+  created_date  DateTime @default(now())
+  updated_at    DateTime @updatedAt
+  facture       Facture  @relation(fields: [facture_id], references: [id], onDelete: Cascade)
 
   @@index([facture_id])
   @@index([created_by])
@@ -209,13 +188,13 @@ model Paiement {
 
 model Depense {
   id                 String   @id @default(cuid())
-  designation        String   // Nouveau: remplace libelle
-  fournisseur        String   // Nouveau: nom du fournisseur
-  quantite           Float    // Nouveau
-  prix_unitaire      Float    // Nouveau
+  designation        String
+  fournisseur        String
+  quantite           Float
+  prix_unitaire      Float
   montant            Float
   categorie          String?
-  classification_abc String?  // Nouveau: A, B, ou C
+  classification_abc String?
   date               DateTime
   mode_paiement      String?
   notes              String?
@@ -231,19 +210,17 @@ model Depense {
 }
 
 model AchatFournisseur {
-  id             String                  @id @default(cuid())
+  id             String                @id @default(cuid())
   fournisseur_id String
-  numero         String                  @unique
+  numero         String                @unique
   date_achat     DateTime
   montant_total  Float
-  statut         String                  // 'brouillon', 'validee', 'payee', 'annulee'
-  items          String                  // JSON stringifié
+  statut         String
+  items          String
   created_by     String
-  created_date   DateTime                @default(now())
-  updated_at     DateTime                @updatedAt
-
-  // Relations
-  fournisseur    Fournisseur             @relation(fields: [fournisseur_id], references: [id], onDelete: Cascade)
+  created_date   DateTime              @default(now())
+  updated_at     DateTime              @updatedAt
+  fournisseur    Fournisseur           @relation(fields: [fournisseur_id], references: [id], onDelete: Cascade)
   paiements      PaiementFournisseur[]
 
   @@index([fournisseur_id])
@@ -253,18 +230,16 @@ model AchatFournisseur {
 }
 
 model PaiementFournisseur {
-  id             String           @id @default(cuid())
-  achat_id       String
-  montant        Float
-  date_paiement  DateTime
-  mode_paiement  String
-  reference      String?
-  created_by     String
-  created_date   DateTime         @default(now())
-  updated_at     DateTime         @updatedAt
-
-  // Relations
-  achat          AchatFournisseur @relation(fields: [achat_id], references: [id], onDelete: Cascade)
+  id            String           @id @default(cuid())
+  achat_id      String
+  montant       Float
+  date_paiement DateTime
+  mode_paiement String
+  reference     String?
+  created_by    String
+  created_date  DateTime         @default(now())
+  updated_at    DateTime         @updatedAt
+  achat         AchatFournisseur @relation(fields: [achat_id], references: [id], onDelete: Cascade)
 
   @@index([achat_id])
   @@index([created_by])
@@ -293,15 +268,15 @@ model Emprunt {
   libelle           String
   montant_initial   Float
   montant_restant   Float
-  montant_rembourse Float?   @default(0) // Montant total remboursé
   taux_interet      Float?
   duree_mois        Int?
   date_debut        DateTime
-  statut            String?  @default("En cours") // 'En cours', 'Soldé', 'En retard'
-  paiements         String?  // JSON stringifié des paiements
   created_by        String
   created_date      DateTime @default(now())
   updated_at        DateTime @updatedAt
+  montant_rembourse Float?   @default(0)
+  statut            String?  @default("En cours")
+  paiements         String?
 
   @@index([created_by])
   @@index([date_debut])
@@ -309,26 +284,24 @@ model Emprunt {
 }
 
 model MouvementStock {
-  id              String   @id @default(cuid())
-  produit_id      String
-  produit_nom     String?  // Nom du produit au moment du mouvement
-  type            String   // 'entree' ou 'sortie'
-  type_mouvement  String?  // 'Entrée', 'Sortie', 'Ajustement', 'Inventaire'
-  quantite        Float
-  date            DateTime
-  date_mouvement  DateTime? // Alias pour compatibilité
-  motif           String?
-  origine         String?  // 'Achat', 'Vente', 'Ajustement manuel', etc.
-  prix_unitaire   Float?   // Prix unitaire au moment du mouvement
-  valeur_totale   Float?   // Valeur totale du mouvement
-  stock_apres     Float?   // Stock après le mouvement
-  notes           String?  // Notes supplémentaires
-  created_by      String
-  created_date    DateTime @default(now())
-  updated_at      DateTime @updatedAt
-
-  // Relations
-  produit         Produit  @relation(fields: [produit_id], references: [id], onDelete: Cascade)
+  id             String    @id @default(cuid())
+  produit_id     String
+  type           String
+  quantite       Float
+  date           DateTime
+  motif          String?
+  created_by     String
+  created_date   DateTime  @default(now())
+  updated_at     DateTime  @updatedAt
+  produit_nom    String?
+  type_mouvement String?
+  date_mouvement DateTime?
+  origine        String?
+  prix_unitaire  Float?
+  valeur_totale  Float?
+  stock_apres    Float?
+  notes          String?
+  produit        Produit   @relation(fields: [produit_id], references: [id], onDelete: Cascade)
 
   @@index([produit_id])
   @@index([created_by])

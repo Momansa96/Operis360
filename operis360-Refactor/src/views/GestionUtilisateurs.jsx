@@ -1,15 +1,12 @@
 'use client';
 
-
-import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Textarea } from "@/components/ui/textarea";
 import { Users, CheckCircle2, Clock, XCircle, Search, Calendar, AlertTriangle } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -20,114 +17,50 @@ export default function GestionUtilisateurs() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedUser, setSelectedUser] = useState(null);
   const [activationDate, setActivationDate] = useState(format(new Date(), 'yyyy-MM-dd'));
-  const [notes, setNotes] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const queryClient = useQueryClient();
 
-  const { data: currentUser, isLoading: loadingCurrentUser } = useQuery({
-    queryKey: ['current_user'],
-    queryFn: () => base44.auth.me()
-  });
+  const { data: session, status: sessionStatus } = useSession();
+  const currentUser = session?.user;
+  const loadingCurrentUser = sessionStatus === 'loading';
 
-  const { data: users = [], isLoading: loadingUsers, error: usersError } = useQuery({
+  const { data: usersData, isLoading: loadingUsers, error: usersError } = useQuery({
     queryKey: ['all_users'],
     queryFn: async () => {
-      try {
-        const response = await base44.functions.invoke('adminUsers', { action: 'listUsers' });
-        return response.data.users || [];
-      } catch (error) {
-        console.error("Erreur lors de la récupération des utilisateurs:", error);
-        throw error;
+      const response = await fetch('/api/admin/users');
+      if (!response.ok) {
+        throw new Error('Erreur lors de la récupération des utilisateurs');
       }
+      return response.json();
     },
     enabled: !!currentUser && currentUser?.role === 'admin',
   });
 
+  const users = usersData?.users || [];
+
   const activateMutation = useMutation({
-    mutationFn: async ({ userId, activationDate, notes, userEmail, userName }) => {
-      const endDate = format(addMonths(new Date(activationDate), 12), 'yyyy-MM-dd');
-      const response = await base44.functions.invoke('adminUsers', {
-        action: 'updateUser',
-        userId,
-        data: {
-          account_status: 'active',
-          activation_date: activationDate,
-          subscription_end_date: endDate,
-          notes_admin: notes
-        }
+    mutationFn: async ({ userId, activationDate }) => {
+      const response = await fetch('/api/admin/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'activate',
+          userId,
+          data: { activationDate }
+        })
       });
 
-      // Envoyer l'email de notification
-      await base44.integrations.Core.SendEmail({
-        to: userEmail,
-        subject: "🎉 Votre compte Operis360 a été activé !",
-        body: `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-            <div style="background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); padding: 30px; text-align: center; border-radius: 10px 10px 0 0;">
-              <h1 style="color: white; margin: 0; font-size: 28px;">Operis360</h1>
-            </div>
-            
-            <div style="background: #f8fafc; padding: 30px; border-radius: 0 0 10px 10px;">
-              <h2 style="color: #1e3a8a; margin-top: 0;">Bonjour ${userName},</h2>
-              
-              <p style="color: #334155; font-size: 16px; line-height: 1.6;">
-                Bonne nouvelle ! Votre compte Operis360 a été <strong style="color: #10b981;">activé avec succès</strong>.
-              </p>
-              
-              <div style="background: white; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #10b981;">
-                <p style="margin: 0; color: #334155; font-size: 14px;">
-                  <strong>Date d'activation :</strong> ${format(new Date(activationDate), 'dd/MM/yyyy')}<br/>
-                  <strong>Fin d'abonnement :</strong> ${format(addMonths(new Date(activationDate), 12), 'dd/MM/yyyy')}<br/>
-                  <strong>Durée :</strong> 12 mois d'accès complet
-                </p>
-              </div>
-              
-              <p style="color: #334155; font-size: 16px; line-height: 1.6;">
-                Vous pouvez maintenant profiter de toutes les fonctionnalités de la plateforme :
-              </p>
-              
-              <ul style="color: #334155; font-size: 15px; line-height: 1.8;">
-                <li>✅ Gestion complète des ventes et factures</li>
-                <li>✅ Suivi des stocks en temps réel</li>
-                <li>✅ Module de production</li>
-                <li>✅ Analyses et rapports détaillés</li>
-                <li>✅ Support prioritaire</li>
-              </ul>
-              
-              <div style="text-align: center; margin: 30px 0;">
-                <a href="${window.location.origin}" 
-                   style="background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); 
-                          color: white; 
-                          padding: 15px 40px; 
-                          text-decoration: none; 
-                          border-radius: 8px; 
-                          display: inline-block;
-                          font-weight: bold;
-                          font-size: 16px;">
-                  Accéder à Operis360
-                </a>
-              </div>
-              
-              <p style="color: #64748b; font-size: 14px; margin-top: 30px; padding-top: 20px; border-top: 1px solid #e2e8f0;">
-                Besoin d'aide ? Contactez-nous sur WhatsApp : <strong>+229 63 30 81 30</strong>
-              </p>
-              
-              <p style="color: #94a3b8; font-size: 12px; margin-top: 20px; text-align: center;">
-                © 2024 Operis360 - Logiciel de gestion d'entreprise
-              </p>
-            </div>
-          </div>
-        `
-      });
+      if (!response.ok) {
+        throw new Error('Erreur lors de l\'activation');
+      }
 
-      return response.data;
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['all_users'] });
       setSelectedUser(null);
-      setNotes("");
       setDialogOpen(false);
-      toast.success("Compte activé et email envoyé à l'utilisateur");
+      toast.success("Compte activé avec succès");
     },
     onError: (error) => {
       toast.error("Erreur lors de l'activation du compte");
@@ -137,14 +70,21 @@ export default function GestionUtilisateurs() {
 
   const expireMutation = useMutation({
     mutationFn: async (userId) => {
-      const response = await base44.functions.invoke('adminUsers', {
-        action: 'updateUser',
-        userId,
-        data: {
-          account_status: 'expired'
-        }
+      const response = await fetch('/api/admin/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'deactivate',
+          userId,
+          data: {}
+        })
       });
-      return response.data;
+
+      if (!response.ok) {
+        throw new Error('Erreur lors de la désactivation');
+      }
+
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['all_users'] });
@@ -154,68 +94,24 @@ export default function GestionUtilisateurs() {
 
   const migrateMutation = useMutation({
     mutationFn: async () => {
-      const usersToMigrate = users.filter(u => !u.account_status || u.account_status === 'pending');
-      const promises = usersToMigrate.map(async (user) => {
-        const response = await base44.functions.invoke('adminUsers', {
-          action: 'updateUser',
-          userId: user.id,
-          data: {
-            account_status: 'active',
-            activation_date: format(new Date(), 'yyyy-MM-dd'),
-            subscription_end_date: format(addMonths(new Date(), 12), 'yyyy-MM-dd'),
-            notes_admin: 'Migration automatique - compte existant activé'
-          }
-        });
-
-        // Envoyer email pour chaque utilisateur migré
-        await base44.integrations.Core.SendEmail({
-          to: user.email,
-          subject: "🎉 Votre compte Operis360 a été activé !",
-          body: `
-            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-              <div style="background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); padding: 30px; text-align: center; border-radius: 10px 10px 0 0;">
-                <h1 style="color: white; margin: 0; font-size: 28px;">Operis360</h1>
-              </div>
-              
-              <div style="background: #f8fafc; padding: 30px; border-radius: 0 0 10px 10px;">
-                <h2 style="color: #1e3a8a; margin-top: 0;">Bonjour ${user.full_name},</h2>
-                
-                <p style="color: #334155; font-size: 16px; line-height: 1.6;">
-                  Votre compte Operis360 a été <strong style="color: #10b981;">activé automatiquement</strong> pour 12 mois.
-                </p>
-                
-                <div style="background: white; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #10b981;">
-                  <p style="margin: 0; color: #334155; font-size: 14px;">
-                    <strong>Fin d'abonnement :</strong> ${format(addMonths(new Date(), 12), 'dd/MM/yyyy')}<br/>
-                    <strong>Durée :</strong> 12 mois d'accès complet
-                  </p>
-                </div>
-                
-                <div style="text-align: center; margin: 30px 0;">
-                  <a href="${window.location.origin}" 
-                     style="background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); 
-                            color: white; 
-                            padding: 15px 40px; 
-                            text-decoration: none; 
-                            border-radius: 8px; 
-                            display: inline-block;
-                            font-weight: bold;
-                            font-size: 16px;">
-                    Accéder à Operis360
-                  </a>
-                </div>
-              </div>
-            </div>
-          `
-        });
-
-        return response;
+      const response = await fetch('/api/admin/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'migrateAll',
+          data: {}
+        })
       });
-      return Promise.all(promises);
+
+      if (!response.ok) {
+        throw new Error('Erreur lors de la migration');
+      }
+
+      return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['all_users'] });
-      toast.success("Tous les comptes ont été activés et les emails envoyés");
+      toast.success(data.message || "Tous les comptes ont été activés");
     }
   });
 
@@ -223,41 +119,38 @@ export default function GestionUtilisateurs() {
     if (selectedUser) {
       activateMutation.mutate({
         userId: selectedUser.id,
-        activationDate,
-        notes,
-        userEmail: selectedUser.email,
-        userName: selectedUser.full_name
+        activationDate
       });
     }
   };
 
   const filteredUsers = users.filter(u =>
     u.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    u.full_name?.toLowerCase().includes(searchTerm.toLowerCase())
+    u.name?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const getStatusBadge = (user) => {
-    const status = user.account_status || 'pending';
-    
+    const status = user.subscriptionStatus || 'pending';
+
     if (status === 'active') {
-      const isExpired = user.subscription_end_date && new Date(user.subscription_end_date) < new Date();
+      const isExpired = user.subscriptionExpiry && new Date(user.subscriptionExpiry) < new Date();
       if (isExpired) {
         return <Badge className="bg-orange-500"><XCircle className="w-3 h-3 mr-1" />Expiré</Badge>;
       }
       return <Badge className="bg-green-500"><CheckCircle2 className="w-3 h-3 mr-1" />Actif</Badge>;
     }
-    if (status === 'expired') {
-      return <Badge className="bg-red-500"><XCircle className="w-3 h-3 mr-1" />Expiré</Badge>;
+    if (status === 'suspended' || status === 'cancelled') {
+      return <Badge className="bg-red-500"><XCircle className="w-3 h-3 mr-1" />Désactivé</Badge>;
     }
     return <Badge className="bg-amber-500"><Clock className="w-3 h-3 mr-1" />En attente</Badge>;
   };
 
-  const usersWithoutStatus = users.filter(u => !u.account_status);
-  const pendingUsers = users.filter(u => u.account_status === 'pending');
-  const activeUsers = users.filter(u => u.account_status === 'active' && 
-    (!u.subscription_end_date || new Date(u.subscription_end_date) >= new Date()));
-  const expiredUsers = users.filter(u => u.account_status === 'expired' || 
-    (u.subscription_end_date && new Date(u.subscription_end_date) < new Date()));
+  const usersWithoutStatus = users.filter(u => !u.subscriptionStatus);
+  const pendingUsers = users.filter(u => u.subscriptionStatus === 'pending');
+  const activeUsers = users.filter(u => u.subscriptionStatus === 'active' &&
+    (!u.subscriptionExpiry || new Date(u.subscriptionExpiry) >= new Date()));
+  const expiredUsers = users.filter(u => ['suspended', 'cancelled'].includes(u.subscriptionStatus) ||
+    (u.subscriptionExpiry && new Date(u.subscriptionExpiry) < new Date()));
 
   if (loadingCurrentUser) {
     return (
@@ -407,7 +300,7 @@ export default function GestionUtilisateurs() {
           <CardContent>
             <div className="space-y-2">
               {filteredUsers.map((user) => {
-                const userStatus = user.account_status || 'pending';
+                const userStatus = user.subscriptionStatus || 'pending';
                 return (
                   <div
                     key={user.id}
@@ -415,26 +308,23 @@ export default function GestionUtilisateurs() {
                   >
                     <div className="flex-1">
                       <div className="flex items-center gap-3 mb-1">
-                        <p className="font-medium text-slate-900">{user.full_name}</p>
+                        <p className="font-medium text-slate-900">{user.name}</p>
                         {getStatusBadge(user)}
                         {user.role === 'admin' && (
                           <Badge variant="outline" className="text-blue-600 border-blue-600">Admin</Badge>
                         )}
                       </div>
                       <p className="text-sm text-slate-600">{user.email}</p>
-                      {user.subscription_end_date && (
+                      {user.subscriptionExpiry && (
                         <p className="text-xs text-slate-500 mt-1">
                           <Calendar className="w-3 h-3 inline mr-1" />
-                          Fin d'abonnement: {format(new Date(user.subscription_end_date), 'dd/MM/yyyy')}
+                          Fin d'abonnement: {format(new Date(user.subscriptionExpiry), 'dd/MM/yyyy')}
                         </p>
-                      )}
-                      {user.notes_admin && (
-                        <p className="text-xs text-slate-500 mt-1 italic">Note: {user.notes_admin}</p>
                       )}
                     </div>
 
                     <div className="flex gap-2">
-                      {(userStatus === 'pending' || !user.account_status) && (
+                      {(userStatus === 'pending' || !user.subscriptionStatus) && (
                         <Dialog open={dialogOpen && selectedUser?.id === user.id} onOpenChange={(open) => {
                           setDialogOpen(open);
                           if (!open) setSelectedUser(null);
@@ -458,7 +348,7 @@ export default function GestionUtilisateurs() {
                             <div className="space-y-4">
                               <div>
                                 <p className="text-sm text-slate-600 mb-2">
-                                  Utilisateur: <strong>{user.full_name}</strong> ({user.email})
+                                  Utilisateur: <strong>{user.name}</strong> ({user.email})
                                 </p>
                               </div>
 
@@ -475,18 +365,7 @@ export default function GestionUtilisateurs() {
                                 </p>
                               </div>
 
-                              <div>
-                                <Label htmlFor="notes">Notes (optionnel)</Label>
-                                <Textarea
-                                  id="notes"
-                                  value={notes}
-                                  onChange={(e) => setNotes(e.target.value)}
-                                  placeholder="Mode de paiement, montant, etc."
-                                  rows={3}
-                                />
-                              </div>
-
-                              <Button
+<Button
                                 onClick={handleActivate}
                                 disabled={activateMutation.isPending}
                                 className="w-full bg-green-600 hover:bg-green-700"
@@ -510,7 +389,7 @@ export default function GestionUtilisateurs() {
                         </Button>
                       )}
 
-                      {userStatus === 'expired' && (
+                      {(userStatus === 'suspended' || userStatus === 'cancelled' || userStatus === 'expired') && (
                         <Dialog open={dialogOpen && selectedUser?.id === user.id} onOpenChange={(open) => {
                           setDialogOpen(open);
                           if (!open) setSelectedUser(null);
@@ -534,7 +413,7 @@ export default function GestionUtilisateurs() {
                             <div className="space-y-4">
                               <div>
                                 <p className="text-sm text-slate-600 mb-2">
-                                  Utilisateur: <strong>{user.full_name}</strong> ({user.email})
+                                  Utilisateur: <strong>{user.name}</strong> ({user.email})
                                 </p>
                               </div>
 
@@ -551,18 +430,7 @@ export default function GestionUtilisateurs() {
                                 </p>
                               </div>
 
-                              <div>
-                                <Label htmlFor="notes">Notes (optionnel)</Label>
-                                <Textarea
-                                  id="notes"
-                                  value={notes}
-                                  onChange={(e) => setNotes(e.target.value)}
-                                  placeholder="Mode de paiement, montant, etc."
-                                  rows={3}
-                                />
-                              </div>
-
-                              <Button
+<Button
                                 onClick={handleActivate}
                                 disabled={activateMutation.isPending}
                                 className="w-full bg-green-600 hover:bg-green-700"

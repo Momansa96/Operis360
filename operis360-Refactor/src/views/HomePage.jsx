@@ -340,10 +340,21 @@ export default function HomePage() {
       </section>
 
       <footer className="border-t border-white/10 bg-white/5 backdrop-blur-sm py-8" role="contentinfo">
-        <div className="max-w-7xl mx-auto px-4 md:px-8 text-center text-slate-400">
-          <p>© 2024 Operis360 - Logiciel de gestion d'entreprise pour l'Afrique</p>
-          <p className="mt-2 text-sm">Solution adaptée au Bénin, Côte d'Ivoire, Sénégal, Togo, Mali et toute l'Afrique francophone</p>
-          <p className="mt-2 text-sm">Gestion des ventes, stocks, production, achats et trésorerie</p>
+        <div className="max-w-7xl mx-auto px-4 md:px-8">
+          <div className="text-center text-slate-400 mb-4">
+            <p>© 2024 Operis360 - Logiciel de gestion d'entreprise pour l'Afrique</p>
+            <p className="mt-2 text-sm">Solution adaptée au Bénin, Côte d'Ivoire, Sénégal, Togo, Mali et toute l'Afrique francophone</p>
+            <p className="mt-2 text-sm">Gestion des ventes, stocks, production, achats et trésorerie</p>
+          </div>
+          <div className="flex justify-center gap-4 mt-4 text-sm">
+            <a href="/cgu" className="text-slate-400 hover:text-white transition-colors">
+              Conditions Générales d'Utilisation
+            </a>
+            <span className="text-slate-600">•</span>
+            <a href="mailto:support@operis360.com" className="text-slate-400 hover:text-white transition-colors">
+              Contact
+            </a>
+          </div>
         </div>
       </footer>
     </div>

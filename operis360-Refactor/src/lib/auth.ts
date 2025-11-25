@@ -48,22 +48,46 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           email: user.email,
           name: user.name,
           role: user.role,
+          subscriptionStatus: user.subscriptionStatus,
+          subscriptionPlan: user.subscriptionPlan,
         };
       },
     }),
   ],
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger }) {
       if (user) {
         token.id = user.id;
         token.role = user.role;
+        token.subscriptionStatus = user.subscriptionStatus;
+        token.subscriptionPlan = user.subscriptionPlan;
       }
+
+      // Rafraîchir les données d'abonnement depuis la DB si nécessaire
+      if (trigger === "update" && token.id) {
+        const dbUser = await prisma.user.findUnique({
+          where: { id: token.id as string },
+          select: {
+            subscriptionStatus: true,
+            subscriptionPlan: true,
+            role: true,
+          },
+        });
+        if (dbUser) {
+          token.subscriptionStatus = dbUser.subscriptionStatus;
+          token.subscriptionPlan = dbUser.subscriptionPlan;
+          token.role = dbUser.role;
+        }
+      }
+
       return token;
     },
     async session({ session, token }) {
       if (session.user) {
         session.user.id = token.id as string;
         session.user.role = token.role as string;
+        session.user.subscriptionStatus = token.subscriptionStatus as string;
+        session.user.subscriptionPlan = token.subscriptionPlan as string | null;
       }
       return session;
     },

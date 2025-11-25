@@ -1,14 +1,14 @@
 'use client';
 
 import React, { useState } from "react";
-import { base44 } from "@/api/base44Client";
-import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { createPageUrl } from "@/utils";
+import { useSession } from "next-auth/react";
+import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { CreditCard, Shield, CheckCircle2, ArrowLeft, Loader2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { CreditCard, Shield, CheckCircle2, ArrowLeft, Loader2, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 
 const PLAN_PRICE = 24000; // Prix unique de 24000 FCFA pour 12 mois
@@ -16,31 +16,23 @@ const PLAN_PRICE = 24000; // Prix unique de 24000 FCFA pour 12 mois
 export default function Checkout() {
   const router = useRouter();
   const [processing, setProcessing] = useState(false);
-
-  const { data: user } = useQuery({
-    queryKey: ['current_user'],
-    queryFn: () => base44.auth.me(),
-  });
+  const { data: session } = useSession();
+  const user = session?.user;
 
   const handlePayment = async () => {
     setProcessing(true);
-    
-    try {
-      // Créer la transaction FedaPay
-      const response = await base44.functions.invoke('fedapayPayment', {
-        action: 'createTransaction',
-        amount: PLAN_PRICE,
-        description: 'Abonnement Operis360 - 12 mois',
-        planId: 'annual'
-      });
 
-      if (response.data.success) {
-        // Rediriger vers la page de paiement FedaPay
-        window.location.href = response.data.payment_url;
-      } else {
-        throw new Error('Erreur lors de la création de la transaction');
-      }
-      
+    try {
+      // TODO: Intégrer le module de paiement (FedaPay, Stripe, etc.)
+      // Pour le moment, afficher un message
+      toast.info("Module de paiement en cours d'intégration. Votre compte sera activé manuellement.");
+
+      // Simuler un délai
+      await new Promise(resolve => setTimeout(resolve, 2000));
+
+      // Rediriger vers la page de confirmation
+      router.push('/payment-success');
+
     } catch (error) {
       console.error("Erreur paiement:", error);
       toast.error("Erreur lors de l'initialisation du paiement. Veuillez réessayer.");
@@ -57,27 +49,68 @@ export default function Checkout() {
     );
   }
 
+  const isActive = user?.subscriptionStatus === 'active';
+
+  // Rediriger si déjà actif
+  if (isActive) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 flex items-center justify-center p-4">
+        <Card className="max-w-md">
+          <CardContent className="p-8 text-center">
+            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <CheckCircle2 className="w-8 h-8 text-green-600" />
+            </div>
+            <h2 className="text-2xl font-bold text-slate-900 mb-2">Compte déjà activé</h2>
+            <p className="text-slate-600 mb-6">
+              Votre abonnement est déjà actif. Vous avez accès à toutes les fonctionnalités.
+            </p>
+            <Link href="/tableau-bord-general">
+              <Button className="w-full">
+                Aller au tableau de bord
+              </Button>
+            </Link>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 py-8 px-4">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 py-8 px-4">
       <div className="max-w-5xl mx-auto">
-        <Button
-          variant="ghost"
-          onClick={() => router.push(createPageUrl("HomePage"))}
-          className="mb-6"
-        >
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          Retour
-        </Button>
+        <Link href="/pricing">
+          <Button variant="ghost" className="mb-6">
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Retour
+          </Button>
+        </Link>
+
+        {/* Alerte module de paiement */}
+        <Card className="mb-6 border-amber-200 bg-amber-50">
+          <CardContent className="p-4 flex items-start gap-3">
+            <AlertCircle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+            <div className="flex-1">
+              <p className="font-semibold text-amber-900 mb-1">Module de paiement en cours d'intégration</p>
+              <p className="text-sm text-amber-700">
+                Le système de paiement automatique sera bientôt disponible. Pour activer votre compte immédiatement,
+                veuillez contacter notre support après avoir effectué le paiement.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
 
         <div className="grid lg:grid-cols-2 gap-8">
           {/* Récapitulatif de la commande */}
           <div className="space-y-6">
             <Card className="border-none shadow-xl">
-              <CardHeader className="bg-gradient-to-r from-blue-900 to-blue-700 text-white">
-                <CardTitle className="flex items-center gap-3">
-                  <CreditCard className="w-6 h-6" />
-                  Abonnement Operis360
-                </CardTitle>
+              <CardHeader className="bg-gradient-to-r from-blue-600 to-blue-500 text-white">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="flex items-center gap-3">
+                    <CreditCard className="w-6 h-6" />
+                    Abonnement Operis360
+                  </CardTitle>
+                  <Badge className="bg-white/20 text-white">Annuel</Badge>
+                </div>
               </CardHeader>
               <CardContent className="p-6 space-y-4">
                 <div className="flex justify-between items-baseline">
@@ -145,12 +178,18 @@ export default function Checkout() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div>
-                  <p className="text-sm text-slate-600">Utilisateur</p>
-                  <p className="font-medium text-slate-900">{user.full_name}</p>
+                  <p className="text-sm text-slate-600">Nom</p>
+                  <p className="font-medium text-slate-900">{user?.name || 'Non renseigné'}</p>
                 </div>
                 <div>
                   <p className="text-sm text-slate-600">Email</p>
-                  <p className="font-medium text-slate-900">{user.email}</p>
+                  <p className="font-medium text-slate-900">{user?.email}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-slate-600">Statut actuel</p>
+                  <Badge variant="outline" className="text-amber-700 border-amber-300">
+                    {user?.subscriptionStatus || 'pending'}
+                  </Badge>
                 </div>
 
                 <Separator />
@@ -171,34 +210,49 @@ export default function Checkout() {
                 <Button
                   onClick={handlePayment}
                   disabled={processing}
-                  className="w-full bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-600 py-6 text-lg"
+                  className="w-full bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-600 py-6 text-lg font-semibold shadow-lg"
                 >
                   {processing ? (
                     <div className="flex items-center gap-2">
                       <Loader2 className="w-5 h-5 animate-spin" />
-                      Initialisation du paiement...
+                      Traitement en cours...
                     </div>
                   ) : (
                     <>
                       <CreditCard className="w-5 h-5 mr-2" />
-                      Payer avec FedaPay
+                      Procéder au paiement
                     </>
                   )}
                 </Button>
+
+                {/* Bouton temporaire pour test - À SUPPRIMER en production */}
+                <div className="border-t pt-4">
+                  <p className="text-xs text-center text-slate-500 mb-2">Mode développement uniquement</p>
+                  <Button
+                    onClick={() => router.push('/payment-success?dev=true')}
+                    variant="outline"
+                    className="w-full text-xs"
+                  >
+                    Simuler paiement réussi (DEV)
+                  </Button>
+                </div>
 
                 <div className="space-y-2">
                   <p className="text-xs text-center text-slate-500">
                     Moyens de paiement acceptés :
                   </p>
-                  <div className="flex justify-center gap-3 text-xs text-slate-600">
-                    <span>🏦 Carte bancaire</span>
-                    <span>📱 Mobile Money</span>
-                    <span>💳 Visa/Mastercard</span>
+                  <div className="flex flex-wrap justify-center gap-2 text-xs text-slate-600">
+                    <span className="bg-slate-100 px-2 py-1 rounded">📱 MTN Mobile Money</span>
+                    <span className="bg-slate-100 px-2 py-1 rounded">📱 Moov Money</span>
                   </div>
                 </div>
 
                 <p className="text-xs text-center text-slate-500">
-                  En continuant, vous acceptez nos conditions d'utilisation. Votre compte sera automatiquement activé après validation du paiement.
+                  En continuant, vous acceptez nos{' '}
+                  <Link href="/cgu" className="text-blue-600 hover:underline">
+                    conditions générales d'utilisation
+                  </Link>
+                  . Votre compte sera automatiquement activé après validation du paiement.
                 </p>
               </CardContent>
             </Card>
