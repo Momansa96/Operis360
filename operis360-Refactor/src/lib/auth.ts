@@ -40,6 +40,16 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           where: {
             email: credentials.email as string,
           },
+          select: {
+            id: true,
+            email: true,
+            name: true,
+            password: true,
+            role: true,
+            subscriptionStatus: true,
+            subscriptionPlan: true,
+            subscriptionExpiry: true,
+          },
         });
 
         if (!user || !user.password) {
@@ -55,6 +65,13 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           return null;
         }
 
+        console.log('🔐 User login:', {
+          email: user.email,
+          subscriptionStatus: user.subscriptionStatus,
+          subscriptionPlan: user.subscriptionPlan,
+          subscriptionExpiry: user.subscriptionExpiry,
+        });
+
         return {
           id: user.id,
           email: user.email,
@@ -62,6 +79,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           role: user.role,
           subscriptionStatus: user.subscriptionStatus,
           subscriptionPlan: user.subscriptionPlan,
+          subscriptionExpiry: user.subscriptionExpiry,
         };
       },
     }),
