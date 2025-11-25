@@ -147,6 +147,16 @@ export default function Layout({ children, currentPageName }) {
     // Redirect to login page if not authenticated and trying to access protected pages
     if (!loading && !user && currentPageName !== "HomePage" && currentPageName !== "Login") {
       router.push("/login");
+      return;
+    }
+
+    // Redirect to pending-activation if user is authenticated but subscription is not active
+    // Exception: admin users and pages in the allowed list
+    const allowedPages = ["HomePage", "Login", "PendingActivation", "Checkout", "PaymentSuccess", "Pricing", "CGU"];
+    if (!loading && user && user.role !== 'admin' && user.subscriptionStatus !== 'active') {
+      if (!allowedPages.includes(currentPageName)) {
+        router.push("/pending-activation");
+      }
     }
   }, [user, loading, currentPageName, router]);
 

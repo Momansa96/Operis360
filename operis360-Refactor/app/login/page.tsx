@@ -36,7 +36,9 @@ function LoginForm() {
       if (result?.error) {
         setError('Email ou mot de passe incorrect');
       } else if (result?.ok) {
-        // Force full page reload to ensure cookie is set before middleware check
+        // Attendre un court instant pour que le cookie soit bien défini
+        // avant de rediriger (évite que le middleware ne le trouve pas)
+        await new Promise(resolve => setTimeout(resolve, 100));
         window.location.href = callbackUrl;
       } else {
         setError('Erreur de connexion');
