@@ -40,16 +40,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           where: {
             email: credentials.email as string,
           },
-          select: {
-            id: true,
-            email: true,
-            name: true,
-            password: true,
-            role: true,
-            subscriptionStatus: true,
-            subscriptionPlan: true,
-            subscriptionExpiry: true,
-          },
         });
 
         if (!user || !user.password) {
