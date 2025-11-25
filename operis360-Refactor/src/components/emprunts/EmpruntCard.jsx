@@ -1,12 +1,16 @@
-import React from "react";
+import React, { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Calendar, DollarSign, Percent, Edit, CreditCard } from "lucide-react";
+import { Calendar, DollarSign, Percent, Edit, CreditCard, ChevronDown, ChevronUp } from "lucide-react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
+import Echeancier from "./Echeancier";
+import HistoriquePaiements from "./HistoriquePaiements";
 
 export default function EmpruntCard({ emprunt, onEdit, onPaiement, formatMontant }) {
+  const [activeView, setActiveView] = useState(null); // 'echeancier', 'historique', ou null
+
   const montantRembourse = emprunt.montant_rembourse || 0;
   const montantRestant = emprunt.montant_initial - montantRembourse;
   const pourcentageRembourse = (montantRembourse / emprunt.montant_initial) * 100;
@@ -15,6 +19,14 @@ export default function EmpruntCard({ emprunt, onEdit, onPaiement, formatMontant
   const paiements = typeof emprunt.paiements === 'string'
     ? (emprunt.paiements ? JSON.parse(emprunt.paiements) : [])
     : (emprunt.paiements || []);
+
+  const handleToggleEcheancier = () => {
+    setActiveView(activeView === 'echeancier' ? null : 'echeancier');
+  };
+
+  const handleToggleHistorique = () => {
+    setActiveView(activeView === 'historique' ? null : 'historique');
+  };
 
   const getStatutBadge = (statut) => {
     const variants = {
@@ -88,33 +100,46 @@ export default function EmpruntCard({ emprunt, onEdit, onPaiement, formatMontant
         </p>
       </div>
 
-      {/* Paiements récents */}
-      {paiements && paiements.length > 0 && (
-        <div className="pt-3 border-t border-slate-200">
-          <p className="text-xs text-slate-500 mb-2">
-            Derniers paiements ({paiements.length})
-          </p>
-          <div className="flex gap-2 flex-wrap">
-            {paiements.slice(-3).reverse().map((p, idx) => {
-              // Gérer différents formats de date
-              let dateStr = 'N/A';
-              try {
-                const dateValue = p.date || p.date_paiement;
-                if (dateValue) {
-                  dateStr = format(new Date(dateValue), 'dd/MM/yy');
-                }
-              } catch (e) {
-                dateStr = 'Date invalide';
-              }
+      {/* Boutons d'actions */}
+      <div className="pt-3 border-t border-slate-200 flex gap-2">
+        <Button
+          variant={activeView === 'echeancier' ? 'default' : 'outline'}
+          size="sm"
+          onClick={handleToggleEcheancier}
+          className="flex-1"
+        >
+          {activeView === 'echeancier' ? <ChevronUp className="w-4 h-4 mr-2" /> : <ChevronDown className="w-4 h-4 mr-2" />}
+          Échéancier
+        </Button>
+        <Button
+          variant={activeView === 'historique' ? 'default' : 'outline'}
+          size="sm"
+          onClick={handleToggleHistorique}
+          className="flex-1"
+        >
+          {activeView === 'historique' ? <ChevronUp className="w-4 h-4 mr-2" /> : <ChevronDown className="w-4 h-4 mr-2" />}
+          Historique ({paiements.filter(p => p.montant && p.montant > 0).length})
+        </Button>
+      </div>
 
-              return (
-                <Badge key={idx} variant={p.valide ? "success" : "secondary"} className="text-xs">
-                  {formatMontant(p.montant)} - {dateStr}
-                  {p.valide && ' ✓'}
-                </Badge>
-              );
-            })}
-          </div>
+      {/* Échéancier */}
+      {activeView === 'echeancier' && (
+        <div className="pt-4">
+          <Echeancier
+            emprunt={emprunt}
+            paiements={paiements}
+            formatMontant={formatMontant}
+          />
+        </div>
+      )}
+
+      {/* Historique des paiements */}
+      {activeView === 'historique' && (
+        <div className="pt-4">
+          <HistoriquePaiements
+            paiements={paiements}
+            formatMontant={formatMontant}
+          />
         </div>
       )}
     </div>

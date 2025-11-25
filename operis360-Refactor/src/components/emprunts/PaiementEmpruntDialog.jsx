@@ -40,11 +40,33 @@ export default function PaiementEmpruntDialog({ emprunt, onClose }) {
         valide: data.valide,
       };
 
-      const nouveauxPaiements = [...(emprunt.paiements || []), nouveauPaiement];
+      // Parser les paiements existants s'ils sont en string JSON
+      let paiementsExistants = [];
+      if (emprunt.paiements) {
+        if (typeof emprunt.paiements === 'string') {
+          try {
+            paiementsExistants = JSON.parse(emprunt.paiements);
+          } catch (e) {
+            console.error('Erreur parsing paiements:', e);
+            paiementsExistants = [];
+          }
+        } else if (Array.isArray(emprunt.paiements)) {
+          paiementsExistants = emprunt.paiements;
+        }
+      }
+
+      const nouveauxPaiements = [...paiementsExistants, nouveauPaiement];
       const nouveauMontantRembourse = (emprunt.montant_rembourse || 0) + montant;
       const nouveauMontantRestant = emprunt.montant_initial - nouveauMontantRembourse;
-      
+
       const nouveauStatut = nouveauMontantRestant <= 0 ? 'Soldé' : emprunt.statut;
+
+      console.log('🔍 Debug paiement:', {
+        paiementsExistants,
+        nouveauPaiement,
+        nouveauxPaiements,
+        montantTotal: nouveauMontantRembourse
+      });
 
       return base44.entities.Emprunt.update(emprunt.id, {
         paiements: nouveauxPaiements,
