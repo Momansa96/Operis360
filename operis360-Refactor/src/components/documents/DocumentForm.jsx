@@ -10,16 +10,30 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
-export default function DocumentForm({ type, onClose, document }) {
+export default function DocumentForm({ type, onClose, document, isEdit = false }) {
   const queryClient = useQueryClient();
   const isDevis = type === 'devis';
-  
+
+  // Parse items/lignes if it's a string
+  const parseLignes = () => {
+    if (!document) return [];
+    const items = document.items || document.lignes;
+    if (typeof items === 'string') {
+      try {
+        return JSON.parse(items);
+      } catch (e) {
+        return [];
+      }
+    }
+    return items || [];
+  };
+
   const [formData, setFormData] = useState({
     client_id: document?.client_id || '',
-    date_emission: document?.date_emission || new Date().toISOString().split('T')[0],
-    date_validite: document?.date_validite || '',
-    date_echeance: document?.date_echeance || '',
-    lignes: document?.lignes || [],
+    date_emission: document?.date_emission ? new Date(document.date_emission).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+    date_validite: document?.date_validite ? new Date(document.date_validite).toISOString().split('T')[0] : '',
+    date_echeance: document?.date_echeance ? new Date(document.date_echeance).toISOString().split('T')[0] : '',
+    lignes: parseLignes(),
     notes: document?.notes || '',
     statut: document?.statut || (isDevis ? 'Brouillon' : 'Non payée'),
   });
@@ -45,19 +59,19 @@ export default function DocumentForm({ type, onClose, document }) {
   const createMutation = useMutation({
     mutationFn: async (data) => {
       const client = clients.find(c => c.id === data.client_id);
-      
+
       // Générer le numéro
       const now = new Date();
       const year = now.getFullYear();
       const prefix = isDevis ? 'DEV' : 'FAC';
       const numero = `${prefix}-${year}-${String(Math.floor(Math.random() * 9999) + 1).padStart(4, '0')}`;
-      
+
       const docData = {
         ...data,
         [isDevis ? 'numero_devis' : 'numero_facture']: numero,
         client_nom: client?.nom || '',
       };
-      
+
       if (isDevis) {
         return base44.entities.Devis.create(docData);
       } else {
@@ -67,6 +81,32 @@ export default function DocumentForm({ type, onClose, document }) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [isDevis ? 'devis' : 'factures'] });
       toast.success(`${isDevis ? 'Devis' : 'Facture'} créé avec succès`);
+      onClose();
+    },
+    onError: (error) => {
+      toast.error(`Erreur: ${error.message}`);
+    }
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async (data) => {
+      if (isDevis) {
+        return base44.entities.Devis.update(document.id, data);
+      } else {
+        return base44.entities.Facture.update(document.id, data);
+      }
+    },
+    onSuccess: (response) => {
+      queryClient.invalidateQueries({ queryKey: [isDevis ? 'devis' : 'factures'] });
+
+      // Si une facture a été créée automatiquement, invalider aussi les factures
+      if (response?.facture) {
+        queryClient.invalidateQueries({ queryKey: ['factures'] });
+        toast.success(response.message || `Devis modifié et facture ${response.facture.numero} créée automatiquement`);
+      } else {
+        toast.success(response?.message || `${isDevis ? 'Devis' : 'Facture'} modifié avec succès`);
+      }
+
       onClose();
     },
     onError: (error) => {
@@ -129,19 +169,25 @@ export default function DocumentForm({ type, onClose, document }) {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    
+
     if (!formData.client_id) {
       toast.error('Veuillez sélectionner un client');
       return;
     }
-    
+
     if (formData.lignes.length === 0) {
       toast.error('Veuillez ajouter au moins une ligne');
       return;
     }
-    
+
     const totals = calculateTotals();
-    createMutation.mutate({ ...formData, ...totals });
+    const dataToSubmit = { ...formData, ...totals };
+
+    if (isEdit) {
+      updateMutation.mutate(dataToSubmit);
+    } else {
+      createMutation.mutate(dataToSubmit);
+    }
   };
 
   const totals = calculateTotals();
@@ -151,7 +197,7 @@ export default function DocumentForm({ type, onClose, document }) {
       <Card className="w-full max-w-4xl my-8">
         <CardHeader>
           <div className="flex justify-between items-center">
-            <CardTitle>Nouveau {isDevis ? 'devis' : 'facture'}</CardTitle>
+            <CardTitle>{isEdit ? 'Modifier' : 'Nouveau'} {isDevis ? 'devis' : 'facture'}</CardTitle>
             <Button variant="ghost" size="icon" onClick={onClose}>
               <X className="w-4 h-4" />
             </Button>
@@ -210,8 +256,6 @@ export default function DocumentForm({ type, onClose, document }) {
                       <SelectItem value="Brouillon">Brouillon</SelectItem>
                       <SelectItem value="Envoyé">Envoyé</SelectItem>
                       <SelectItem value="Accepté">Accepté</SelectItem>
-                      <SelectItem value="Refusé">Refusé</SelectItem>
-                      <SelectItem value="Expiré">Expiré</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -327,8 +371,10 @@ export default function DocumentForm({ type, onClose, document }) {
               <Button type="button" variant="outline" onClick={onClose}>
                 Annuler
               </Button>
-              <Button type="submit" disabled={createMutation.isPending}>
-                {createMutation.isPending ? 'Création...' : `Créer le ${isDevis ? 'devis' : 'la facture'}`}
+              <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending}>
+                {isEdit
+                  ? (updateMutation.isPending ? 'Modification...' : 'Modifier')
+                  : (createMutation.isPending ? 'Création...' : `Créer le ${isDevis ? 'devis' : 'la facture'}`)}
               </Button>
             </div>
           </form>

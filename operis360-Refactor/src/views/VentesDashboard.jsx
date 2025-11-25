@@ -54,7 +54,7 @@ export default function VentesDashboard() {
       return date.getMonth() === thisMonth && date.getFullYear() === thisYear;
     }).reduce((sum, f) => sum + (f.montant_total || 0), 0);
 
-    const devisEnCours = devis.filter((d) => d.statut === 'Envoyé' || d.statut === 'Brouillon').length;
+    const devisEnCours = devis.filter((d) => d.statut === 'Envoyé' || d.statut === 'Brouillon' || d.statut === 'Accepté').length;
 
     return {
       ca_total,

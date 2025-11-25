@@ -6,6 +6,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, Search, Package, BarChart3 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
@@ -21,6 +22,7 @@ export default function Stock() {
   const [showForm, setShowForm] = useState(false);
   const [dateDebut, setDateDebut] = useState("");
   const [dateFin, setDateFin] = useState("");
+  const [produitFiltre, setProduitFiltre] = useState("");
   const queryClient = useQueryClient();
 
   const { data: produits, isLoading: loadingProduits } = useQuery({
@@ -203,7 +205,23 @@ export default function Stock() {
           <TabsContent value="dashboard" className="space-y-6 mt-6">
             <Card className="border-none shadow-lg">
               <CardContent className="p-6">
-                <div className="grid md:grid-cols-2 gap-4">
+                <div className="grid md:grid-cols-3 gap-4">
+                  <div>
+                    <Label htmlFor="produitFiltre">Produit</Label>
+                    <Select value={produitFiltre} onValueChange={setProduitFiltre}>
+                      <SelectTrigger id="produitFiltre" className="mt-1">
+                        <SelectValue placeholder="Tous les produits" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">Tous les produits</SelectItem>
+                        {produits.map((produit) => (
+                          <SelectItem key={produit.id} value={produit.id}>
+                            {produit.nom}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
                   <div>
                     <Label htmlFor="dateDebut">Date de début</Label>
                     <Input
@@ -225,12 +243,13 @@ export default function Stock() {
                     />
                   </div>
                 </div>
-                {(dateDebut || dateFin) && (
+                {(dateDebut || dateFin || produitFiltre) && (
                   <Button
                     variant="outline"
                     onClick={() => {
                       setDateDebut("");
                       setDateFin("");
+                      setProduitFiltre("");
                     }}
                     className="mt-4"
                     size="sm"
@@ -247,6 +266,7 @@ export default function Stock() {
               achats={achats}
               dateDebut={dateDebut}
               dateFin={dateFin}
+              produitFiltre={produitFiltre}
             />
           </TabsContent>
         </Tabs>

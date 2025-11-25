@@ -6,9 +6,7 @@ import { FileText } from 'lucide-react';
 const COLORS = {
   'Brouillon': '#94a3b8',
   'Envoyé': '#3b82f6',
-  'Accepté': '#10b981',
-  'Refusé': '#ef4444',
-  'Expiré': '#6b7280'
+  'Accepté': '#10b981'
 };
 
 export default function StatutDevis({ devis }) {

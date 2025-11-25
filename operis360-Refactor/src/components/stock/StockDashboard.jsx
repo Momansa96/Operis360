@@ -8,9 +8,14 @@ const formatMontant = (montant) => {
   return montant.toLocaleString('fr-FR').replace(/\s/g, '.') + ' XOF';
 };
 
-export default function StockDashboard({ produits, factures, achats, dateDebut, dateFin }) {
+export default function StockDashboard({ produits, factures, achats, dateDebut, dateFin, produitFiltre }) {
   const stockData = useMemo(() => {
-    return produits.map(produit => {
+    // Filtrer les produits selon le filtre sélectionné
+    const produitsAfficher = produitFiltre && produitFiltre !== 'all'
+      ? produits.filter(p => p.id === produitFiltre)
+      : produits;
+
+    return produitsAfficher.map(produit => {
       // Calculer les ventes sur la période
       const ventesFiltered = factures.filter(f => {
         const dateFacture = new Date(f.date_emission);
@@ -66,7 +71,7 @@ export default function StockDashboard({ produits, factures, achats, dateDebut, 
         tauxRotation: stockInitial > 0 ? ((quantiteVendue / stockInitial) * 100).toFixed(1) : 0
       };
     });
-  }, [produits, factures, achats, dateDebut, dateFin]);
+  }, [produits, factures, achats, dateDebut, dateFin, produitFiltre]);
 
   const totaux = useMemo(() => {
     return {
