@@ -76,9 +76,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         token.lastChecked = Date.now();
       }
 
-      // Rafraîchir les données d'abonnement depuis la DB toutes les 5 minutes
+      // Rafraîchir les données d'abonnement depuis la DB toutes les 1 minute
       // Cela permet de synchroniser le statut si l'admin l'a changé, sans surcharger la DB
-      const REFRESH_INTERVAL = 5 * 60 * 1000; // 5 minutes en millisecondes
+      const REFRESH_INTERVAL = 1 * 60 * 1000; // 1 minute en millisecondes
       const shouldRefresh = !token.lastChecked || (Date.now() - (token.lastChecked as number)) > REFRESH_INTERVAL;
 
       if (token.id && shouldRefresh) {
