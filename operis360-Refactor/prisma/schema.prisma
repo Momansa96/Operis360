@@ -98,7 +98,7 @@ model Produit {
   stock_initial Float?           @default(0)
   stock_minimum Float?           @default(5)
   prix_vente_ht Float?
-  tva           Float?           @default(18)
+  tva           Float?
   stock         Float?           @default(0)
   mouvements    MouvementStock[]
 

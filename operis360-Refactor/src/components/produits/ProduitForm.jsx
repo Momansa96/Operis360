@@ -28,8 +28,7 @@ export default function ProduitForm({ produit, onSubmit, onCancel, isProcessing 
     description: '',
     categorie: 'Autre',
     prix_achat: '',
-    prix_vente_ht: '',
-    tva: 18,
+    prix_vente: '',
     stock_initial: 0,
     stock: 0,
     stock_minimum: 5,
@@ -44,8 +43,7 @@ export default function ProduitForm({ produit, onSubmit, onCancel, isProcessing 
         description: produit.description || '',
         categorie: produit.categorie || 'Autre',
         prix_achat: produit.prix_achat || '',
-        prix_vente_ht: produit.prix_vente_ht || '',
-        tva: produit.tva || 18,
+        prix_vente: produit.prix_vente || '',
         stock_initial: produit.stock_initial || 0,
         stock: produit.stock || 0,
         stock_minimum: produit.stock_minimum || 5,
@@ -61,8 +59,7 @@ export default function ProduitForm({ produit, onSubmit, onCancel, isProcessing 
     const dataToSubmit = {
       ...formData,
       prix_achat: parseFloat(formData.prix_achat) || 0,
-      prix_vente_ht: parseFloat(formData.prix_vente_ht) || 0,
-      tva: parseFloat(formData.tva) || 18,
+      prix_vente: parseFloat(formData.prix_vente) || 0,
       stock_initial: parseFloat(formData.stock_initial) || 0,
       stock: parseFloat(formData.stock) || 0,
       stock_minimum: parseFloat(formData.stock_minimum) || 5,
@@ -153,9 +150,9 @@ export default function ProduitForm({ produit, onSubmit, onCancel, isProcessing 
             </div>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-4">
+          <div className="grid md:grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="prix_achat">Prix d'achat HT</Label>
+              <Label htmlFor="prix_achat">Prix d'achat</Label>
               <Input
                 id="prix_achat"
                 type="number"
@@ -168,30 +165,16 @@ export default function ProduitForm({ produit, onSubmit, onCancel, isProcessing 
             </div>
 
             <div>
-              <Label htmlFor="prix_vente_ht">Prix de vente HT *</Label>
+              <Label htmlFor="prix_vente">Prix de vente *</Label>
               <Input
-                id="prix_vente_ht"
+                id="prix_vente"
                 type="number"
                 min="0"
                 step="0.01"
-                value={formData.prix_vente_ht}
-                onChange={(e) => setFormData({ ...formData, prix_vente_ht: e.target.value })}
+                value={formData.prix_vente}
+                onChange={(e) => setFormData({ ...formData, prix_vente: e.target.value })}
                 required
                 placeholder="0.00"
-              />
-            </div>
-
-            <div>
-              <Label htmlFor="tva">TVA (%)</Label>
-              <Input
-                id="tva"
-                type="number"
-                min="0"
-                max="100"
-                step="0.1"
-                value={formData.tva}
-                onChange={(e) => setFormData({ ...formData, tva: e.target.value })}
-                placeholder="18"
               />
             </div>
           </div>
