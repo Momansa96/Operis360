@@ -26,7 +26,7 @@ export default function ElegantPremium({ document, type, config, client }) {
   if (!Array.isArray(productLines)) productLines = [];
 
   return (
-    <div className="bg-white p-12 mx-auto relative" style={{ minHeight: '297mm', width: '210mm', maxWidth: '210mm' }}>
+    <div className="bg-white p-6 mx-auto relative" style={{ minHeight: '297mm', width: '210mm', maxWidth: '210mm', boxSizing: 'border-box' }}>
       {/* Accent doré latéral subtil */}
       <div className="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-amber-200 via-amber-300 to-amber-400 opacity-60"></div>
 
@@ -47,11 +47,11 @@ export default function ElegantPremium({ document, type, config, client }) {
             </div>
           </div>
           <div className="text-right">
-            <div className="inline-block px-6 py-3 bg-amber-50 border-2 border-amber-300 rounded-lg">
-              <h1 className="text-3xl font-serif text-slate-800 mb-1">
+            <div className="px-6 py-4 bg-amber-50 border-2 border-amber-300 rounded-lg" style={{ minWidth: '200px' }}>
+              <h1 className="text-3xl font-serif text-slate-800 mb-2" style={{ lineHeight: '1.2' }}>
                 {isDevis ? 'Devis' : 'Facture'}
               </h1>
-              <p className="text-sm font-mono text-slate-600">{numero}</p>
+              <p className="text-base font-mono text-slate-600 font-semibold" style={{ letterSpacing: '0.5px' }}>{numero}</p>
             </div>
           </div>
         </div>

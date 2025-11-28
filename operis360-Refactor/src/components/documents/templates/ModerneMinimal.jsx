@@ -26,7 +26,7 @@ export default function ModerneMinimal({ document, type, config, client }) {
   if (!Array.isArray(productLines)) productLines = [];
 
   return (
-    <div className="bg-white p-16 mx-auto" style={{ minHeight: '297mm', width: '210mm', maxWidth: '210mm' }}>
+    <div className="bg-white p-6 mx-auto" style={{ minHeight: '297mm', width: '210mm', maxWidth: '210mm', boxSizing: 'border-box' }}>
       {/* Header Minimaliste avec séparation */}
       <div className="flex justify-between items-start mb-16 pb-8 border-b-2 border-slate-200">
         <div>

@@ -26,7 +26,7 @@ export default function SimpleCompact({ document, type, config, client }) {
   if (!Array.isArray(productLines)) productLines = [];
 
   return (
-    <div className="bg-white p-8 mx-auto" style={{ minHeight: '297mm', width: '210mm', maxWidth: '210mm' }}>
+    <div className="bg-white p-6 mx-auto" style={{ minHeight: '297mm', width: '210mm', maxWidth: '210mm', boxSizing: 'border-box' }}>
       {/* Header Compact */}
       <div className="flex justify-between items-start mb-6 pb-4 border-b-2 border-slate-900">
         <div className="flex items-start gap-4">
