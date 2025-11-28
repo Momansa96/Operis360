@@ -8,6 +8,8 @@ npm run lint         # ESLint
 npm run lint:fix     # Fix automatique
 npm run typecheck    # Vérification TypeScript
 
+npx prisma migrate dev --name init
+
 ## En cours / À faire
 🟡 Migration complète TypeScript (fichiers .jsx → .tsx)
 🟡 Modules incomplets : Production, Analyse, Affiliation
