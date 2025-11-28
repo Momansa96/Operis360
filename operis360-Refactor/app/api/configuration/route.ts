@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { auth } from '@/lib/auth';
 
-// GET /api/configuration - Liste les configurations
+// GET /api/configuration - List configurations for the current user
 export async function GET(request: NextRequest) {
   try {
     const session = await auth();
@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// POST /api/configuration - Créer une nouvelle configuration
+// POST /api/configuration - Create a new configuration
 export async function POST(request: NextRequest) {
   try {
     const session = await auth();
@@ -38,7 +38,6 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json();
 
-    // Map form fields to schema fields
     const data = await prisma.configuration.create({
       data: {
         cle: body.cle || 'main',
@@ -46,6 +45,10 @@ export async function POST(request: NextRequest) {
         email: body.email,
         telephone: body.telephone,
         adresse: body.adresse,
+        pays: body.pays,
+        rccm: body.rccm,
+        ifu: body.ifu,
+        seuil_alerte_stock: body.seuil_alerte_stock,
         logo_url: body.logo_url,
         devise: body.symbole_devise || body.devise || 'FCFA',
         tva: parseFloat(body.taux_tva_defaut) || parseFloat(body.tva) || 18,
