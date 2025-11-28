@@ -14,13 +14,21 @@ export async function GET(
     }
 
     const { id } = await params;
-    const data = await prisma.configuration.findUnique({
+    const rawData = await prisma.configuration.findUnique({
       where: { id },
     });
 
-    if (!data) {
+    if (!rawData) {
       return NextResponse.json({ error: 'Configuration not found' }, { status: 404 });
     }
+
+    // Mapper les noms de champs BDD vers les noms du formulaire
+    const data = {
+      ...rawData,
+      nom_commerce: rawData.nom_entreprise,
+      symbole_devise: rawData.devise,
+      taux_tva_defaut: rawData.tva,
+    };
 
     return NextResponse.json(data);
   } catch (error: any) {
@@ -46,7 +54,7 @@ export async function PUT(
     const { id } = await params;
     const body = await request.json();
 
-    // Ne mettre à jour que les champs fournis
+    // Ne mettre à jour que les champs fournis (champs existants en BDD)
     const updateData: any = {};
     if (body.nom_commerce !== undefined || body.nom_entreprise !== undefined) {
       updateData.nom_entreprise = body.nom_commerce || body.nom_entreprise;
@@ -54,6 +62,7 @@ export async function PUT(
     if (body.email !== undefined) updateData.email = body.email;
     if (body.telephone !== undefined) updateData.telephone = body.telephone;
     if (body.adresse !== undefined) updateData.adresse = body.adresse;
+    if (body.pays !== undefined) updateData.pays = body.pays;
     if (body.logo_url !== undefined) updateData.logo_url = body.logo_url;
     if (body.symbole_devise !== undefined || body.devise !== undefined) {
       updateData.devise = body.symbole_devise || body.devise;
@@ -61,11 +70,24 @@ export async function PUT(
     if (body.taux_tva_defaut !== undefined || body.tva !== undefined) {
       updateData.tva = parseFloat(body.taux_tva_defaut) || parseFloat(body.tva) || 18;
     }
+    if (body.rccm !== undefined) updateData.rccm = body.rccm;
+    if (body.ifu !== undefined) updateData.ifu = body.ifu;
+    if (body.seuil_alerte_stock !== undefined) {
+      updateData.seuil_alerte_stock = parseInt(body.seuil_alerte_stock) || 5;
+    }
 
-    const data = await prisma.configuration.update({
+    const rawData = await prisma.configuration.update({
       where: { id },
       data: updateData,
     });
+
+    // Mapper les noms de champs BDD vers les noms du formulaire
+    const data = {
+      ...rawData,
+      nom_commerce: rawData.nom_entreprise,
+      symbole_devise: rawData.devise,
+      taux_tva_defaut: rawData.tva,
+    };
 
     return NextResponse.json(data);
   } catch (error: any) {

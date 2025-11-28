@@ -13,10 +13,18 @@ export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
     const created_by = searchParams.get('created_by') || session.user.id;
 
-    const data = await prisma.configuration.findMany({
+    const rawData = await prisma.configuration.findMany({
       where: { created_by },
       orderBy: { created_date: 'desc' },
     });
+
+    // Mapper les noms de champs BDD vers les noms du formulaire
+    const data = rawData.map((config) => ({
+      ...config,
+      nom_commerce: config.nom_entreprise,
+      symbole_devise: config.devise,
+      taux_tva_defaut: config.tva,
+    }));
 
     return NextResponse.json(data);
   } catch (error: any) {
@@ -38,7 +46,7 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json();
 
-    const data = await prisma.configuration.create({
+    const rawData = await prisma.configuration.create({
       data: {
         cle: body.cle || 'main',
         nom_entreprise: body.nom_commerce || body.nom_entreprise,
@@ -48,13 +56,21 @@ export async function POST(request: NextRequest) {
         pays: body.pays,
         rccm: body.rccm,
         ifu: body.ifu,
-        seuil_alerte_stock: body.seuil_alerte_stock,
+        seuil_alerte_stock: body.seuil_alerte_stock ? parseInt(body.seuil_alerte_stock) : 5,
         logo_url: body.logo_url,
         devise: body.symbole_devise || body.devise || 'FCFA',
         tva: parseFloat(body.taux_tva_defaut) || parseFloat(body.tva) || 18,
         created_by: session.user.id,
       },
     });
+
+    // Mapper les noms de champs BDD vers les noms du formulaire
+    const data = {
+      ...rawData,
+      nom_commerce: rawData.nom_entreprise,
+      symbole_devise: rawData.devise,
+      taux_tva_defaut: rawData.tva,
+    };
 
     return NextResponse.json(data, { status: 201 });
   } catch (error: any) {

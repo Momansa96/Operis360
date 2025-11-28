@@ -2,6 +2,7 @@
   "/api/achats-fournisseur/route": "app/api/achats-fournisseur/route.js",
   "/api/auth/[...nextauth]/route": "app/api/auth/[...nextauth]/route.js",
   "/api/clients/route": "app/api/clients/route.js",
+  "/api/configuration/[id]/route": "app/api/configuration/[id]/route.js",
   "/api/configuration/route": "app/api/configuration/route.js",
   "/api/depenses/route": "app/api/depenses/route.js",
   "/api/factures/route": "app/api/factures/route.js",
