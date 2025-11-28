@@ -157,9 +157,6 @@ export default function Configuration() {
     }
   };
 
-  /* const handleRemoveLogo = () => {
-    setFormData({ ...formData, logo_url: '' });
-  }; */
   const handleRemoveLogo = async () => {
     if (!formData.logo_url) return;
     
