@@ -48,23 +48,17 @@ export async function PUT(
 
     const body = await request.json();
 
-    // Calcul automatique du prix de vente TTC si les données nécessaires sont présentes
-    let prixVenteTTC = body.prix_vente;
-    if (body.prix_vente_ht !== undefined && body.tva !== undefined) {
-      const prixVenteHT = body.prix_vente_ht || 0;
-      const tva = body.tva ?? 18;
-      prixVenteTTC = prixVenteHT * (1 + tva / 100);
-    }
+    // Prix de vente directement saisi par l'utilisateur (pas de calcul TTC)
+    const prixVente = body.prix_vente;
 
     const data = await prisma.produit.update({
       where: { id },
       data: {
         nom: body.nom,
         description: body.description || null,
-        prix_vente: prixVenteTTC !== undefined ? prixVenteTTC : undefined,
-        prix_vente_ht: body.prix_vente_ht !== undefined ? body.prix_vente_ht : undefined,
+        prix_vente: prixVente !== undefined ? prixVente : undefined,
+        prix_vente_ht: prixVente !== undefined ? prixVente : undefined, // Pour compatibilité avec les factures
         prix_achat: body.prix_achat || null,
-        tva: body.tva !== undefined ? body.tva : undefined,
         categorie: body.categorie || null,
         unite: body.unite || null,
         stock_actuel: body.stock_actuel !== undefined ? body.stock_actuel : undefined,
