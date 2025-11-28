@@ -157,8 +157,23 @@ export default function Configuration() {
     }
   };
 
-  const handleRemoveLogo = () => {
+  /* const handleRemoveLogo = () => {
     setFormData({ ...formData, logo_url: '' });
+  }; */
+  const handleRemoveLogo = async () => {
+    if (!formData.logo_url) return;
+    
+    try {
+      await fetch(`/api/upload?fileUrl=${encodeURIComponent(formData.logo_url)}`, {
+        method: 'DELETE',
+      });
+      
+      setFormData({ ...formData, logo_url: '' });
+      toast.success("Logo supprimé avec succès");
+    } catch (error) {
+      setFormData({ ...formData, logo_url: '' });
+      toast.error("Erreur lors de la suppression du logo");
+    }
   };
 
   if (isLoading) {

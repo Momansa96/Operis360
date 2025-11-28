@@ -1,12 +1,6 @@
 {
-  "/api/achats-fournisseur/route": "app/api/achats-fournisseur/route.js",
   "/api/auth/[...nextauth]/route": "app/api/auth/[...nextauth]/route.js",
   "/api/configuration/route": "app/api/configuration/route.js",
-  "/api/factures/route": "app/api/factures/route.js",
-  "/api/mouvements-stock/route": "app/api/mouvements-stock/route.js",
-  "/api/produits/[id]/route": "app/api/produits/[id]/route.js",
-  "/api/produits/route": "app/api/produits/route.js",
-  "/configuration/page": "app/configuration/page.js",
-  "/produits/page": "app/produits/page.js",
-  "/stock/page": "app/stock/page.js"
+  "/api/upload/route": "app/api/upload/route.js",
+  "/configuration/page": "app/configuration/page.js"
 }

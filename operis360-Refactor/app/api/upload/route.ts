@@ -61,3 +61,50 @@ export async function POST(request: Request) {
         );
     }
 }
+
+export async function DELETE(request: Request) {
+    try {
+        const { searchParams } = new URL(request.url);
+        const fileUrl = searchParams.get('fileUrl');
+
+        if (!fileUrl) {
+            return NextResponse.json(
+                { error: 'No file URL provided' },
+                { status: 400 }
+            );
+        }
+
+        // Extract file path from Supabase URL
+        // Format: https://xxx.supabase.co/storage/v1/object/public/operis360-uploads/uploads/filename.jpg
+        const urlParts = fileUrl.split('/operis360-uploads/');
+        if (urlParts.length < 2) {
+            return NextResponse.json(
+                { error: 'Invalid file URL' },
+                { status: 400 }
+            );
+        }
+
+        const filePath = urlParts[1];
+
+        const { error } = await supabase.storage
+            .from('operis360-uploads')
+            .remove([filePath]);
+
+        if (error) {
+            console.error('Supabase delete error:', error);
+            return NextResponse.json(
+                { error: 'Delete failed' },
+                { status: 500 }
+            );
+        }
+
+        return NextResponse.json({ success: true });
+
+    } catch (error) {
+        console.error('Delete handler error:', error);
+        return NextResponse.json(
+            { error: 'Internal server error' },
+            { status: 500 }
+        );
+    }
+}
