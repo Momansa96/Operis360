@@ -26,9 +26,9 @@ export default function ClassiquePro({ document, type, config, client }) {
   if (!Array.isArray(productLines)) productLines = [];
 
   return (
-    <div className="bg-white p-12 mx-auto" style={{ minHeight: '297mm', width: '210mm', maxWidth: '210mm' }}>
+    <div className="bg-white p-6 mx-auto" style={{ minHeight: '297mm', width: '210mm', maxWidth: '210mm', boxSizing: 'border-box' }}>
       {/* Header avec bandeau bleu marine */}
-      <div className="bg-gradient-to-r from-slate-800 to-slate-700 text-white p-8 -mx-12 -mt-12 mb-8">
+      <div className="bg-gradient-to-r from-slate-800 to-slate-700 text-white p-6 -mx-6 -mt-6 mb-6">
         <div className="flex justify-between items-start">
           <div>
             {config?.logo_url && (

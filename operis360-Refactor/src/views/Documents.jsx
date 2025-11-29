@@ -16,20 +16,6 @@ import DocumentPreview from "../components/documents/DocumentPreview";
 import DeleteConfirmModal from "../components/documents/DeleteConfirmModal";
 import { toast } from "sonner";
 
-import ClassiquePro from "../components/documents/templates/ClassiquePro";
-import ModerneMinimal from "../components/documents/templates/ModerneMinimal";
-import ElegantPremium from "../components/documents/templates/ElegantPremium";
-import CreatifColore from "../components/documents/templates/CreatifColore";
-import SimpleCompact from "../components/documents/templates/SimpleCompact";
-import { renderToString } from 'react-dom/server';
-
-const TEMPLATES = {
-  classiquePro: ClassiquePro,
-  moderneMinimal: ModerneMinimal,
-  elegantPremium: ElegantPremium,
-  creatifColore: CreatifColore,
-  simpleCompact: SimpleCompact,
-};
 
 export default function Documents() {
   const config = useAppConfig();
@@ -102,53 +88,6 @@ export default function Documents() {
     setShowForm(false);
     setIsEdit(false);
     setEditDoc(null);
-  };
-
-  const handleExportHTML = (doc, type, templateKey = 'classiquePro') => {
-    const client = clients.find(c => c.id === doc.client_id);
-    const TemplateComponent = TEMPLATES[templateKey];
-
-    const htmlContent = renderToString(
-      <TemplateComponent
-        document={doc}
-        type={type}
-        config={config}
-        client={client}
-      />
-    );
-
-    const fullHtml = `
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <meta charset="utf-8">
-        <script src="https://cdn.tailwindcss.com"></script>
-        <style>
-          @page { margin: 0; }
-          body { margin: 0; padding: 0; }
-          @media print {
-            body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-          }
-        </style>
-      </head>
-      <body>
-        ${htmlContent}
-      </body>
-      </html>
-    `;
-
-    const blob = new Blob([fullHtml], { type: 'text/html' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${doc.numero}.html`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    
-    setPreviewDoc(null);
-    setPreviewType(null);
   };
 
   const getStatutBadge = (statut) => {
@@ -362,7 +301,6 @@ export default function Documents() {
             setPreviewDoc(null);
             setPreviewType(null);
           }}
-          onExport={handleExportHTML}
         />
       )}
 

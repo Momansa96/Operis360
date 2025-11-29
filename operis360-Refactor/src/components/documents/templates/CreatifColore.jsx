@@ -26,7 +26,7 @@ export default function CreatifColore({ document, type, config, client }) {
   if (!Array.isArray(productLines)) productLines = [];
 
   return (
-    <div className="bg-white p-12 mx-auto relative overflow-hidden" style={{ minHeight: '297mm', width: '210mm', maxWidth: '210mm' }}>
+    <div className="bg-white p-6 mx-auto relative overflow-hidden" style={{ minHeight: '297mm', width: '210mm', maxWidth: '210mm', boxSizing: 'border-box' }}>
       {/* Accents colorés subtils */}
       <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-blue-200 to-purple-200 rounded-full blur-2xl opacity-10"></div>
       <div className="absolute bottom-0 left-0 w-48 h-48 bg-gradient-to-tr from-purple-200 to-blue-200 rounded-full blur-2xl opacity-10"></div>
@@ -46,11 +46,11 @@ export default function CreatifColore({ document, type, config, client }) {
               )}
             </div>
             <div className="text-right">
-              <div className="inline-block bg-gradient-to-r from-purple-600 to-blue-600 p-4 rounded-lg shadow-lg">
-                <h1 className="text-2xl font-bold text-white mb-1">
+              <div className="bg-gradient-to-r from-purple-600 to-blue-600 px-6 py-4 rounded-lg shadow-lg" style={{ minWidth: '200px', display: 'inline-block' }}>
+                <h1 className="text-2xl font-bold text-white mb-2" style={{ lineHeight: '1.2' }}>
                   {isDevis ? 'Devis' : 'Facture'}
                 </h1>
-                <p className="text-sm font-mono text-white/90">{numero}</p>
+                <p className="text-base font-mono text-white font-semibold" style={{ letterSpacing: '0.5px' }}>{numero}</p>
               </div>
             </div>
           </div>
