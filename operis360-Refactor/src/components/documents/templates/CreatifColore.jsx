@@ -39,9 +39,9 @@ export default function CreatifColore({ document, type, config, client }) {
               {config?.logo_url && (
                 <img src={config.logo_url} alt="Logo" className="h-14 mb-4" />
               )}
-              {config?.nom_commerce && (
+              {config?.nom_entreprise && (
                 <h2 className="text-2xl font-bold text-slate-900 mb-2">
-                  {config.nom_commerce}
+                  {config.nom_entreprise}
                 </h2>
               )}
             </div>
@@ -143,7 +143,7 @@ export default function CreatifColore({ document, type, config, client }) {
 
         {/* Footer sobre */}
         <div className="text-center pt-8 border-t border-purple-200">
-          <p className="font-bold text-slate-800 mb-2">{config?.nom_commerce}</p>
+          <p className="font-bold text-slate-800 mb-2">{config?.nom_entreprise}</p>
           <p className="text-xs text-slate-600">
             {config?.telephone && <span>{config.telephone}</span>}
             {config?.email && <span className="ml-3">{config.email}</span>}

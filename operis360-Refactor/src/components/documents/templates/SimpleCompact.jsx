@@ -34,7 +34,7 @@ export default function SimpleCompact({ document, type, config, client }) {
             <img src={config.logo_url} alt="Logo" className="h-10" />
           )}
           <div className="text-xs leading-tight">
-            {config?.nom_commerce && <p className="font-bold text-sm text-slate-900 mb-1">{config.nom_commerce}</p>}
+            {config?.nom_entreprise && <p className="font-bold text-sm text-slate-900 mb-1">{config.nom_entreprise}</p>}
             {config?.adresse && <p className="text-slate-600">{config.adresse}</p>}
             <p className="text-slate-600">
               {config?.telephone && <span>{config.telephone}</span>}
@@ -128,7 +128,7 @@ export default function SimpleCompact({ document, type, config, client }) {
 
       {/* Footer Compact */}
       <div className="text-center text-xs text-slate-500 pt-4 border-t border-slate-200">
-        <p>{config?.nom_commerce} | {config?.telephone} | {config?.email}</p>
+        <p>{config?.nom_entreprise} | {config?.telephone} | {config?.email}</p>
       </div>
     </div>
   );

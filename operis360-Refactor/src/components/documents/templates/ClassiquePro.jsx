@@ -4,6 +4,7 @@ import { fr } from "date-fns/locale";
 import { formatCurrency } from "../../utils/CurrencyFormatter";
 
 export default function ClassiquePro({ document, type, config, client }) {
+  console.log('🎨 ClassiquePro - config reçue:', config);
   const isDevis = type === 'devis';
   const numero = document.numero;
 
@@ -34,7 +35,7 @@ export default function ClassiquePro({ document, type, config, client }) {
             {config?.logo_url && (
               <img src={config.logo_url} alt="Logo" className="h-16 mb-4 brightness-0 invert" />
             )}
-            {config?.nom_commerce && <h2 className="text-2xl font-bold mb-2">{config.nom_commerce}</h2>}
+            {config?.nom_entreprise && <h2 className="text-2xl font-bold mb-2">{config.nom_entreprise}</h2>}
             <div className="text-sm opacity-90">
               {config?.adresse && <p>{config.adresse}</p>}
               {config?.telephone && <p>Tél: {config.telephone}</p>}
@@ -139,7 +140,7 @@ export default function ClassiquePro({ document, type, config, client }) {
 
       {/* Footer */}
       <div className="text-center text-xs text-slate-500 pt-8 border-t border-slate-200">
-        <p className="font-semibold mb-1">{config?.nom_commerce}</p>
+        <p className="font-semibold mb-1">{config?.nom_entreprise}</p>
         <p>{config?.adresse} | Tél: {config?.telephone} | {config?.email}</p>
       </div>
     </div>

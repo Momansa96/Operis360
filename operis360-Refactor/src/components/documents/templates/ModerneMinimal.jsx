@@ -33,8 +33,8 @@ export default function ModerneMinimal({ document, type, config, client }) {
           {config?.logo_url && (
             <img src={config.logo_url} alt="Logo" className="h-12 mb-6" />
           )}
-          {config?.nom_commerce && (
-            <h2 className="text-xl font-light text-slate-900 mb-4">{config.nom_commerce}</h2>
+          {config?.nom_entreprise && (
+            <h2 className="text-xl font-light text-slate-900 mb-4">{config.nom_entreprise}</h2>
           )}
         </div>
         <div className="text-right">
@@ -118,7 +118,7 @@ export default function ModerneMinimal({ document, type, config, client }) {
       <div className="absolute bottom-12 left-16 right-16 text-xs text-slate-400">
         <div className="flex justify-between items-center">
           <div>
-            {config?.nom_commerce && <span>{config.nom_commerce}</span>}
+            {config?.nom_entreprise && <span>{config.nom_entreprise}</span>}
           </div>
           <div className="text-right">
             {config?.telephone && <span>Tél: {config.telephone}</span>}

@@ -69,18 +69,21 @@ export function formatCurrency(montant, config) {
 // Hook simple pour obtenir la config
 export function useAppConfig() {
   const [config, setConfig] = useState(null);
-  
+
   useEffect(() => {
     base44.entities.Configuration.list().then(configs => {
+      console.log('✅ Configurations récupérées:', configs);
       if (configs && configs.length > 0) {
         setConfig(configs[0]);
       } else {
+        console.warn('⚠️ Aucune configuration trouvée, utilisation des valeurs par défaut');
         setConfig({ devise: 'XOF', symbole_devise: 'FCFA' });
       }
-    }).catch(() => {
+    }).catch((error) => {
+      console.error('❌ Erreur lors du chargement de la configuration:', error);
       setConfig({ devise: 'XOF', symbole_devise: 'FCFA' });
     });
   }, []);
-  
+
   return config;
 }

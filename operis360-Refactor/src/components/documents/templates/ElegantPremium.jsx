@@ -37,8 +37,8 @@ export default function ElegantPremium({ document, type, config, client }) {
             {config?.logo_url && (
               <img src={config.logo_url} alt="Logo" className="h-16 mb-4" />
             )}
-            {config?.nom_commerce && (
-              <h2 className="text-2xl font-serif text-slate-900 mb-2">{config.nom_commerce}</h2>
+            {config?.nom_entreprise && (
+              <h2 className="text-2xl font-serif text-slate-900 mb-2">{config.nom_entreprise}</h2>
             )}
             <div className="text-sm text-slate-600 space-y-1">
               {config?.adresse && <p>{config.adresse}</p>}
@@ -148,7 +148,7 @@ export default function ElegantPremium({ document, type, config, client }) {
 
       {/* Footer Élégant */}
       <div className="text-center text-xs text-slate-500 pt-8 border-t border-amber-300">
-        <p className="font-serif text-sm text-slate-700 mb-1">{config?.nom_commerce}</p>
+        <p className="font-serif text-sm text-slate-700 mb-1">{config?.nom_entreprise}</p>
         <p>{config?.adresse} • {config?.telephone} • {config?.email}</p>
       </div>
     </div>

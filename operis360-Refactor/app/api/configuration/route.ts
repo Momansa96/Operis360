@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { auth } from '@/lib/auth';
 
-// GET /api/configuration - List configurations for the current user
+// GET /api/configuration - List all configurations (shared across organization)
 export async function GET(request: NextRequest) {
   try {
     const session = await auth();
@@ -10,18 +10,16 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const searchParams = request.nextUrl.searchParams;
-    const created_by = searchParams.get('created_by') || session.user.id;
-
+    // Configuration is shared across all users, no need to filter by created_by
     const rawData = await prisma.configuration.findMany({
-      where: { created_by },
       orderBy: { created_date: 'desc' },
     });
 
     // Mapper les noms de champs BDD vers les noms du formulaire
+    // Garder nom_entreprise ET ajouter nom_commerce pour compatibilité
     const data = rawData.map((config) => ({
       ...config,
-      nom_commerce: config.nom_entreprise,
+      nom_commerce: config.nom_entreprise, // Pour compatibilité avec ancien code
       symbole_devise: config.devise,
       taux_tva_defaut: config.tva,
     }));

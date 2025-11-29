@@ -19,6 +19,7 @@ import { toast } from "sonner";
 
 export default function Documents() {
   const config = useAppConfig();
+  console.log('📋 Configuration chargée:', config);
   const formatMontant = (montant) => formatCurrency(montant, config);
   const queryClient = useQueryClient();
 
@@ -291,7 +292,7 @@ export default function Documents() {
         />
       )}
 
-      {previewDoc && (
+      {previewDoc && config && (
         <DocumentPreview
           document={previewDoc}
           type={previewType}
