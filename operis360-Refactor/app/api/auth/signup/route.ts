@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
+import { sendWelcomeEmail } from '@/lib/email';
+import { randomBytes } from 'crypto';
 
 export async function POST(request: NextRequest) {
   try {
@@ -47,6 +49,11 @@ export async function POST(request: NextRequest) {
     // Hasher le mot de passe
     const hashedPassword = await bcrypt.hash(password, 10);
 
+    // Générer un token de vérification d'email (optionnel, non bloquant)
+    const verificationToken = randomBytes(32).toString('hex');
+    const tokenExpiry = new Date();
+    tokenExpiry.setHours(tokenExpiry.getHours() + 24); // Valide 24h
+
     // Créer l'utilisateur
     const user = await prisma.user.create({
       data: {
@@ -62,6 +69,20 @@ export async function POST(request: NextRequest) {
         role: true,
         createdAt: true,
       },
+    });
+
+    // Créer le token de vérification
+    await prisma.verificationToken.create({
+      data: {
+        identifier: email,
+        token: verificationToken,
+        expires: tokenExpiry,
+      },
+    });
+
+    // Envoyer l'email de bienvenue (asynchrone, ne pas bloquer la réponse)
+    sendWelcomeEmail(email, name, verificationToken).catch((error) => {
+      console.error('Erreur envoi email de bienvenue:', error);
     });
 
     return NextResponse.json(

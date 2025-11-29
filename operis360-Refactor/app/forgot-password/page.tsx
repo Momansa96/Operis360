@@ -20,9 +20,22 @@ export default function ForgotPasswordPage() {
     setLoading(true);
 
     try {
-      // TODO: Implémenter l'envoi d'email de réinitialisation
-      // Pour l'instant, on simule un succès
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      const response = await fetch('/api/auth/forgot-password', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setError(data.error || 'Une erreur est survenue. Veuillez réessayer.');
+        setLoading(false);
+        return;
+      }
+
       setSuccess(true);
     } catch (error) {
       setError('Une erreur est survenue. Veuillez réessayer.');
