@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { addMonths } from "date-fns";
+import { sendAccountActivationEmail } from "@/lib/email";
 
 export async function GET(req: NextRequest) {
   try {
@@ -85,6 +86,15 @@ export async function POST(req: NextRequest) {
           },
         });
 
+        // Envoyer l'email de notification d'activation (asynchrone)
+        sendAccountActivationEmail(
+          updatedUser.email,
+          updatedUser.name || 'Utilisateur',
+          expiryDate
+        ).catch((error) => {
+          console.error('Erreur envoi email d\'activation:', error);
+        });
+
         return NextResponse.json({
           success: true,
           user: updatedUser,
@@ -107,6 +117,22 @@ export async function POST(req: NextRequest) {
 
       case 'migrateAll':
         // Activer tous les utilisateurs sans statut actif
+        const usersToActivate = await prisma.user.findMany({
+          where: {
+            OR: [
+              { subscriptionStatus: 'pending' },
+              { subscriptionStatus: null },
+            ],
+          },
+          select: {
+            id: true,
+            email: true,
+            name: true,
+          },
+        });
+
+        const migrationExpiry = addMonths(new Date(), 12);
+
         const result = await prisma.user.updateMany({
           where: {
             OR: [
@@ -118,8 +144,19 @@ export async function POST(req: NextRequest) {
             subscriptionStatus: 'active',
             subscriptionPlan: 'annual',
             subscriptionDate: new Date(),
-            subscriptionExpiry: addMonths(new Date(), 12),
+            subscriptionExpiry: migrationExpiry,
           },
+        });
+
+        // Envoyer les emails d'activation à tous les utilisateurs (asynchrone)
+        usersToActivate.forEach((user) => {
+          sendAccountActivationEmail(
+            user.email,
+            user.name || 'Utilisateur',
+            migrationExpiry
+          ).catch((error) => {
+            console.error(`Erreur envoi email d'activation pour ${user.email}:`, error);
+          });
         });
 
         return NextResponse.json({
