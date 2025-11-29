@@ -46,9 +46,25 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json();
 
-    const rawData = await prisma.configuration.create({
-      data: {
-        cle: body.cle || 'main',
+    // Use upsert to handle both create and update scenarios
+    const cle = body.cle || 'main';
+    const rawData = await prisma.configuration.upsert({
+      where: { cle },
+      update: {
+        nom_entreprise: body.nom_commerce || body.nom_entreprise,
+        email: body.email,
+        telephone: body.telephone,
+        adresse: body.adresse,
+        pays: body.pays,
+        rccm: body.rccm,
+        ifu: body.ifu,
+        seuil_alerte_stock: body.seuil_alerte_stock ? parseInt(body.seuil_alerte_stock) : 5,
+        logo_url: body.logo_url,
+        devise: body.symbole_devise || body.devise || 'FCFA',
+        tva: parseFloat(body.taux_tva_defaut) || parseFloat(body.tva) || 18,
+      },
+      create: {
+        cle,
         nom_entreprise: body.nom_commerce || body.nom_entreprise,
         email: body.email,
         telephone: body.telephone,
