@@ -4,6 +4,8 @@ import { auth } from '@/lib/auth';
 const WHATSAPP_API_URL = 'https://graph.facebook.com/v22.0';
 const PHONE_NUMBER_ID = process.env.WHATSAPP_PHONE_NUMBER_ID || '820586364480186';
 const ACCESS_TOKEN = process.env.WHATSAPP_ACCESS_TOKEN;
+// Mode test: utilise uniquement les templates approuves
+const TEST_MODE = process.env.WHATSAPP_TEST_MODE !== 'false';
 
 export async function POST(request: NextRequest) {
   try {
@@ -13,7 +15,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { to, type, message, template } = body;
+    const { to, type, message, template, useTemplate } = body;
 
     if (!to) {
       return NextResponse.json({ error: 'Numero de telephone requis' }, { status: 400 });
@@ -37,22 +39,22 @@ export async function POST(request: NextRequest) {
       to: phoneNumber,
     };
 
-    if (type === 'template' && template) {
-      // Envoi avec template
+    // En mode test, utiliser le template hello_world par defaut
+    if (TEST_MODE || useTemplate || (type === 'template')) {
       requestBody.type = 'template';
       requestBody.template = {
-        name: template.name || 'hello_world',
+        name: template?.name || 'hello_world',
         language: {
-          code: template.language || 'en_US',
+          code: template?.language || 'en_US',
         },
       };
 
       // Ajouter les composants si presents (pour les variables du template)
-      if (template.components) {
+      if (template?.components) {
         requestBody.template.components = template.components;
       }
     } else {
-      // Envoi de message texte simple
+      // Envoi de message texte simple (production uniquement)
       requestBody.type = 'text';
       requestBody.text = {
         body: message || 'Message de test',

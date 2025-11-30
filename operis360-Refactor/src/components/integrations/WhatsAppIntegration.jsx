@@ -371,6 +371,18 @@ export default function WhatsAppIntegration({
               />
             </div>
 
+            {/* Info mode test */}
+            <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg">
+              <p className="text-xs text-amber-800 font-medium flex items-center gap-1">
+                <AlertCircle className="w-3 h-3" />
+                Mode Test actif
+              </p>
+              <p className="text-xs text-amber-700 mt-1">
+                En mode test, seul le template "hello_world" est envoye. 
+                Le destinataire doit etre ajoute comme testeur dans Meta Business.
+              </p>
+            </div>
+
             {/* Resultat */}
             {sendResult && (
               <Card className={sendResult.success ? 'border-emerald-200 bg-emerald-50' : 'border-red-200 bg-red-50'}>
