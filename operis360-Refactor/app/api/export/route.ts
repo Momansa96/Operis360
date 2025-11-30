@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import prisma from '@/lib/prisma';
+import { auth } from '@/lib/auth';
+import { prisma } from '@/lib/prisma';
 
 // Configuration des exports par entite
 const ENTITY_CONFIGS: Record<string, {
@@ -102,7 +101,7 @@ function generateCSV(data: any[], columns: { key: string; label: string; type?: 
 
 export async function GET(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
+    const session = await auth();
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Non autorise' }, { status: 401 });
     }
@@ -161,4 +160,3 @@ export async function GET(request: NextRequest) {
     );
   }
 }
-
