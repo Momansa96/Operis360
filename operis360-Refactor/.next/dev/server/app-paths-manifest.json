@@ -1,4 +1,5 @@
 {
+  "/achats-depenses/page": "app/achats-depenses/page.js",
   "/api/achats-fournisseur/route": "app/api/achats-fournisseur/route.js",
   "/api/alertes-echeances/route": "app/api/alertes-echeances/route.js",
   "/api/auth/[...nextauth]/route": "app/api/auth/[...nextauth]/route.js",
@@ -19,5 +20,6 @@
   "/paiements/page": "app/paiements/page.js",
   "/produits/page": "app/produits/page.js",
   "/stock/page": "app/stock/page.js",
+  "/tableau-bord-general/page": "app/tableau-bord-general/page.js",
   "/tresorerie/page": "app/tresorerie/page.js"
 }
