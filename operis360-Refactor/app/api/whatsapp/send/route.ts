@@ -39,8 +39,8 @@ export async function POST(request: NextRequest) {
       to: phoneNumber,
     };
 
-    // En mode test, utiliser le template hello_world par defaut
-    if (TEST_MODE || useTemplate || (type === 'template')) {
+    // Envoi avec template si demande explicitement
+    if (useTemplate || (type === 'template')) {
       requestBody.type = 'template';
       requestBody.template = {
         name: template?.name || 'hello_world',
@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
         requestBody.template.components = template.components;
       }
     } else {
-      // Envoi de message texte simple (production uniquement)
+      // Envoi de message texte (fonctionne si le destinataire est testeur ou conversation ouverte)
       requestBody.type = 'text';
       requestBody.text = {
         body: message || 'Message de test',
@@ -90,7 +90,6 @@ export async function POST(request: NextRequest) {
       status: 'sent',
       to: phoneNumber,
       test_mode: TEST_MODE,
-      note: TEST_MODE ? 'Mode test: template hello_world envoye. Message prevu: ' + (message || '').substring(0, 100) : undefined,
     });
 
   } catch (error) {

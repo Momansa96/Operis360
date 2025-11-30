@@ -180,13 +180,9 @@ export default function WhatsAppIntegration({
       const data = await response.json();
 
       if (response.ok) {
-        const successMsg = data.test_mode 
-          ? 'Template "hello_world" envoye ! (Mode test)' 
-          : 'Message envoye avec succes !';
         setSendResult({ 
           success: true, 
-          message: successMsg,
-          note: data.note 
+          message: 'Message envoye avec succes !'
         });
         
         if (onMessageSent) {
@@ -380,14 +376,14 @@ export default function WhatsAppIntegration({
             </div>
 
             {/* Info mode test */}
-            <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg">
-              <p className="text-xs text-amber-800 font-medium flex items-center gap-1">
+            <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
+              <p className="text-xs text-blue-800 font-medium flex items-center gap-1">
                 <AlertCircle className="w-3 h-3" />
-                Mode Test actif
+                Mode Test
               </p>
-              <p className="text-xs text-amber-700 mt-1">
-                Le message ci-dessus sera envoye en production. 
-                En mode test, le template "hello_world" sera envoye a la place.
+              <p className="text-xs text-blue-700 mt-1">
+                Le destinataire doit etre ajoute comme testeur dans Meta Business 
+                ou avoir initie une conversation dans les 24h.
               </p>
             </div>
 
@@ -405,11 +401,6 @@ export default function WhatsAppIntegration({
                       {sendResult.message}
                     </p>
                   </div>
-                  {sendResult.note && (
-                    <p className="text-xs text-emerald-700 mt-2 p-2 bg-emerald-100 rounded">
-                      {sendResult.note}
-                    </p>
-                  )}
                   {sendResult.details && (
                     <p className="text-xs text-red-600 mt-1">
                       {sendResult.details.message || JSON.stringify(sendResult.details)}
