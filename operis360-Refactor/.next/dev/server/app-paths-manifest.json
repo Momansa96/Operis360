@@ -5,14 +5,20 @@
   "/api/configuration/route": "app/api/configuration/route.js",
   "/api/depenses/route": "app/api/depenses/route.js",
   "/api/devis/route": "app/api/devis/route.js",
+  "/api/entrepots/route": "app/api/entrepots/route.js",
   "/api/factures/route": "app/api/factures/route.js",
   "/api/fournisseurs/route": "app/api/fournisseurs/route.js",
+  "/api/mouvements-stock/route": "app/api/mouvements-stock/route.js",
   "/api/paiements/route": "app/api/paiements/route.js",
   "/api/produits/route": "app/api/produits/route.js",
+  "/api/transferts-stock/route": "app/api/transferts-stock/route.js",
+  "/clients/page": "app/clients/page.js",
   "/documents/page": "app/documents/page.js",
   "/import-export/page": "app/import-export/page.js",
   "/login/page": "app/login/page.js",
   "/paiements/page": "app/paiements/page.js",
   "/produits/page": "app/produits/page.js",
-  "/tableau-bord-general/page": "app/tableau-bord-general/page.js"
+  "/stock/page": "app/stock/page.js",
+  "/tableau-bord-general/page": "app/tableau-bord-general/page.js",
+  "/ventes-dashboard/page": "app/ventes-dashboard/page.js"
 }

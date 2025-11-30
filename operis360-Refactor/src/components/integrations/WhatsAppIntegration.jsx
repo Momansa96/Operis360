@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -26,15 +26,14 @@ import {
   FileText, 
   Receipt, 
   User, 
-  Phone,
   CheckCircle2,
   AlertCircle,
-  Settings,
   Clock,
-  ExternalLink
+  ExternalLink,
+  Loader2
 } from 'lucide-react';
 
-// Templates de messages predefinisjs
+// Templates de messages predefinis
 const MESSAGE_TEMPLATES = {
   facture_envoi: {
     label: 'Envoi de facture',
@@ -114,9 +113,9 @@ export default function WhatsAppIntegration({
   const [selectedTemplate, setSelectedTemplate] = useState('message_libre');
   const [phoneNumber, setPhoneNumber] = useState(client?.telephone || '');
   const [message, setMessage] = useState('');
-  const [includeDocument, setIncludeDocument] = useState(false);
+  const [useApi, setUseApi] = useState(true); // Utiliser l'API Meta par defaut
   const [isSending, setIsSending] = useState(false);
-  const [sentMessages, setSentMessages] = useState([]);
+  const [sendResult, setSendResult] = useState(null);
 
   // Remplacer les variables dans le template
   const processTemplate = (template) => {
@@ -146,13 +145,11 @@ export default function WhatsAppIntegration({
     if (template) {
       setMessage(processTemplate(template.template));
     }
+    setSendResult(null);
   };
 
   const formatPhoneForWhatsApp = (phone) => {
-    // Nettoyer le numero
     let cleaned = phone.replace(/[\s\-\(\)]/g, '');
-    
-    // Ajouter l'indicatif si manquant (229 pour Benin par defaut)
     if (!cleaned.startsWith('+') && !cleaned.startsWith('00')) {
       if (cleaned.startsWith('0')) {
         cleaned = '229' + cleaned.substring(1);
@@ -160,54 +157,90 @@ export default function WhatsAppIntegration({
         cleaned = '229' + cleaned;
       }
     }
-    
-    // Supprimer le + ou 00 initial
     cleaned = cleaned.replace(/^(\+|00)/, '');
-    
     return cleaned;
   };
 
-  const sendViaWhatsApp = () => {
-    if (!phoneNumber || !message) {
-      alert('Veuillez remplir le numero et le message');
-      return;
-    }
-
+  // Envoi via API Meta WhatsApp Business
+  const sendViaApi = async () => {
     setIsSending(true);
+    setSendResult(null);
 
     try {
-      const formattedPhone = formatPhoneForWhatsApp(phoneNumber);
-      const encodedMessage = encodeURIComponent(message);
-      const whatsappUrl = `https://wa.me/${formattedPhone}?text=${encodedMessage}`;
-      
-      // Ouvrir WhatsApp
-      window.open(whatsappUrl, '_blank');
+      const response = await fetch('/api/whatsapp/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          to: phoneNumber,
+          type: 'text',
+          message: message,
+        }),
+      });
 
-      // Enregistrer l'envoi
-      const newMessage = {
+      const data = await response.json();
+
+      if (response.ok) {
+        setSendResult({ success: true, message: 'Message envoye avec succes !' });
+        
+        if (onMessageSent) {
+          onMessageSent({
+            id: data.message_id,
+            phone: phoneNumber,
+            template: selectedTemplate,
+            date: new Date().toISOString(),
+            client: client?.nom,
+            facture: facture?.numero,
+            method: 'api',
+          });
+        }
+      } else {
+        setSendResult({ 
+          success: false, 
+          message: data.error || 'Erreur lors de l\'envoi',
+          details: data.details 
+        });
+      }
+    } catch (error) {
+      console.error('Erreur envoi WhatsApp:', error);
+      setSendResult({ success: false, message: 'Erreur de connexion' });
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  // Envoi via lien wa.me (fallback)
+  const sendViaLink = () => {
+    const formattedPhone = formatPhoneForWhatsApp(phoneNumber);
+    const encodedMessage = encodeURIComponent(message);
+    const whatsappUrl = `https://wa.me/${formattedPhone}?text=${encodedMessage}`;
+    
+    window.open(whatsappUrl, '_blank');
+    
+    setSendResult({ success: true, message: 'WhatsApp ouvert dans un nouvel onglet' });
+    
+    if (onMessageSent) {
+      onMessageSent({
         id: Date.now(),
         phone: phoneNumber,
         template: selectedTemplate,
         date: new Date().toISOString(),
         client: client?.nom,
         facture: facture?.numero,
-      };
-      
-      setSentMessages(prev => [newMessage, ...prev]);
-      
-      if (onMessageSent) {
-        onMessageSent(newMessage);
-      }
+        method: 'link',
+      });
+    }
+  };
 
-      // Fermer le dialog
-      setTimeout(() => {
-        setShowDialog(false);
-        setIsSending(false);
-      }, 1000);
-    } catch (error) {
-      console.error('Erreur envoi WhatsApp:', error);
-      setIsSending(false);
-      alert('Erreur lors de l\'envoi');
+  const handleSend = () => {
+    if (!phoneNumber || !message) {
+      setSendResult({ success: false, message: 'Numero et message requis' });
+      return;
+    }
+
+    if (useApi) {
+      sendViaApi();
+    } else {
+      sendViaLink();
     }
   };
 
@@ -215,8 +248,13 @@ export default function WhatsAppIntegration({
     setPhoneNumber(client?.telephone || '');
     setSelectedTemplate('message_libre');
     setMessage('');
-    setIncludeDocument(false);
+    setSendResult(null);
     setShowDialog(true);
+  };
+
+  const handleClose = () => {
+    setShowDialog(false);
+    setSendResult(null);
   };
 
   return (
@@ -225,19 +263,20 @@ export default function WhatsAppIntegration({
       <Button
         onClick={openDialog}
         variant="outline"
+        size="sm"
         className="border-emerald-300 text-emerald-700 hover:bg-emerald-50"
       >
-        <MessageCircle className="w-4 h-4 mr-2" />
+        <MessageCircle className="w-4 h-4 mr-1" />
         WhatsApp
       </Button>
 
       {/* Dialog d'envoi */}
-      <Dialog open={showDialog} onOpenChange={setShowDialog}>
+      <Dialog open={showDialog} onOpenChange={handleClose}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <MessageCircle className="w-5 h-5 text-emerald-600" />
-              Envoyer via WhatsApp
+              Envoyer via WhatsApp Business
             </DialogTitle>
           </DialogHeader>
 
@@ -318,35 +357,63 @@ export default function WhatsAppIntegration({
               </Card>
             )}
 
-            {/* Note */}
-            <div className="flex items-start gap-2 p-3 bg-amber-50 rounded-lg text-sm">
-              <AlertCircle className="w-4 h-4 text-amber-600 mt-0.5" />
-              <p className="text-amber-800">
-                Le message sera ouvert dans WhatsApp Web ou l'application WhatsApp.
-                Vous devrez confirmer l'envoi manuellement.
-              </p>
+            {/* Mode d'envoi */}
+            <div className="flex items-center justify-between p-3 bg-slate-50 rounded-lg">
+              <div>
+                <Label className="text-sm font-medium">Envoi direct via API</Label>
+                <p className="text-xs text-slate-500">
+                  {useApi ? 'Le message sera envoye directement' : 'Ouvre WhatsApp Web/App'}
+                </p>
+              </div>
+              <Switch
+                checked={useApi}
+                onCheckedChange={setUseApi}
+              />
             </div>
+
+            {/* Resultat */}
+            {sendResult && (
+              <Card className={sendResult.success ? 'border-emerald-200 bg-emerald-50' : 'border-red-200 bg-red-50'}>
+                <CardContent className="p-3 flex items-center gap-2">
+                  {sendResult.success ? (
+                    <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+                  ) : (
+                    <AlertCircle className="w-5 h-5 text-red-600" />
+                  )}
+                  <div>
+                    <p className={`text-sm font-medium ${sendResult.success ? 'text-emerald-800' : 'text-red-800'}`}>
+                      {sendResult.message}
+                    </p>
+                    {sendResult.details && (
+                      <p className="text-xs text-red-600 mt-1">
+                        {sendResult.details.message || JSON.stringify(sendResult.details)}
+                      </p>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
           </div>
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowDialog(false)}>
-              Annuler
+            <Button variant="outline" onClick={handleClose}>
+              Fermer
             </Button>
             <Button
-              onClick={sendViaWhatsApp}
+              onClick={handleSend}
               disabled={!phoneNumber || !message || isSending}
               className="bg-emerald-600 hover:bg-emerald-700"
             >
               {isSending ? (
                 <>
-                  <Clock className="w-4 h-4 mr-2 animate-spin" />
-                  Ouverture...
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Envoi...
                 </>
               ) : (
                 <>
                   <Send className="w-4 h-4 mr-2" />
-                  Envoyer via WhatsApp
-                  <ExternalLink className="w-3 h-3 ml-1" />
+                  Envoyer
+                  {!useApi && <ExternalLink className="w-3 h-3 ml-1" />}
                 </>
               )}
             </Button>
@@ -359,27 +426,51 @@ export default function WhatsAppIntegration({
 
 // Composant pour envoyer un message rapide
 export function WhatsAppQuickSend({ phoneNumber, message, buttonText = "WhatsApp", size = "default" }) {
-  const formatPhoneForWhatsApp = (phone) => {
-    let cleaned = phone.replace(/[\s\-\(\)]/g, '');
-    if (!cleaned.startsWith('+') && !cleaned.startsWith('00')) {
-      if (cleaned.startsWith('0')) {
-        cleaned = '229' + cleaned.substring(1);
-      } else {
-        cleaned = '229' + cleaned;
-      }
-    }
-    cleaned = cleaned.replace(/^(\+|00)/, '');
-    return cleaned;
-  };
+  const [isSending, setIsSending] = useState(false);
 
-  const handleClick = () => {
+  const handleClick = async () => {
     if (!phoneNumber) return;
     
-    const formattedPhone = formatPhoneForWhatsApp(phoneNumber);
-    const encodedMessage = message ? encodeURIComponent(message) : '';
-    const url = `https://wa.me/${formattedPhone}${encodedMessage ? `?text=${encodedMessage}` : ''}`;
+    setIsSending(true);
     
-    window.open(url, '_blank');
+    try {
+      // Essayer l'API d'abord
+      const response = await fetch('/api/whatsapp/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          to: phoneNumber,
+          type: 'text',
+          message: message || 'Bonjour !',
+        }),
+      });
+
+      if (!response.ok) {
+        // Fallback vers wa.me
+        let cleaned = phoneNumber.replace(/[\s\-\(\)]/g, '');
+        if (!cleaned.startsWith('+') && !cleaned.startsWith('00')) {
+          if (cleaned.startsWith('0')) {
+            cleaned = '229' + cleaned.substring(1);
+          } else {
+            cleaned = '229' + cleaned;
+          }
+        }
+        cleaned = cleaned.replace(/^(\+|00)/, '');
+        
+        const encodedMessage = message ? encodeURIComponent(message) : '';
+        const url = `https://wa.me/${cleaned}${encodedMessage ? `?text=${encodedMessage}` : ''}`;
+        window.open(url, '_blank');
+      }
+    } catch (error) {
+      // Fallback vers wa.me en cas d'erreur
+      let cleaned = phoneNumber.replace(/[\s\-\(\)]/g, '');
+      if (!cleaned.startsWith('229')) {
+        cleaned = '229' + cleaned.replace(/^0/, '');
+      }
+      window.open(`https://wa.me/${cleaned}`, '_blank');
+    } finally {
+      setIsSending(false);
+    }
   };
 
   return (
@@ -388,11 +479,16 @@ export function WhatsAppQuickSend({ phoneNumber, message, buttonText = "WhatsApp
       variant="outline"
       size={size}
       className="border-emerald-300 text-emerald-700 hover:bg-emerald-50"
-      disabled={!phoneNumber}
+      disabled={!phoneNumber || isSending}
     >
-      <MessageCircle className="w-4 h-4 mr-1" />
-      {buttonText}
+      {isSending ? (
+        <Loader2 className="w-4 h-4 animate-spin" />
+      ) : (
+        <>
+          <MessageCircle className="w-4 h-4" />
+          {buttonText && <span className="ml-1">{buttonText}</span>}
+        </>
+      )}
     </Button>
   );
 }
-
