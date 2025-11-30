@@ -2,7 +2,8 @@ import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Mail, Phone, MapPin, Building2, Pencil } from 'lucide-react';
+import { Mail, Phone, MapPin, Building2, Pencil, MessageCircle } from 'lucide-react';
+import { WhatsAppQuickSend } from '../integrations/WhatsAppIntegration';
 
 export default function ClientCard({ client, onEdit }) {
   return (
@@ -42,9 +43,16 @@ export default function ClientCard({ client, onEdit }) {
           </div>
         )}
         {client.telephone && (
-          <div className="flex items-center gap-2 text-sm text-slate-600">
-            <Phone className="w-4 h-4" />
-            <span>{client.telephone}</span>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-sm text-slate-600">
+              <Phone className="w-4 h-4" />
+              <span>{client.telephone}</span>
+            </div>
+            <WhatsAppQuickSend 
+              phoneNumber={client.telephone} 
+              buttonText=""
+              size="sm"
+            />
           </div>
         )}
         {client.ville && (

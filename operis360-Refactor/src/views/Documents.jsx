@@ -7,7 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Download, FileText, Plus, Eye, Edit, Trash2 } from "lucide-react";
+import { Download, FileText, Plus, Eye, Edit, Trash2, MessageCircle } from "lucide-react";
+import WhatsAppIntegration from "../components/integrations/WhatsAppIntegration";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { formatCurrency, useAppConfig } from "../components/utils/CurrencyFormatter";
@@ -176,19 +177,24 @@ export default function Documents() {
                               </p>
                             </div>
                           </div>
-                          <div className="flex gap-2">
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => {
-                                setPreviewDoc(facture);
-                                setPreviewType('facture');
-                              }}
-                            >
-                              <Eye className="w-4 h-4 mr-2" />
-                              Aperçu
-                            </Button>
-                          </div>
+<div className="flex gap-2">
+                                            <Button
+                                              variant="outline"
+                                              size="sm"
+                                              onClick={() => {
+                                                setPreviewDoc(facture);
+                                                setPreviewType('facture');
+                                              }}
+                                            >
+                                              <Eye className="w-4 h-4 mr-2" />
+                                              Aperçu
+                                            </Button>
+                                            <WhatsAppIntegration
+                                              client={client}
+                                              facture={facture}
+                                              entrepriseNom={config?.nom_entreprise}
+                                            />
+                                          </div>
                         </div>
                       );
                     })}
@@ -240,38 +246,43 @@ export default function Documents() {
                               </p>
                             </div>
                           </div>
-                          <div className="flex gap-2">
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => handleEdit(devi, 'devis')}
-                            >
-                              <Edit className="w-4 h-4 mr-2" />
-                              Modifier
-                            </Button>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => {
-                                setPreviewDoc(devi);
-                                setPreviewType('devis');
-                              }}
-                            >
-                              <Eye className="w-4 h-4 mr-2" />
-                              Aperçu
-                            </Button>
-                            {devi.statut === 'Brouillon' && (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => handleDeleteClick(devi)}
-                                disabled={deleteMutation.isPending}
-                              >
-                                <Trash2 className="w-4 h-4 mr-2" />
-                                Supprimer
-                              </Button>
-                            )}
-                          </div>
+<div className="flex gap-2">
+                                            <Button
+                                              variant="outline"
+                                              size="sm"
+                                              onClick={() => handleEdit(devi, 'devis')}
+                                            >
+                                              <Edit className="w-4 h-4 mr-2" />
+                                              Modifier
+                                            </Button>
+                                            <Button
+                                              variant="outline"
+                                              size="sm"
+                                              onClick={() => {
+                                                setPreviewDoc(devi);
+                                                setPreviewType('devis');
+                                              }}
+                                            >
+                                              <Eye className="w-4 h-4 mr-2" />
+                                              Aperçu
+                                            </Button>
+                                            <WhatsAppIntegration
+                                              client={client}
+                                              devis={devi}
+                                              entrepriseNom={config?.nom_entreprise}
+                                            />
+                                            {devi.statut === 'Brouillon' && (
+                                              <Button
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() => handleDeleteClick(devi)}
+                                                disabled={deleteMutation.isPending}
+                                              >
+                                                <Trash2 className="w-4 h-4 mr-2" />
+                                                Supprimer
+                                              </Button>
+                                            )}
+                                          </div>
                         </div>
                       );
                     })}
