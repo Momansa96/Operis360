@@ -308,6 +308,11 @@ export default function CGU() {
               >
                 Retour
               </Button>
+              <Link href="/mentions-legales" className="flex-1">
+                <Button variant="outline" className="w-full">
+                  Mentions Légales
+                </Button>
+              </Link>
               <Link href="/signup" className="flex-1">
                 <Button className="w-full bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-600">
                   Accepter et créer un compte
@@ -318,9 +323,18 @@ export default function CGU() {
         </Card>
 
         {/* Footer */}
-        <p className="text-center text-sm text-slate-500 mt-8">
-          © {new Date().getFullYear()} Operis360 - Tous droits réservés
-        </p>
+        <div className="text-center text-sm text-slate-500 mt-8 space-y-2">
+          <div>
+            <Link href="/mentions-legales" className="hover:text-blue-600 hover:underline">
+              Mentions Légales
+            </Link>
+            {" • "}
+            <Link href="/cgu" className="hover:text-blue-600 hover:underline">
+              CGU
+            </Link>
+          </div>
+          <p>© {new Date().getFullYear()} Operis360 - Tous droits réservés</p>
+        </div>
       </div>
     </div>
   );
