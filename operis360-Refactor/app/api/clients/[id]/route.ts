@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { auth } from '@/lib/auth';
+import { withCsrfProtection } from '@/lib/csrf-middleware';
 
 // GET /api/clients/[id] - Récupérer un client par ID
 export async function GET(
@@ -38,10 +39,10 @@ export async function GET(
 }
 
 // PUT /api/clients/[id] - Mettre à jour un client
-export async function PUT(
+export const PUT = withCsrfProtection(async (
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
-) {
+) => {
   try {
     const session = await auth();
     if (!session?.user?.id) {
@@ -70,13 +71,13 @@ export async function PUT(
       { status: 500 }
     );
   }
-}
+});
 
 // DELETE /api/clients/[id] - Supprimer un client
-export async function DELETE(
+export const DELETE = withCsrfProtection(async (
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
-) {
+) => {
   try {
     const session = await auth();
     if (!session?.user?.id) {
@@ -97,4 +98,4 @@ export async function DELETE(
       { status: 500 }
     );
   }
-}
+});

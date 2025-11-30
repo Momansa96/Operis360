@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useState, useContext, useEffect } from 'react';
+import { preloadCsrfToken, invalidateCsrfCache } from './fetch-with-csrf';
 
 interface User {
   id: string;
@@ -42,6 +43,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [appPublicSettings, setAppPublicSettings] = useState(null);
 
   useEffect(() => {
+    // Initialiser le token CSRF au montage de l'application
+    preloadCsrfToken().catch(err => {
+      console.error('[CSRF] Failed to preload token:', err);
+    });
+
     // Vérifier si un utilisateur est connecté dans localStorage
     const storedUser = localStorage.getItem('operis360_user');
     if (storedUser) {
@@ -72,6 +78,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     setUser(null);
     setIsAuthenticated(false);
     localStorage.removeItem('operis360_user');
+
+    // Invalider le cache CSRF lors de la déconnexion
+    invalidateCsrfCache();
   };
 
   const navigateToLogin = () => {

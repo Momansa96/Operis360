@@ -1,5 +1,6 @@
 // Real API client implementation - TypeScript version
 
+import { fetchWithCsrf } from '@/lib/fetch-with-csrf';
 import type { CrudClient, ApiClient, ApiEntities, ApiIntegrations } from '@/types/api';
 import type {
   Client,
@@ -24,7 +25,7 @@ import type {
 function createCrudClient<T>(endpoint: string): CrudClient<T> {
   return {
     list: async (): Promise<T[]> => {
-      const res = await fetch(`/api/${endpoint}`);
+      const res = await fetchWithCsrf(`/api/${endpoint}`);
       if (!res.ok) {
         const error = await res.json().catch(() => ({}));
         throw new Error(error.message || `Failed to fetch ${endpoint}`);
@@ -34,7 +35,7 @@ function createCrudClient<T>(endpoint: string): CrudClient<T> {
 
     filter: async (query: Record<string, string>): Promise<T[]> => {
       const params = new URLSearchParams(query);
-      const res = await fetch(`/api/${endpoint}?${params}`);
+      const res = await fetchWithCsrf(`/api/${endpoint}?${params}`);
       if (!res.ok) {
         const error = await res.json().catch(() => ({}));
         throw new Error(error.message || `Failed to fetch ${endpoint}`);
@@ -43,7 +44,7 @@ function createCrudClient<T>(endpoint: string): CrudClient<T> {
     },
 
     create: async (data: Partial<T>): Promise<T> => {
-      const res = await fetch(`/api/${endpoint}`, {
+      const res = await fetchWithCsrf(`/api/${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
@@ -56,7 +57,7 @@ function createCrudClient<T>(endpoint: string): CrudClient<T> {
     },
 
     update: async (id: string, data: Partial<T>): Promise<T> => {
-      const res = await fetch(`/api/${endpoint}/${id}`, {
+      const res = await fetchWithCsrf(`/api/${endpoint}/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
@@ -69,7 +70,7 @@ function createCrudClient<T>(endpoint: string): CrudClient<T> {
     },
 
     delete: async (id: string): Promise<{ message: string }> => {
-      const res = await fetch(`/api/${endpoint}/${id}`, { method: 'DELETE' });
+      const res = await fetchWithCsrf(`/api/${endpoint}/${id}`, { method: 'DELETE' });
       if (!res.ok) {
         const error = await res.json().catch(() => ({}));
         throw new Error(error.message || `Failed to delete ${endpoint}`);

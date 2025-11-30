@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { auth } from '@/lib/auth';
+import { withCsrfProtection } from '@/lib/csrf-middleware';
 
 // GET /api/factures - Liste tous les factures
 export async function GET(request: NextRequest) {
@@ -60,7 +61,7 @@ async function generateFactureNumero(): Promise<string> {
 }
 
 // POST /api/factures - Créer un nouveau facture
-export async function POST(request: NextRequest) {
+export const POST = withCsrfProtection(async (request: NextRequest) => {
   try {
     const session = await auth();
     if (!session?.user?.id) {
@@ -108,4 +109,4 @@ export async function POST(request: NextRequest) {
       { status: 500 }
     );
   }
-}
+});

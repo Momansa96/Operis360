@@ -2,6 +2,7 @@
 // TypeScript version
 
 import apiClient from './api-client';
+import { fetchWithCsrf } from '@/lib/fetch-with-csrf';
 import type { ApiClient, UploadResponse } from '@/types/api';
 
 /**
@@ -22,7 +23,7 @@ const extendedClient: ApiClient = {
         const formData = new FormData();
         formData.append('file', file);
 
-        const response = await fetch('/api/upload', {
+        const response = await fetchWithCsrf('/api/upload', {
           method: 'POST',
           body: formData,
         });
