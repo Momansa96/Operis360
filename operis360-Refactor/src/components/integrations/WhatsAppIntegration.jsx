@@ -180,7 +180,14 @@ export default function WhatsAppIntegration({
       const data = await response.json();
 
       if (response.ok) {
-        setSendResult({ success: true, message: 'Message envoye avec succes !' });
+        const successMsg = data.test_mode 
+          ? 'Template "hello_world" envoye ! (Mode test)' 
+          : 'Message envoye avec succes !';
+        setSendResult({ 
+          success: true, 
+          message: successMsg,
+          note: data.note 
+        });
         
         if (onMessageSent) {
           onMessageSent({
@@ -191,6 +198,7 @@ export default function WhatsAppIntegration({
             client: client?.nom,
             facture: facture?.numero,
             method: 'api',
+            originalMessage: message, // Garder le message original
           });
         }
       } else {
@@ -378,30 +386,35 @@ export default function WhatsAppIntegration({
                 Mode Test actif
               </p>
               <p className="text-xs text-amber-700 mt-1">
-                En mode test, seul le template "hello_world" est envoye. 
-                Le destinataire doit etre ajoute comme testeur dans Meta Business.
+                Le message ci-dessus sera envoye en production. 
+                En mode test, le template "hello_world" sera envoye a la place.
               </p>
             </div>
 
             {/* Resultat */}
             {sendResult && (
               <Card className={sendResult.success ? 'border-emerald-200 bg-emerald-50' : 'border-red-200 bg-red-50'}>
-                <CardContent className="p-3 flex items-center gap-2">
-                  {sendResult.success ? (
-                    <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-                  ) : (
-                    <AlertCircle className="w-5 h-5 text-red-600" />
-                  )}
-                  <div>
+                <CardContent className="p-3">
+                  <div className="flex items-center gap-2">
+                    {sendResult.success ? (
+                      <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+                    ) : (
+                      <AlertCircle className="w-5 h-5 text-red-600" />
+                    )}
                     <p className={`text-sm font-medium ${sendResult.success ? 'text-emerald-800' : 'text-red-800'}`}>
                       {sendResult.message}
                     </p>
-                    {sendResult.details && (
-                      <p className="text-xs text-red-600 mt-1">
-                        {sendResult.details.message || JSON.stringify(sendResult.details)}
-                      </p>
-                    )}
                   </div>
+                  {sendResult.note && (
+                    <p className="text-xs text-emerald-700 mt-2 p-2 bg-emerald-100 rounded">
+                      {sendResult.note}
+                    </p>
+                  )}
+                  {sendResult.details && (
+                    <p className="text-xs text-red-600 mt-1">
+                      {sendResult.details.message || JSON.stringify(sendResult.details)}
+                    </p>
+                  )}
                 </CardContent>
               </Card>
             )}

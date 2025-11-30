@@ -89,6 +89,8 @@ export async function POST(request: NextRequest) {
       message_id: data.messages?.[0]?.id,
       status: 'sent',
       to: phoneNumber,
+      test_mode: TEST_MODE,
+      note: TEST_MODE ? 'Mode test: template hello_world envoye. Message prevu: ' + (message || '').substring(0, 100) : undefined,
     });
 
   } catch (error) {
