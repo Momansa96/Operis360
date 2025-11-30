@@ -1,7 +1,7 @@
 'use client';
 
 import { signIn } from 'next-auth/react';
-import { useState, Suspense } from 'react';
+import { useState, Suspense, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import { Building2 } from 'lucide-react';
+import { Building2, AlertCircle } from 'lucide-react';
 
 function LoginForm() {
   const router = useRouter();
@@ -20,6 +20,7 @@ function LoginForm() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [rateLimitInfo, setRateLimitInfo] = useState<{remaining: number; limit: number} | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -27,6 +28,21 @@ function LoginForm() {
     setLoading(true);
 
     try {
+      // Vérifier d'abord si on n'est pas rate-limited en faisant une requête test
+      const testResponse = await fetch('/api/auth/signin', {
+        method: 'HEAD',
+      });
+
+      // Si rate-limited, afficher l'erreur immédiatement
+      if (testResponse.status === 429) {
+        const retryAfter = testResponse.headers.get('retry-after') || '60';
+        const remaining = testResponse.headers.get('x-ratelimit-remaining') || '0';
+        setError(`Trop de tentatives de connexion. Veuillez réessayer dans ${retryAfter} secondes.`);
+        setRateLimitInfo({ remaining: 0, limit: 5 });
+        setLoading(false);
+        return;
+      }
+
       const result = await signIn('credentials', {
         email,
         password,
@@ -35,6 +51,13 @@ function LoginForm() {
 
       if (result?.error) {
         setError('Email ou mot de passe incorrect');
+        // Mettre à jour l'info de rate limit après une tentative
+        if (testResponse.headers.get('x-ratelimit-remaining')) {
+          setRateLimitInfo({
+            remaining: parseInt(testResponse.headers.get('x-ratelimit-remaining') || '0'),
+            limit: parseInt(testResponse.headers.get('x-ratelimit-limit') || '5'),
+          });
+        }
       } else if (result?.ok) {
         // Attendre un court instant pour que le cookie soit bien défini
         // avant de rediriger (évite que le middleware ne le trouve pas)
@@ -43,7 +66,7 @@ function LoginForm() {
       } else {
         setError('Erreur de connexion');
       }
-    } catch (error) {
+    } catch (error: any) {
       setError('Une erreur est survenue');
     } finally {
       setLoading(false);
@@ -71,8 +94,15 @@ function LoginForm() {
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
-              <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
-                {error}
+              <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded flex items-start gap-2">
+                <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            {rateLimitInfo && rateLimitInfo.remaining < 3 && (
+              <div className="bg-orange-50 border border-orange-200 text-orange-700 px-4 py-3 rounded text-sm">
+                ⚠️ Attention : {rateLimitInfo.remaining} tentative{rateLimitInfo.remaining > 1 ? 's' : ''} restante{rateLimitInfo.remaining > 1 ? 's' : ''} sur {rateLimitInfo.limit}
               </div>
             )}
 

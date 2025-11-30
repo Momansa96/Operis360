@@ -6,13 +6,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Building2, ArrowLeft } from 'lucide-react';
+import { Building2, ArrowLeft, AlertCircle } from 'lucide-react';
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [rateLimitInfo, setRateLimitInfo] = useState<{remaining: number; limit: number} | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,12 +29,29 @@ export default function ForgotPasswordPage() {
         body: JSON.stringify({ email }),
       });
 
+      // Gérer le rate limiting
+      if (response.status === 429) {
+        const retryAfter = response.headers.get('retry-after') || '300';
+        setError(`Trop de tentatives. Veuillez réessayer dans ${Math.ceil(parseInt(retryAfter) / 60)} minutes.`);
+        setRateLimitInfo({ remaining: 0, limit: 3 });
+        setLoading(false);
+        return;
+      }
+
       const data = await response.json();
 
       if (!response.ok) {
         setError(data.error || 'Une erreur est survenue. Veuillez réessayer.');
         setLoading(false);
         return;
+      }
+
+      // Mettre à jour les infos de rate limit
+      if (response.headers.get('x-ratelimit-remaining')) {
+        setRateLimitInfo({
+          remaining: parseInt(response.headers.get('x-ratelimit-remaining') || '0'),
+          limit: parseInt(response.headers.get('x-ratelimit-limit') || '3'),
+        });
       }
 
       setSuccess(true);
@@ -85,8 +103,15 @@ export default function ForgotPasswordPage() {
             <>
               <form onSubmit={handleSubmit} className="space-y-4">
                 {error && (
-                  <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
-                    {error}
+                  <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded flex items-start gap-2">
+                    <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
+                    <span>{error}</span>
+                  </div>
+                )}
+
+                {rateLimitInfo && rateLimitInfo.remaining <= 1 && rateLimitInfo.remaining > 0 && (
+                  <div className="bg-orange-50 border border-orange-200 text-orange-700 px-4 py-3 rounded text-sm">
+                    ⚠️ Attention : Dernière tentative avant blocage (5 minutes)
                   </div>
                 )}
 

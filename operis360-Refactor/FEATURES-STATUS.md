@@ -45,12 +45,17 @@
   - ❌ Microsoft Azure AD : **0%**
 - ❌ Authentification à deux facteurs (2FA) : **0%**
 
-### 1.2 Sécurité : **55%** 🟡
+### 1.2 Sécurité : **70%** 🟢
 - 🟡 Validation Zod : **50%**
   - ✅ Sur formulaires front : **100%**
   - 🟡 Sur API routes : **30%**
 - ❌ CSRF Protection : **0%**
-- ❌ Rate Limiting : **0%**
+- ✅ Rate Limiting : **100%**
+  - ✅ Protection routes authentification : **100%**
+  - ✅ Login : 5 req/min par IP : **100%**
+  - ✅ Signup : 3 req/10 min par IP : **100%**
+  - ✅ Forgot password : 3 req/5 min par IP : **100%**
+  - ✅ Autres routes auth : 10 req/min par IP : **100%**
 - ❌ Input Sanitization (DOMPurify) : **0%**
 - ✅ Variables d'environnement : **100%**
 - ✅ Hashing mots de passe (bcrypt) : **100%**
