@@ -2,7 +2,7 @@ import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Pencil, AlertCircle, CheckCircle, Package } from 'lucide-react';
+import { Pencil, AlertCircle, CheckCircle, Package, Barcode, Hash, Truck } from 'lucide-react';
 
 const formatMontant = (montant) => {
   if (montant === null || montant === undefined) return '0 XOF';
@@ -36,6 +36,12 @@ export default function ProduitCard({ produit, onEdit }) {
               <Badge className="bg-slate-100 text-slate-700">
                 {produit.categorie}
               </Badge>
+              {produit.sku && (
+                <Badge variant="outline" className="font-mono text-xs">
+                  <Hash className="w-3 h-3 mr-1" />
+                  {produit.sku}
+                </Badge>
+              )}
               {!produit.actif && (
                 <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200">
                   Inactif
@@ -59,6 +65,24 @@ export default function ProduitCard({ produit, onEdit }) {
           <p className="text-sm text-slate-600 line-clamp-2">
             {produit.description}
           </p>
+        )}
+
+        {/* Code-barres et fournisseur préféré */}
+        {(produit.code_barres || produit.fournisseur_prefere) && (
+          <div className="flex flex-wrap gap-2 text-xs">
+            {produit.code_barres && (
+              <div className="flex items-center gap-1 text-slate-500 bg-slate-100 px-2 py-1 rounded">
+                <Barcode className="w-3 h-3" />
+                <span className="font-mono">{produit.code_barres}</span>
+              </div>
+            )}
+            {produit.fournisseur_prefere && (
+              <div className="flex items-center gap-1 text-blue-600 bg-blue-50 px-2 py-1 rounded">
+                <Truck className="w-3 h-3" />
+                <span>{produit.fournisseur_prefere.nom}</span>
+              </div>
+            )}
+          </div>
         )}
 
         <div className="grid grid-cols-2 gap-4 py-4 border-y border-slate-100">

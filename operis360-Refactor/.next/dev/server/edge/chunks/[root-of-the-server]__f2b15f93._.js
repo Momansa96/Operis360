@@ -30,6 +30,8 @@ async function middleware(req) {
         '/login',
         '/signup',
         '/forgot-password',
+        '/reset-password',
+        '/verify-email',
         '/api/auth',
         '/home-page',
         '/cgu',

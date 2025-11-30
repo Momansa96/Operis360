@@ -83,42 +83,59 @@ model Client {
 }
 
 model Produit {
-  id            String           @id @default(cuid())
-  nom           String
-  description   String?
-  prix_vente    Float?
-  prix_achat    Float?
-  categorie     String?
-  unite         String?
-  stock_actuel  Float?           @default(0)
-  created_by    String
-  created_date  DateTime         @default(now())
-  updated_at    DateTime         @updatedAt
-  actif         Boolean          @default(true)
-  stock_initial Float?           @default(0)
-  stock_minimum Float?           @default(5)
-  prix_vente_ht Float?
-  tva           Float?
-  stock         Float?           @default(0)
-  mouvements    MouvementStock[]
+  id                    String           @id @default(cuid())
+  nom                   String
+  description           String?
+  prix_vente            Float?
+  prix_achat            Float?
+  categorie             String?
+  unite                 String?
+  stock_actuel          Float?           @default(0)
+  created_by            String
+  created_date          DateTime         @default(now())
+  updated_at            DateTime         @updatedAt
+  actif                 Boolean          @default(true)
+  stock_initial         Float?           @default(0)
+  stock_minimum         Float?           @default(5)
+  prix_vente_ht         Float?
+  tva                   Float?
+  stock                 Float?           @default(0)
+  code_barres           String?          @unique
+  sku                   String?          @unique
+  fournisseur_prefere_id String?
+  mouvements            MouvementStock[]
+  variantes             VarianteProduit[]
+  prix_fournisseurs     PrixFournisseur[]
+  fournisseur_prefere   Fournisseur?     @relation("FournisseurPrefere", fields: [fournisseur_prefere_id], references: [id])
 
   @@index([created_by])
   @@index([nom])
   @@index([categorie])
   @@index([actif])
   @@index([created_by, actif])
+  @@index([code_barres])
+  @@index([sku])
+  @@index([fournisseur_prefere_id])
 }
 
 model Fournisseur {
-  id           String             @id @default(cuid())
-  nom          String
-  email        String?
-  telephone    String?
-  adresse      String?
-  created_by   String
-  created_date DateTime           @default(now())
-  updated_at   DateTime           @updatedAt
-  achats       AchatFournisseur[]
+  id                  String             @id @default(cuid())
+  nom                 String
+  email               String?
+  telephone           String?
+  adresse             String?
+  ville               String?
+  pays                String?            @default("Bénin")
+  rccm                String?
+  ifu                 String?
+  site_web            String?
+  notes               String?
+  created_by          String
+  created_date        DateTime           @default(now())
+  updated_at          DateTime           @updatedAt
+  achats              AchatFournisseur[]
+  produits_preferes   Produit[]          @relation("FournisseurPrefere")
+  prix_produits       PrixFournisseur[]
 
   @@index([created_by])
   @@index([nom])
@@ -311,4 +328,55 @@ model MouvementStock {
   @@index([created_by])
   @@index([type])
   @@index([date])
+}
+
+// ============================================
+// PHASE 1 - Gestion Produits & Fournisseurs
+// ============================================
+
+model VarianteProduit {
+  id              String   @id @default(cuid())
+  produit_id      String
+  nom             String
+  sku             String?  @unique
+  code_barres     String?  @unique
+  prix_vente      Float?
+  prix_achat      Float?
+  stock           Float?   @default(0)
+  stock_minimum   Float?   @default(5)
+  attributs       String?  // JSON: {"taille": "M", "couleur": "Rouge"}
+  actif           Boolean  @default(true)
+  created_by      String
+  created_date    DateTime @default(now())
+  updated_at      DateTime @updatedAt
+  produit         Produit  @relation(fields: [produit_id], references: [id], onDelete: Cascade)
+
+  @@index([produit_id])
+  @@index([sku])
+  @@index([code_barres])
+  @@index([created_by])
+}
+
+model PrixFournisseur {
+  id              String      @id @default(cuid())
+  produit_id      String
+  fournisseur_id  String
+  prix_unitaire   Float
+  devise          String?     @default("FCFA")
+  quantite_min    Int?        @default(1)
+  delai_livraison Int?        // en jours
+  date_validite   DateTime?
+  notes           String?
+  est_actif       Boolean     @default(true)
+  created_by      String
+  created_date    DateTime    @default(now())
+  updated_at      DateTime    @updatedAt
+  produit         Produit     @relation(fields: [produit_id], references: [id], onDelete: Cascade)
+  fournisseur     Fournisseur @relation(fields: [fournisseur_id], references: [id], onDelete: Cascade)
+
+  @@unique([produit_id, fournisseur_id])
+  @@index([produit_id])
+  @@index([fournisseur_id])
+  @@index([created_by])
+  @@index([est_actif])
 }
