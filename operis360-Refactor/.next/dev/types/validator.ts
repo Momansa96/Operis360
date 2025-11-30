@@ -326,6 +326,24 @@ type RouteHandlerConfig<Route extends AppRouteHandlerRoutes = AppRouteHandlerRou
   type __Unused = __Check
 }
 
+// Validate ../../../app/api/alertes-echeances/[id]/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/alertes-echeances/[id]">> = Specific
+  const handler = {} as typeof import("../../../app/api/alertes-echeances/[id]/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../../app/api/alertes-echeances/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/alertes-echeances">> = Specific
+  const handler = {} as typeof import("../../../app/api/alertes-echeances/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
 // Validate ../../../app/api/auth/[...nextauth]/route.ts
 {
   type __IsExpected<Specific extends RouteHandlerConfig<"/api/auth/[...nextauth]">> = Specific
@@ -384,6 +402,24 @@ type RouteHandlerConfig<Route extends AppRouteHandlerRoutes = AppRouteHandlerRou
 {
   type __IsExpected<Specific extends RouteHandlerConfig<"/api/clients">> = Specific
   const handler = {} as typeof import("../../../app/api/clients/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../../app/api/comptes-bancaires/[id]/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/comptes-bancaires/[id]">> = Specific
+  const handler = {} as typeof import("../../../app/api/comptes-bancaires/[id]/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../../app/api/comptes-bancaires/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/comptes-bancaires">> = Specific
+  const handler = {} as typeof import("../../../app/api/comptes-bancaires/route.js")
   type __Check = __IsExpected<typeof handler>
   // @ts-ignore
   type __Unused = __Check
@@ -456,6 +492,24 @@ type RouteHandlerConfig<Route extends AppRouteHandlerRoutes = AppRouteHandlerRou
 {
   type __IsExpected<Specific extends RouteHandlerConfig<"/api/emprunts">> = Specific
   const handler = {} as typeof import("../../../app/api/emprunts/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../../app/api/entrepots/[id]/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/entrepots/[id]">> = Specific
+  const handler = {} as typeof import("../../../app/api/entrepots/[id]/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../../app/api/entrepots/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/entrepots">> = Specific
+  const handler = {} as typeof import("../../../app/api/entrepots/route.js")
   type __Check = __IsExpected<typeof handler>
   // @ts-ignore
   type __Unused = __Check
@@ -582,6 +636,15 @@ type RouteHandlerConfig<Route extends AppRouteHandlerRoutes = AppRouteHandlerRou
 {
   type __IsExpected<Specific extends RouteHandlerConfig<"/api/produits">> = Specific
   const handler = {} as typeof import("../../../app/api/produits/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../../app/api/transferts-stock/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/transferts-stock">> = Specific
+  const handler = {} as typeof import("../../../app/api/transferts-stock/route.js")
   type __Check = __IsExpected<typeof handler>
   // @ts-ignore
   type __Unused = __Check

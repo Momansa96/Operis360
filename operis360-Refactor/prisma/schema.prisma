@@ -107,6 +107,8 @@ model Produit {
   variantes             VarianteProduit[]
   prix_fournisseurs     PrixFournisseur[]
   fournisseur_prefere   Fournisseur?     @relation("FournisseurPrefere", fields: [fournisseur_prefere_id], references: [id])
+  stocks_entrepots      StockEntrepot[]
+  transferts            TransfertStock[]
 
   @@index([created_by])
   @@index([nom])
@@ -379,4 +381,169 @@ model PrixFournisseur {
   @@index([fournisseur_id])
   @@index([created_by])
   @@index([est_actif])
+}
+
+// ============================================
+// PHASE 2 - Gestion Stock & Trésorerie
+// ============================================
+
+model Entrepot {
+  id              String           @id @default(cuid())
+  nom             String
+  code            String?          @unique
+  adresse         String?
+  ville           String?
+  telephone       String?
+  responsable     String?
+  est_principal   Boolean          @default(false)
+  actif           Boolean          @default(true)
+  created_by      String
+  created_date    DateTime         @default(now())
+  updated_at      DateTime         @updatedAt
+  stocks          StockEntrepot[]
+  mouvements_source    TransfertStock[] @relation("EntrepotSource")
+  mouvements_dest      TransfertStock[] @relation("EntrepotDestination")
+
+  @@index([created_by])
+  @@index([code])
+  @@index([actif])
+}
+
+model StockEntrepot {
+  id              String    @id @default(cuid())
+  produit_id      String
+  entrepot_id     String
+  quantite        Float     @default(0)
+  quantite_min    Float?    @default(5)
+  emplacement     String?   // Ex: "A-12-3" (Allée-Étagère-Niveau)
+  created_by      String
+  created_date    DateTime  @default(now())
+  updated_at      DateTime  @updatedAt
+  produit         Produit   @relation(fields: [produit_id], references: [id], onDelete: Cascade)
+  entrepot        Entrepot  @relation(fields: [entrepot_id], references: [id], onDelete: Cascade)
+
+  @@unique([produit_id, entrepot_id])
+  @@index([produit_id])
+  @@index([entrepot_id])
+  @@index([created_by])
+}
+
+model TransfertStock {
+  id                  String    @id @default(cuid())
+  numero              String    @unique
+  produit_id          String
+  entrepot_source_id  String
+  entrepot_dest_id    String
+  quantite            Float
+  date_transfert      DateTime
+  statut              String    @default("En cours") // En cours, Terminé, Annulé
+  motif               String?
+  notes               String?
+  created_by          String
+  created_date        DateTime  @default(now())
+  updated_at          DateTime  @updatedAt
+  produit             Produit   @relation(fields: [produit_id], references: [id], onDelete: Cascade)
+  entrepot_source     Entrepot  @relation("EntrepotSource", fields: [entrepot_source_id], references: [id])
+  entrepot_dest       Entrepot  @relation("EntrepotDestination", fields: [entrepot_dest_id], references: [id])
+
+  @@index([produit_id])
+  @@index([entrepot_source_id])
+  @@index([entrepot_dest_id])
+  @@index([statut])
+  @@index([created_by])
+}
+
+model CompteBancaire {
+  id              String           @id @default(cuid())
+  nom             String
+  numero_compte   String?
+  banque          String?
+  iban            String?
+  bic             String?
+  solde_initial   Float            @default(0)
+  solde_actuel    Float            @default(0)
+  devise          String           @default("FCFA")
+  est_principal   Boolean          @default(false)
+  actif           Boolean          @default(true)
+  couleur         String?          @default("#3B82F6")
+  created_by      String
+  created_date    DateTime         @default(now())
+  updated_at      DateTime         @updatedAt
+  releves         ReleveBancaire[]
+  transactions    TransactionBancaire[]
+
+  @@index([created_by])
+  @@index([actif])
+}
+
+model ReleveBancaire {
+  id              String      @id @default(cuid())
+  compte_id       String
+  date_debut      DateTime
+  date_fin        DateTime
+  solde_debut     Float
+  solde_fin       Float
+  fichier_url     String?
+  nb_transactions Int?
+  statut          String      @default("Importé") // Importé, Rapproché, Validé
+  created_by      String
+  created_date    DateTime    @default(now())
+  updated_at      DateTime    @updatedAt
+  compte          CompteBancaire @relation(fields: [compte_id], references: [id], onDelete: Cascade)
+  transactions    TransactionBancaire[]
+
+  @@index([compte_id])
+  @@index([created_by])
+  @@index([statut])
+}
+
+model TransactionBancaire {
+  id              String          @id @default(cuid())
+  compte_id       String
+  releve_id       String?
+  date_operation  DateTime
+  date_valeur     DateTime?
+  libelle         String
+  montant         Float
+  type            String          // Crédit, Débit
+  categorie       String?
+  reference       String?
+  rapproche       Boolean         @default(false)
+  paiement_id     String?         // Lien vers Paiement si rapproché
+  notes           String?
+  created_by      String
+  created_date    DateTime        @default(now())
+  updated_at      DateTime        @updatedAt
+  compte          CompteBancaire  @relation(fields: [compte_id], references: [id], onDelete: Cascade)
+  releve          ReleveBancaire? @relation(fields: [releve_id], references: [id])
+
+  @@index([compte_id])
+  @@index([releve_id])
+  @@index([date_operation])
+  @@index([type])
+  @@index([rapproche])
+  @@index([created_by])
+}
+
+model AlerteEcheance {
+  id              String    @id @default(cuid())
+  type            String    // Facture, Emprunt, Abonnement, Autre
+  reference_id    String?   // ID de la facture/emprunt concerné
+  titre           String
+  description     String?
+  montant         Float?
+  date_echeance   DateTime
+  jours_avant     Int       @default(7) // Alerte X jours avant
+  statut          String    @default("Active") // Active, Traitée, Ignorée
+  priorite        String    @default("Normale") // Basse, Normale, Haute, Urgente
+  notifie         Boolean   @default(false)
+  date_notification DateTime?
+  created_by      String
+  created_date    DateTime  @default(now())
+  updated_at      DateTime  @updatedAt
+
+  @@index([created_by])
+  @@index([date_echeance])
+  @@index([statut])
+  @@index([type])
 }
