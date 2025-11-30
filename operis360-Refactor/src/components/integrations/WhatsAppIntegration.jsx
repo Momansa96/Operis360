@@ -43,6 +43,8 @@ Veuillez trouver ci-joint votre facture n {numero_facture} d'un montant de {mont
 
 Date d'echeance : {date_echeance}
 
+Voir la facture : {lien_facture}
+
 Pour toute question, n'hesitez pas a nous contacter.
 
 Cordialement,
@@ -54,7 +56,22 @@ Cordialement,
 
 Nous nous permettons de vous rappeler que la facture n {numero_facture} d'un montant de {montant} FCFA arrive a echeance le {date_echeance}.
 
+Voir la facture : {lien_facture}
+
 Merci de proceder au reglement dans les meilleurs delais.
+
+Cordialement,
+{entreprise_nom}`,
+  },
+  facture_retard: {
+    label: 'Facture en retard',
+    template: `Bonjour {client_nom},
+
+Nous constatons que la facture n {numero_facture} d'un montant de {montant} FCFA est en retard de paiement (echeance: {date_echeance}).
+
+Voir la facture : {lien_facture}
+
+Nous vous prions de bien vouloir regulariser votre situation dans les plus brefs delais.
 
 Cordialement,
 {entreprise_nom}`,
@@ -77,6 +94,8 @@ Cordialement,
 Suite a votre demande, veuillez trouver ci-joint notre devis n {numero_devis} d'un montant de {montant} FCFA.
 
 Ce devis est valable jusqu'au {date_validite}.
+
+Voir le devis : {lien_devis}
 
 N'hesitez pas a nous contacter pour toute question.
 
@@ -121,6 +140,11 @@ export default function WhatsAppIntegration({
   const processTemplate = (template) => {
     let processed = template;
     
+    // Generer les liens vers les documents
+    const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
+    const lienFacture = facture?.id ? `${baseUrl}/documents?facture=${facture.id}` : '';
+    const lienDevis = devis?.id ? `${baseUrl}/documents?devis=${devis.id}` : '';
+    
     const variables = {
       client_nom: client?.nom || 'Client',
       numero_facture: facture?.numero || '',
@@ -130,6 +154,8 @@ export default function WhatsAppIntegration({
       date_echeance: facture?.date_echeance ? new Date(facture.date_echeance).toLocaleDateString('fr-FR') : '',
       date_validite: devis?.date_validite ? new Date(devis.date_validite).toLocaleDateString('fr-FR') : '',
       entreprise_nom: entrepriseNom || 'Notre entreprise',
+      lien_facture: lienFacture,
+      lien_devis: lienDevis,
     };
 
     Object.entries(variables).forEach(([key, value]) => {
