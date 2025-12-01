@@ -24,8 +24,15 @@ model User {
   subscriptionExpiry DateTime?
   accounts           Account[]
   sessions           Session[]
+  
+  // Système d'affiliation
+  referralCode       String?   @unique
+  referredById       String?
+  referredBy         User?     @relation("Referrals", fields: [referredById], references: [id])
+  referrals          User[]    @relation("Referrals")
 
   @@index([subscriptionStatus])
+  @@index([referralCode])
 }
 
 model Account {
@@ -546,4 +553,22 @@ model AlerteEcheance {
   @@index([date_echeance])
   @@index([statut])
   @@index([type])
+}
+
+// ============================================
+// Système d'affiliation
+// ============================================
+
+model Referral {
+  id              String    @id @default(cuid())
+  referrerId      String    // Le parrain
+  referredId      String    @unique // Le filleul (unique car 1 seul parrain possible)
+  status          String    @default("pending") // pending, converted, credited
+  convertedAt     DateTime? // Date de souscription du filleul
+  creditedAt      DateTime? // Date où le crédit a été attribué
+  creditAmount    Float?    // Montant du crédit attribué
+  createdAt       DateTime  @default(now())
+
+  @@index([referrerId])
+  @@index([status])
 }

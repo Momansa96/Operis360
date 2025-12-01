@@ -86,6 +86,20 @@ export async function POST(req: NextRequest) {
           },
         });
 
+        // Marquer la conversion de l'affiliation si l'utilisateur a été parrainé
+        await prisma.referral.updateMany({
+          where: {
+            referredId: userId,
+            status: 'pending',
+          },
+          data: {
+            status: 'converted',
+            convertedAt: new Date(),
+          },
+        }).catch((error) => {
+          console.error('Erreur mise à jour referral:', error);
+        });
+
         // Envoyer l'email de notification d'activation (asynchrone)
         sendAccountActivationEmail(
           updatedUser.email,
@@ -146,6 +160,21 @@ export async function POST(req: NextRequest) {
             subscriptionDate: new Date(),
             subscriptionExpiry: migrationExpiry,
           },
+        });
+
+        // Marquer les conversions d'affiliation pour tous les utilisateurs activés
+        const userIds = usersToActivate.map(u => u.id);
+        await prisma.referral.updateMany({
+          where: {
+            referredId: { in: userIds },
+            status: 'pending',
+          },
+          data: {
+            status: 'converted',
+            convertedAt: new Date(),
+          },
+        }).catch((error) => {
+          console.error('Erreur mise à jour referrals:', error);
         });
 
         // Envoyer les emails d'activation à tous les utilisateurs (asynchrone)
