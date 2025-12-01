@@ -52,26 +52,23 @@ export async function middleware(req: NextRequest) {
       const result = await limiter.limit(ip);
       rateLimitResult = result;
 
-      // Si la limite est dépassée, retourner une erreur 429
+      // Si la limite est dépassée, rediriger vers la page d'erreur
       if (!result.success) {
         const retryAfter = Math.floor((result.reset - Date.now()) / 1000);
+        const finalRetryAfter = retryAfter > 0 ? retryAfter : 60;
 
-        return NextResponse.json(
-          {
-            error: "Too many requests",
-            message: "Vous avez effectué trop de requêtes. Veuillez réessayer plus tard.",
-            retryAfter: retryAfter > 0 ? retryAfter : 60,
-          },
-          {
-            status: 429,
-            headers: {
-              'X-RateLimit-Limit': result.limit.toString(),
-              'X-RateLimit-Remaining': result.remaining.toString(),
-              'X-RateLimit-Reset': result.reset.toString(),
-              'Retry-After': (retryAfter > 0 ? retryAfter : 60).toString(),
-            },
-          }
-        );
+        // Rediriger vers la page d'erreur avec les informations nécessaires
+        const rateLimitUrl = new URL('/rate-limit-exceeded', req.url);
+        rateLimitUrl.searchParams.set('retryAfter', finalRetryAfter.toString());
+        rateLimitUrl.searchParams.set('callbackUrl', pathname);
+
+        const response = NextResponse.redirect(rateLimitUrl);
+        response.headers.set('X-RateLimit-Limit', result.limit.toString());
+        response.headers.set('X-RateLimit-Remaining', result.remaining.toString());
+        response.headers.set('X-RateLimit-Reset', result.reset.toString());
+        response.headers.set('Retry-After', finalRetryAfter.toString());
+
+        return response;
       }
     } catch (error) {
       console.error('Rate limiting error:', error);
@@ -92,6 +89,7 @@ export async function middleware(req: NextRequest) {
     '/home-page',
     '/cgu',
     '/mentions-legales',
+    '/rate-limit-exceeded',
     '/',
   ];
 
