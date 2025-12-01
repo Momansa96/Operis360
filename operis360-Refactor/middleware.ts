@@ -11,12 +11,12 @@ export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   // ==================== RATE LIMITING ====================
-  // Routes d'authentification à protéger
+  // Routes API d'authentification à protéger
   const authRoutes = {
-    login: ['/login', '/api/auth/signin', '/api/auth/callback/credentials'],
-    signup: ['/signup'],
-    forgotPassword: ['/forgot-password'],
-    authGeneral: ['/api/auth', '/reset-password', '/verify-email'],
+    login: ['/api/auth/signin', '/api/auth/callback/credentials'],
+    signup: ['/api/auth/signup'],
+    forgotPassword: ['/api/auth/forgot-password'],
+    authGeneral: ['/api/auth/verify-email', '/api/auth/reset-password'],
   };
 
   // Vérifier si la route actuelle nécessite un rate limiting
