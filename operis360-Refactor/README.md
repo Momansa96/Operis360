@@ -9,6 +9,8 @@ Application ERP complète pour la gestion d'entreprise développée avec Next.js
 - PostgreSQL
 - Compte Supabase (pour stockage fichiers)
 - Compte Resend (pour emails)
+- Compte Upstash Redis (pour rate limiting)
+- (Optionnel) WhatsApp Business API (pour notifications)
 
 ### Installation
 
@@ -46,10 +48,12 @@ npm run typecheck    # Vérification TypeScript
 - **Backend**: Next.js API Routes, Prisma ORM
 - **Base de données**: PostgreSQL (Supabase)
 - **Authentification**: NextAuth v5
+- **Sécurité**: CSRF Protection, Rate Limiting (Upstash Redis)
 - **Stockage fichiers**: Supabase Storage
 - **Emails**: Resend
+- **Notifications**: WhatsApp Business API
 - **PDF**: jsPDF + html2canvas
-- **UI**: Radix UI, Shadcn/ui
+- **UI**: Radix UI, Shadcn/ui, Lucide Icons
 - **État**: Zustand, TanStack Query
 
 ### Structure du projet
@@ -72,23 +76,66 @@ npm run typecheck    # Vérification TypeScript
 ## 📦 Fonctionnalités
 
 ### ✅ Implémentées
+
+#### 🔐 Sécurité
+- **Protection CSRF** : Tokens CSRF sur toutes les routes sensibles
+- **Rate Limiting** :
+  - Limitation par IP sur routes d'authentification
+  - Page d'erreur avec compteur temps réel
+  - Protection contre attaques brute force
+  - Configuration : 5 req/min (login), 3 req/10min (signup), 3 req/5min (forgot password)
+
+#### 👥 Gestion Clients & Fournisseurs
 - **Gestion Clients** : CRUD complet, recherche, historique
-- **Gestion Produits** : Catalogue, stock, mouvements
-- **Gestion Fournisseurs** : CRUD, achats
+- **Gestion Fournisseurs** : CRUD, achats, comparaison prix
+- **Comparaison Prix Fournisseurs** : Tableau comparatif avec meilleur prix, délais de livraison
+
+#### 📦 Gestion Produits & Stock
+- **Catalogue Produits** : CRUD, catégories, codes-barres, SKU
+- **Variantes Produits** : Gestion attributs (taille, couleur, etc.)
+- **Gestion Stock Avancée** :
+  - Multi-entrepôts
+  - Transferts de stock inter-entrepôts
+  - Mouvements détaillés (entrée/sortie/ajustement)
+  - Alertes seuils de stock
+  - Emplacements physiques (ex: A-12-3)
+
+#### 💰 Facturation & Paiements
 - **Facturation** : Création factures/devis, 5 templates PDF professionnels
 - **Paiements** : Suivi paiements clients et fournisseurs
 - **Dépenses** : Suivi et catégorisation
+
+#### 🏦 Trésorerie
+- **Comptes Bancaires** : Multi-comptes, soldes, devise
+- **Transactions Bancaires** : Import relevés, rapprochement
+- **Alertes Échéances** : Notifications factures/emprunts à échéance
 - **Emprunts** : Gestion emprunts avec échéancier
-- **Stock** : Mouvements, alertes seuil
-- **Configuration** : Paramètres entreprise, logo, TVA
-- **Upload fichiers** : Supabase Storage intégré
-- **Emails transactionnels** :
-  - Email de bienvenue
-  - Vérification email
-  - Réinitialisation mot de passe
-  - Notification activation compte
-- **Authentification** : Inscription, connexion, gestion utilisateurs
-- **Tableau de bord** : Statistiques et graphiques
+
+#### 📊 Import/Export
+- **Export Données** : CSV, Excel, PDF
+- **Import Données** : CSV avec validation et prévisualisation
+
+#### 💬 Intégrations
+- **WhatsApp Business** :
+  - Envoi notifications factures/devis
+  - Mode test avec template hello_world
+  - Liens directs vers documents
+
+#### 🔧 Configuration & Administration
+- **Configuration Entreprise** : Paramètres, logo, TVA, mentions légales
+- **Upload Fichiers** : Supabase Storage intégré
+- **Gestion Utilisateurs** : Inscription, activation, rôles
+
+#### 📧 Emails Transactionnels
+- Email de bienvenue
+- Vérification email
+- Réinitialisation mot de passe
+- Notification activation compte
+
+#### 📈 Tableaux de Bord
+- **Dashboard Général** : KPIs, graphiques, activité récente
+- **Dashboard Ventes** : Statistiques ventes, top produits
+- **Dashboard Achats** : Suivi dépenses et fournisseurs
 
 ### 🟡 En cours
 - Migration TypeScript (54% complété - 67 fichiers TS, 152 fichiers JS)
@@ -103,39 +150,66 @@ npm run typecheck    # Vérification TypeScript
 
 ## 🗄️ Schéma de base de données
 
-Modèles principaux :
+### Modèles Core
 - `User` : Utilisateurs et authentification
+- `Configuration` : Configuration entreprise
+
+### Gestion Clients & Ventes
 - `Client` : Clients
-- `Produit` : Produits et services
-- `Fournisseur` : Fournisseurs
 - `Facture` : Factures clients
 - `Devis` : Devis
 - `Paiement` : Paiements clients
-- `Depense` : Dépenses
-- `AchatFournisseur` : Achats fournisseurs
+
+### Gestion Produits & Stock
+- `Produit` : Produits et services
+- `VarianteProduit` : Variantes produits (taille, couleur, etc.)
 - `MouvementStock` : Mouvements de stock
+- `Entrepot` : Entrepôts
+- `StockEntrepot` : Stock par entrepôt
+- `TransfertStock` : Transferts inter-entrepôts
+
+### Gestion Fournisseurs & Achats
+- `Fournisseur` : Fournisseurs
+- `AchatFournisseur` : Achats fournisseurs
+- `PaiementFournisseur` : Paiements fournisseurs
+- `PrixFournisseur` : Prix et conditions fournisseurs
+
+### Gestion Financière
+- `Depense` : Dépenses
 - `Emprunt` : Emprunts
-- `Configuration` : Configuration entreprise
+- `CompteBancaire` : Comptes bancaires
+- `TransactionBancaire` : Transactions bancaires
+- `ReleveBancaire` : Relevés bancaires
+- `AlerteEcheance` : Alertes échéances
 
 ## 🔐 Variables d'environnement
 
 ```bash
-# Base de données
+# Base de données (PostgreSQL)
 DATABASE_URL=postgresql://...
 DIRECT_URL=postgresql://...
 
 # NextAuth
+AUTH_SECRET=your-secret-here
 NEXTAUTH_URL=http://localhost:3000
-NEXTAUTH_SECRET=your-secret-here
 
-# Supabase
+# Supabase (Stockage)
 NEXT_PUBLIC_SUPABASE_URL=https://xxx.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 
 # Resend (Emails)
 RESEND_API_KEY=re_xxx
-RESEND_FROM_EMAIL=noreply@votredomaine.com
+RESEND_FROM_EMAIL=onboarding@resend.dev
+
+# Upstash Redis (Rate Limiting) - OBLIGATOIRE
+UPSTASH_REDIS_REST_URL=https://xxx.upstash.io
+UPSTASH_REDIS_REST_TOKEN=your-token-here
+
+# WhatsApp Business API (Optionnel)
+WHATSAPP_PHONE_NUMBER_ID=your-phone-number-id
+WHATSAPP_ACCESS_TOKEN=your-access-token
+WHATSAPP_TEST_MODE=true  # true = mode test avec template hello_world
 ```
 
 ## 🎨 Templates PDF
@@ -210,5 +284,21 @@ Pour toute question ou problème, contactez l'équipe de développement.
 
 ---
 
-**Version actuelle** : 0.0.0
-**Dernière mise à jour** : Novembre 2024
+**Version actuelle** : 1.0.0
+**Dernière mise à jour** : Décembre 2024
+
+## 🎯 Pages spéciales de sécurité
+
+### Page Rate Limit Exceeded (`/rate-limit-exceeded`)
+Page d'erreur personnalisée affichée quand un utilisateur dépasse les limites de requêtes :
+- **Compteur en temps réel** : Décompte des secondes restantes
+- **Barre de progression** : Visualisation du temps écoulé
+- **Bouton réessayer** : Activé automatiquement à la fin du délai
+- **Design moderne** : Gradients orange/rouge, icônes Lucide
+- **Responsive** : Adapté mobile et desktop
+
+### Pages d'authentification sécurisées
+Toutes les pages d'authentification sont protégées :
+- `/login` : 5 tentatives/minute
+- `/signup` : 3 tentatives/10 minutes
+- `/forgot-password` : 3 tentatives/5 minutes

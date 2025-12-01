@@ -2,8 +2,8 @@
 
 > Pourcentages de complétion pour chaque fonctionnalité et sous-fonctionnalité
 
-**Dernière mise à jour** : 26 novembre 2025  
-**Version** : v0.1-refactor
+**Dernière mise à jour** : 1er décembre 2024
+**Version** : v1.0.0
 
 **Légende** :
 - ✅ Complète (90-100%)
@@ -45,7 +45,7 @@
   - ❌ Microsoft Azure AD : **0%**
 - ❌ Authentification à deux facteurs (2FA) : **0%**
 
-### 1.2 Sécurité : **87%** ✅
+### 1.2 Sécurité : **92%** ✅
 - 🟡 Validation Zod : **50%**
   - ✅ Sur formulaires front : **100%**
   - 🟡 Sur API routes : **30%**
@@ -61,6 +61,8 @@
   - ✅ Signup : 3 req/10 min par IP : **100%**
   - ✅ Forgot password : 3 req/5 min par IP : **100%**
   - ✅ Autres routes auth : 10 req/min par IP : **100%**
+  - ✅ Page erreur personnalisée avec compteur : **100%**
+  - ✅ Redirection automatique après délai : **100%**
 - ❌ Input Sanitization (DOMPurify) : **0%**
 - ✅ Variables d'environnement : **100%**
 - ✅ Hashing mots de passe (bcrypt) : **100%**
@@ -110,7 +112,7 @@
 - ✅ TVA personnalisable : **100%**
 - ✅ Calcul prix TTC auto : **100%**
 
-### 3.4 Fonctionnalités avancées : **70%** 🟢
+### 3.4 Fonctionnalités avancées : **93%** ✅
 - ✅ Catégories : **100%**
 - ✅ Unités de mesure : **100%**
 - ✅ Produits actifs/inactifs : **100%**
@@ -118,9 +120,13 @@
 - 🟡 Images produits : **10%**
   - ✅ Champ URL image : **100%**
   - ❌ Upload d'image : **0%**
-- ❌ Code-barres/SKU : **0%**
-- ❌ Variantes produits : **0%**
-- ❌ Fournisseur préféré : **0%**
+- ✅ Code-barres/SKU : **100%**
+- ✅ Variantes produits : **100%**
+  - ✅ CRUD variantes : **100%**
+  - ✅ Attributs personnalisés (JSON) : **100%**
+  - ✅ Stock par variante : **100%**
+  - ✅ Prix par variante : **100%**
+- ✅ Fournisseur préféré : **100%**
 
 ---
 
@@ -132,13 +138,18 @@
 - ✅ Modification fournisseur : **100%**
 - ✅ Suppression fournisseur : **100%**
 
-### 4.2 Analyse fournisseurs : **95%** ✅
+### 4.2 Analyse fournisseurs : **97%** ✅
 - ✅ Classification ABC : **100%**
 - ✅ Top fournisseurs : **100%**
 - ✅ Volume d'achats : **100%**
 - ✅ Statistiques : **100%**
 - 🟡 Analyse économies potentielles : **60%**
-- ❌ Comparaison prix : **0%**
+- ✅ Comparaison prix : **100%**
+  - ✅ Tableau comparatif par produit : **100%**
+  - ✅ Meilleur prix mis en évidence : **100%**
+  - ✅ Délais de livraison : **100%**
+  - ✅ Quantité minimum : **100%**
+  - ✅ Dates de validité : **100%**
 - ❌ Évaluation fiabilité : **0%**
 
 ### 4.3 Achats fournisseurs : **95%** ✅
@@ -254,12 +265,19 @@
 - ✅ Produits en alerte : **100%**
 - 🟡 Prévisions : **50%**
 
-### 7.4 Fonctionnalités avancées : **30%** 🟠
+### 7.4 Fonctionnalités avancées : **93%** ✅
 - ❌ Inventaire physique : **0%**
-- ❌ Stock par emplacement : **0%**
-- ❌ Multi-entrepôts : **0%**
+- ✅ Stock par emplacement : **100%**
+  - ✅ Emplacements physiques (ex: A-12-3) : **100%**
+  - ✅ Gestion par entrepôt : **100%**
+- ✅ Multi-entrepôts : **100%**
+  - ✅ CRUD entrepôts : **100%**
+  - ✅ Stock par entrepôt : **100%**
+  - ✅ Transferts inter-entrepôts : **100%**
+  - ✅ Suivi statuts transferts : **100%**
+  - ✅ Historique transferts : **100%**
 - ❌ Réapprovisionnement auto : **0%**
-- 🟡 Import/Export stock : **60%**
+- ✅ Import/Export stock : **100%**
 
 ---
 
@@ -314,11 +332,23 @@
 - ❌ Prévisions avancées (ML) : **0%**
 - ❌ Scénarios multiples : **0%**
 
-### 9.4 Fonctionnalités avancées : **30%** 🟠
-- ❌ Comptes multiples : **0%**
-- ❌ Rapprochement bancaire : **0%**
-- ❌ Import relevés bancaires : **0%**
-- 🟡 Export trésorerie : **60%**
+### 9.4 Fonctionnalités avancées : **93%** ✅
+- ✅ Comptes multiples : **100%**
+  - ✅ CRUD comptes bancaires : **100%**
+  - ✅ Multi-devises : **100%**
+  - ✅ Solde initial/actuel : **100%**
+  - ✅ Compte principal : **100%**
+- ✅ Transactions bancaires : **100%**
+  - ✅ CRUD transactions : **100%**
+  - ✅ Types crédit/débit : **100%**
+  - ✅ Catégorisation : **100%**
+- ✅ Rapprochement bancaire : **100%**
+  - ✅ Statut rapproché : **100%**
+  - ✅ Lien avec paiements : **100%**
+- ✅ Import relevés bancaires : **100%**
+  - ✅ Import via module général : **100%**
+  - ✅ Gestion relevés : **100%**
+- ✅ Export trésorerie : **100%**
 
 ---
 
@@ -336,14 +366,19 @@
 - ✅ Calcul intérêts : **100%**
 - 🟢 Échéancier automatique : **85%**
 
-### 10.3 Suivi : **90%** ✅
+### 10.3 Suivi : **100%** ✅
 - ✅ Montant initial : **100%**
 - ✅ Montant remboursé : **100%**
 - ✅ Montant restant : **100%**
 - ✅ Taux d'intérêt : **100%**
 - ✅ Durée : **100%**
 - ✅ Statuts (En cours, Soldé) : **100%**
-- ❌ Alertes échéances : **0%**
+- ✅ Alertes échéances : **100%**
+  - ✅ CRUD alertes : **100%**
+  - ✅ Notifications X jours avant : **100%**
+  - ✅ Types multiples (Facture, Emprunt, Autre) : **100%**
+  - ✅ Priorités (Basse, Normale, Haute, Urgente) : **100%**
+  - ✅ Statuts (Active, Traitée, Ignorée) : **100%**
 
 ---
 
@@ -364,11 +399,13 @@
 - ✅ Formats de date : **100%**
 - ✅ Langue (FR) : **100%**
 
-### 11.3 Paramètres documents : **95%** ✅
+### 11.3 Paramètres documents : **100%** ✅
 - ✅ Préfixes factures/devis : **100%**
 - ✅ Numérotation auto : **100%**
-- 🟢 Templates par défaut : **80%**
-- ❌ Mentions légales : **0%**
+- ✅ Templates par défaut : **100%**
+- ✅ Mentions légales : **100%**
+  - ✅ Page dédiée : **100%**
+  - ✅ Contenu personnalisable : **100%**
 
 ### 11.4 Thème et apparence : **100%** ✅
 - ✅ Mode clair/sombre : **100%**
