@@ -14,6 +14,7 @@ export async function middleware(req: NextRequest) {
     '/api/auth',
     '/home-page',
     '/cgu',
+    '/mentions-legales',
     '/',
   ];
 

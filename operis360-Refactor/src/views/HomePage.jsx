@@ -351,6 +351,10 @@ export default function HomePage() {
               Conditions Générales d'Utilisation
             </a>
             <span className="text-slate-600">•</span>
+            <a href="/mentions-legales" className="text-slate-400 hover:text-white transition-colors">
+              Mentions Légales
+            </a>
+            <span className="text-slate-600">•</span>
             <a href="mailto:support@operis360.com" className="text-slate-400 hover:text-white transition-colors">
               Contact
             </a>
