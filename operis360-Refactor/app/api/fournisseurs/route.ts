@@ -47,6 +47,13 @@ export async function POST(request: NextRequest) {
         email: body.email || null,
         telephone: body.telephone || null,
         adresse: body.adresse || null,
+        // Nouveaux champs Phase 1
+        ville: body.ville || null,
+        pays: body.pays || 'Bénin',
+        rccm: body.rccm || null,
+        ifu: body.ifu || null,
+        site_web: body.site_web || null,
+        notes: body.notes || null,
         created_by: session.user.id,
       },
     });

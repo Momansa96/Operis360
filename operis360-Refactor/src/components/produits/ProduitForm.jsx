@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { X, Save } from 'lucide-react';
+import { X, Save, Barcode, Hash } from 'lucide-react';
 
 const CATEGORIES = [
   "Électronique",
@@ -22,7 +22,7 @@ const CATEGORIES = [
 
 const UNITES = ["Unité", "Kg", "Litre", "Mètre", "Heure", "Jour"];
 
-export default function ProduitForm({ produit, onSubmit, onCancel, isProcessing }) {
+export default function ProduitForm({ produit, fournisseurs = [], onSubmit, onCancel, isProcessing }) {
   const [formData, setFormData] = useState({
     nom: '',
     description: '',
@@ -33,7 +33,11 @@ export default function ProduitForm({ produit, onSubmit, onCancel, isProcessing 
     stock: 0,
     stock_minimum: 5,
     unite: 'Unité',
-    actif: true
+    actif: true,
+    // Nouveaux champs Phase 1
+    code_barres: '',
+    sku: '',
+    fournisseur_prefere_id: ''
   });
 
   useEffect(() => {
@@ -48,7 +52,11 @@ export default function ProduitForm({ produit, onSubmit, onCancel, isProcessing 
         stock: produit.stock || 0,
         stock_minimum: produit.stock_minimum || 5,
         unite: produit.unite || 'Unité',
-        actif: produit.actif !== undefined ? produit.actif : true
+        actif: produit.actif !== undefined ? produit.actif : true,
+        // Nouveaux champs Phase 1
+        code_barres: produit.code_barres || '',
+        sku: produit.sku || '',
+        fournisseur_prefere_id: produit.fournisseur_prefere_id || ''
       });
     }
   }, [produit]);
@@ -63,6 +71,10 @@ export default function ProduitForm({ produit, onSubmit, onCancel, isProcessing 
       stock_initial: parseFloat(formData.stock_initial) || 0,
       stock: parseFloat(formData.stock) || 0,
       stock_minimum: parseFloat(formData.stock_minimum) || 5,
+      // Nouveaux champs Phase 1
+      code_barres: formData.code_barres || null,
+      sku: formData.sku || null,
+      fournisseur_prefere_id: formData.fournisseur_prefere_id === 'none' ? null : (formData.fournisseur_prefere_id || null),
     };
 
     // Si c'est une création, le stock actuel = stock initial
@@ -113,6 +125,76 @@ export default function ProduitForm({ produit, onSubmit, onCancel, isProcessing 
               placeholder="Description détaillée du produit..."
             />
           </div>
+
+          {/* Nouveaux champs Phase 1 - Identification produit */}
+          <div className="border-t pt-4 mt-4">
+            <h3 className="font-semibold text-slate-900 mb-4 flex items-center gap-2">
+              <Barcode className="w-5 h-5" />
+              Identification du produit
+            </h3>
+            <div className="grid md:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="sku">SKU (Référence interne)</Label>
+                <div className="relative">
+                  <Hash className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <Input
+                    id="sku"
+                    value={formData.sku}
+                    onChange={(e) => setFormData({ ...formData, sku: e.target.value.toUpperCase() })}
+                    placeholder="Ex: PROD-001"
+                    className="pl-10"
+                  />
+                </div>
+                <p className="text-xs text-slate-500 mt-1">
+                  Code unique pour identifier le produit
+                </p>
+              </div>
+
+              <div>
+                <Label htmlFor="code_barres">Code-barres (EAN/UPC)</Label>
+                <div className="relative">
+                  <Barcode className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <Input
+                    id="code_barres"
+                    value={formData.code_barres}
+                    onChange={(e) => setFormData({ ...formData, code_barres: e.target.value })}
+                    placeholder="Ex: 3760123456789"
+                    className="pl-10"
+                  />
+                </div>
+                <p className="text-xs text-slate-500 mt-1">
+                  Code-barres scannable du produit
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Fournisseur préféré */}
+          {fournisseurs.length > 0 && (
+            <div className="border-t pt-4 mt-4">
+              <h3 className="font-semibold text-slate-900 mb-4">Fournisseur préféré</h3>
+              <div>
+                <Label htmlFor="fournisseur_prefere_id">Sélectionner un fournisseur</Label>
+                <Select
+                  value={formData.fournisseur_prefere_id}
+                  onValueChange={(value) => setFormData({ ...formData, fournisseur_prefere_id: value })}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Aucun fournisseur sélectionné" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Aucun</SelectItem>
+                    {fournisseurs.map(f => (
+                      <SelectItem key={f.id} value={f.id}>{f.nom}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-slate-500 mt-1">
+                  Le fournisseur par défaut pour ce produit
+                </p>
+              </div>
+            </div>
+          )}
 
           <div className="grid md:grid-cols-2 gap-4">
             <div>

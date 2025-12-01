@@ -1,23 +1,51 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { X, Save } from 'lucide-react';
+import { Textarea } from "@/components/ui/textarea";
+import { X, Save, Building2, Phone, Mail, Globe, MapPin, FileText } from 'lucide-react';
 
 export default function FournisseurForm({ fournisseur, onSubmit, onCancel, isProcessing }) {
-  const [formData, setFormData] = useState(fournisseur || {
+  const [formData, setFormData] = useState({
     nom: '',
+    email: '',
     telephone: '',
+    adresse: '',
     ville: '',
     pays: 'Bénin',
     rccm: '',
-    ifu: ''
+    ifu: '',
+    site_web: '',
+    notes: ''
   });
+
+  useEffect(() => {
+    if (fournisseur) {
+      setFormData({
+        nom: fournisseur.nom || '',
+        email: fournisseur.email || '',
+        telephone: fournisseur.telephone || '',
+        adresse: fournisseur.adresse || '',
+        ville: fournisseur.ville || '',
+        pays: fournisseur.pays || 'Bénin',
+        rccm: fournisseur.rccm || '',
+        ifu: fournisseur.ifu || '',
+        site_web: fournisseur.site_web || '',
+        notes: fournisseur.notes || ''
+      });
+    }
+  }, [fournisseur]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    onSubmit(formData);
+    const dataToSubmit = {
+      ...formData,
+      email: formData.email || null,
+      site_web: formData.site_web || null,
+      notes: formData.notes || null,
+    };
+    onSubmit(dataToSubmit);
   };
 
   return (
@@ -39,7 +67,10 @@ export default function FournisseurForm({ fournisseur, onSubmit, onCancel, isPro
         <CardContent className="p-6 space-y-6">
           {/* Informations essentielles */}
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold text-slate-900">Informations essentielles</h3>
+            <h3 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
+              <Building2 className="w-5 h-5" />
+              Informations essentielles
+            </h3>
             
             <div className="grid md:grid-cols-2 gap-4">
               <div>
@@ -54,14 +85,67 @@ export default function FournisseurForm({ fournisseur, onSubmit, onCancel, isPro
               </div>
               <div>
                 <Label htmlFor="telephone">Numéro de téléphone *</Label>
-                <Input
-                  id="telephone"
-                  value={formData.telephone}
-                  onChange={(e) => setFormData({ ...formData, telephone: e.target.value })}
-                  required
-                  placeholder="+229 XX XX XX XX"
-                />
+                <div className="relative">
+                  <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <Input
+                    id="telephone"
+                    value={formData.telephone}
+                    onChange={(e) => setFormData({ ...formData, telephone: e.target.value })}
+                    required
+                    placeholder="+229 XX XX XX XX"
+                    className="pl-10"
+                  />
+                </div>
               </div>
+            </div>
+
+            <div className="grid md:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="email">Email</Label>
+                <div className="relative">
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <Input
+                    id="email"
+                    type="email"
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    placeholder="contact@entreprise.com"
+                    className="pl-10"
+                  />
+                </div>
+              </div>
+              <div>
+                <Label htmlFor="site_web">Site web</Label>
+                <div className="relative">
+                  <Globe className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <Input
+                    id="site_web"
+                    type="url"
+                    value={formData.site_web}
+                    onChange={(e) => setFormData({ ...formData, site_web: e.target.value })}
+                    placeholder="https://www.entreprise.com"
+                    className="pl-10"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Localisation */}
+          <div className="space-y-4 pt-4 border-t">
+            <h3 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
+              <MapPin className="w-5 h-5" />
+              Localisation
+            </h3>
+            
+            <div>
+              <Label htmlFor="adresse">Adresse</Label>
+              <Input
+                id="adresse"
+                value={formData.adresse}
+                onChange={(e) => setFormData({ ...formData, adresse: e.target.value })}
+                placeholder="123 Rue du Commerce"
+              />
             </div>
 
             <div className="grid md:grid-cols-2 gap-4">
@@ -88,10 +172,12 @@ export default function FournisseurForm({ fournisseur, onSubmit, onCancel, isPro
             </div>
           </div>
 
-          {/* Informations fiscales (facultatives) */}
+          {/* Informations fiscales */}
           <div className="space-y-4 pt-4 border-t">
-            <h3 className="text-lg font-semibold text-slate-900">
-              Informations fiscales <span className="text-sm font-normal text-slate-500">(facultatives)</span>
+            <h3 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
+              <FileText className="w-5 h-5" />
+              Informations fiscales
+              <span className="text-sm font-normal text-slate-500">(facultatives)</span>
             </h3>
             
             <div className="grid md:grid-cols-2 gap-4">
@@ -120,6 +206,18 @@ export default function FournisseurForm({ fournisseur, onSubmit, onCancel, isPro
                 </p>
               </div>
             </div>
+          </div>
+
+          {/* Notes */}
+          <div className="space-y-4 pt-4 border-t">
+            <h3 className="text-lg font-semibold text-slate-900">Notes</h3>
+            <Textarea
+              id="notes"
+              value={formData.notes}
+              onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+              placeholder="Informations supplémentaires sur le fournisseur..."
+              rows={3}
+            />
           </div>
         </CardContent>
         <CardFooter className="flex justify-end gap-3 bg-slate-50">

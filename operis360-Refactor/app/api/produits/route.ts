@@ -24,6 +24,15 @@ export async function GET(request: NextRequest) {
     const data = await prisma.produit.findMany({
       where,
       orderBy: { created_date: 'desc' },
+      include: {
+        fournisseur_prefere: true,
+        variantes: true,
+        prix_fournisseurs: {
+          include: {
+            fournisseur: true,
+          },
+        },
+      },
     });
 
     return NextResponse.json(data);
@@ -64,7 +73,14 @@ export async function POST(request: NextRequest) {
         stock_initial: body.stock_initial || 0,
         stock_minimum: body.stock_minimum ?? 5,
         actif: body.actif !== undefined ? body.actif : true,
+        // Nouveaux champs Phase 1
+        code_barres: body.code_barres || null,
+        sku: body.sku || null,
+        fournisseur_prefere_id: body.fournisseur_prefere_id || null,
         created_by: session.user.id,
+      },
+      include: {
+        fournisseur_prefere: true,
       },
     });
 

@@ -17,6 +17,15 @@ export async function GET(
 
     const data = await prisma.produit.findUnique({
       where: { id },
+      include: {
+        fournisseur_prefere: true,
+        variantes: true,
+        prix_fournisseurs: {
+          include: {
+            fournisseur: true,
+          },
+        },
+      },
     });
 
     if (!data) {
@@ -65,6 +74,19 @@ export async function PUT(
         stock: body.stock !== undefined ? body.stock : undefined,
         stock_minimum: body.stock_minimum !== undefined ? body.stock_minimum : undefined,
         actif: body.actif !== undefined ? body.actif : undefined,
+        // Nouveaux champs Phase 1
+        code_barres: body.code_barres !== undefined ? (body.code_barres || null) : undefined,
+        sku: body.sku !== undefined ? (body.sku || null) : undefined,
+        fournisseur_prefere_id: body.fournisseur_prefere_id !== undefined ? (body.fournisseur_prefere_id || null) : undefined,
+      },
+      include: {
+        fournisseur_prefere: true,
+        variantes: true,
+        prix_fournisseurs: {
+          include: {
+            fournisseur: true,
+          },
+        },
       },
     });
 

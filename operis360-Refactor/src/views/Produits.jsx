@@ -5,11 +5,13 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Plus, Search, CheckCircle2, AlertCircle } from "lucide-react";
+import { Plus, Search, CheckCircle2, AlertCircle, Barcode, Hash } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 
 import ProduitCard from "../components/produits/ProduitCard";
 import ProduitForm from "../components/produits/ProduitForm";
+import VariantesManager from "../components/produits/VariantesManager";
 
 export default function Produits() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -32,6 +34,18 @@ export default function Produits() {
     },
     enabled: !!user?.id,
     initialData: [],
+  });
+
+  // Récupérer les fournisseurs pour le formulaire produit
+  const { data: fournisseurs = [] } = useQuery({
+    queryKey: ['fournisseurs', user?.id],
+    queryFn: async () => {
+      if (!user?.id) return [];
+      const response = await fetch('/api/fournisseurs');
+      if (!response.ok) throw new Error('Failed to fetch fournisseurs');
+      return response.json();
+    },
+    enabled: !!user?.id,
   });
 
   const createMutation = useMutation({
@@ -118,7 +132,9 @@ export default function Produits() {
   const filteredProduits = produits.filter(p =>
     p.nom?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     p.reference?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    p.categorie?.toLowerCase().includes(searchTerm.toLowerCase())
+    p.categorie?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    p.sku?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    p.code_barres?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   if (isLoading) {
@@ -177,6 +193,7 @@ export default function Produits() {
         {showForm && (
           <ProduitForm
             produit={editingProduit}
+            fournisseurs={fournisseurs}
             onSubmit={handleSubmit}
             onCancel={() => {
               setShowForm(false);

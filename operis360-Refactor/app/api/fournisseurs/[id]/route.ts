@@ -53,6 +53,13 @@ export async function PUT(
         email: body.email || null,
         telephone: body.telephone || null,
         adresse: body.adresse || null,
+        // Nouveaux champs Phase 1
+        ville: body.ville !== undefined ? body.ville : undefined,
+        pays: body.pays !== undefined ? body.pays : undefined,
+        rccm: body.rccm !== undefined ? body.rccm : undefined,
+        ifu: body.ifu !== undefined ? body.ifu : undefined,
+        site_web: body.site_web !== undefined ? body.site_web : undefined,
+        notes: body.notes !== undefined ? body.notes : undefined,
       },
     });
 
