@@ -11,17 +11,17 @@ export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   // ==================== RATE LIMITING ====================
-  // Routes d'authentification à protéger
+  // Routes d'authentification à protéger (uniquement les APIs, pas les pages)
   const authRoutes = {
-    login: ['/login', '/api/auth/signin', '/api/auth/callback/credentials'],
-    signup: ['/signup'],
-    forgotPassword: ['/forgot-password'],
-    authGeneral: ['/api/auth', '/reset-password', '/verify-email'],
+    login: ['/api/auth/signin', '/api/auth/callback/credentials'],
+    signup: ['/api/auth/signup'],
+    forgotPassword: ['/api/auth/forgot-password'],
+    authGeneral: ['/api/auth/reset-password', '/api/auth/verify-email'],
   };
 
   // Vérifier si la route actuelle nécessite un rate limiting
   let shouldRateLimit = false;
-  let limiter = authGeneralLimiter;
+  let limiter: typeof authGeneralLimiter = authGeneralLimiter;
   let rateLimitResult: { success: boolean; limit: number; remaining: number; reset: number } | null = null;
 
   // Déterminer quel limiter appliquer
@@ -40,7 +40,7 @@ export async function middleware(req: NextRequest) {
   }
 
   // Appliquer le rate limiting si nécessaire
-  if (shouldRateLimit) {
+  if (shouldRateLimit && limiter) {
     // Extraire l'IP de la requête
     const ip =
       req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
@@ -75,6 +75,8 @@ export async function middleware(req: NextRequest) {
       // En cas d'erreur avec Redis, laisser passer la requête
       // pour ne pas bloquer complètement l'application
     }
+  } else if (shouldRateLimit && !limiter) {
+    console.warn('Rate limiting désactivé - Upstash non configuré');
   }
   // ==================== FIN RATE LIMITING ====================
 

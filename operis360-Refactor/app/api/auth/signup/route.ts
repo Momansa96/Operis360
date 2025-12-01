@@ -7,7 +7,7 @@ import { randomBytes } from 'crypto';
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { name, email, password } = body;
+    const { name, email, password, referralCode } = body;
 
     // Validation
     if (!name || !email || !password) {
@@ -46,6 +46,18 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Vérifier le code de parrainage si fourni
+    let referrerId: string | null = null;
+    if (referralCode) {
+      const referrer = await prisma.user.findUnique({
+        where: { referralCode: referralCode.trim().toUpperCase() },
+        select: { id: true },
+      });
+      if (referrer) {
+        referrerId = referrer.id;
+      }
+    }
+
     // Hasher le mot de passe
     const hashedPassword = await bcrypt.hash(password, 10);
 
@@ -61,6 +73,7 @@ export async function POST(request: NextRequest) {
         email,
         password: hashedPassword,
         role: 'user',
+        ...(referrerId && { referredById: referrerId }),
       },
       select: {
         id: true,
@@ -79,6 +92,19 @@ export async function POST(request: NextRequest) {
         expires: tokenExpiry,
       },
     });
+
+    // Créer l'entrée d'affiliation si un parrain existe
+    if (referrerId) {
+      await prisma.referral.create({
+        data: {
+          referrerId: referrerId,
+          referredId: user.id,
+          status: 'pending',
+        },
+      }).catch((error) => {
+        console.error('Erreur création referral:', error);
+      });
+    }
 
     // Envoyer l'email de bienvenue (asynchrone, ne pas bloquer la réponse)
     sendWelcomeEmail(email, name, verificationToken).catch((error) => {
