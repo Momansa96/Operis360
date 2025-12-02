@@ -30,23 +30,25 @@ export default function RepartitionCategorie({ depenses }) {
 
   return (
     <Card className="border-none shadow-lg">
-      <CardHeader className="bg-gradient-to-r from-emerald-600 to-emerald-500 text-white">
-        <CardTitle className="flex items-center gap-2">
-          <Package className="w-5 h-5" />
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-slate-900">
+          <Package className="w-5 h-5 text-emerald-600" />
           Répartition par Catégorie
         </CardTitle>
       </CardHeader>
       <CardContent className="p-6">
         {data.length > 0 ? (
-          <ResponsiveContainer width="100%" height={300}>
+          <ResponsiveContainer width="100%" height={350}>
             <PieChart>
               <Pie
                 data={data}
                 cx="50%"
                 cy="50%"
+                innerRadius={70}
+                outerRadius={110}
+                paddingAngle={5}
                 labelLine={false}
-                label={({ name, percent }) => `${name} (${(percent * 100).toFixed(0)}%)`}
-                outerRadius={80}
+                label={({ percent }) => `${(percent * 100).toFixed(0)}%`}
                 fill="#8884d8"
                 dataKey="value"
               >
@@ -54,7 +56,15 @@ export default function RepartitionCategorie({ depenses }) {
                   <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                 ))}
               </Pie>
-              <Tooltip formatter={(value) => formatMontant(value)} />
+              <Tooltip
+                formatter={(value) => formatMontant(value)}
+                contentStyle={{
+                  borderRadius: '12px',
+                  border: 'none',
+                  boxShadow: '0 10px 40px rgba(0,0,0,0.1)',
+                  padding: '12px'
+                }}
+              />
               <Legend />
             </PieChart>
           </ResponsiveContainer>

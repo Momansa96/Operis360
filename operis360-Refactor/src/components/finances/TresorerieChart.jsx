@@ -61,9 +61,9 @@ export default function TresorerieChart({ factures, achats, depenses = [] }) {
 
   return (
     <Card className="border-none shadow-lg">
-      <CardHeader className="bg-gradient-to-r from-blue-900 to-blue-700 text-white">
-        <CardTitle className="flex items-center gap-2">
-          <TrendingUp className="w-5 h-5" />
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-slate-900">
+          <TrendingUp className="w-5 h-5 text-blue-900" />
           Évolution de la Trésorerie (12 derniers mois)
         </CardTitle>
       </CardHeader>
@@ -71,18 +71,24 @@ export default function TresorerieChart({ factures, achats, depenses = [] }) {
         {data.length > 0 ? (
           <ResponsiveContainer width="100%" height={350}>
             <LineChart data={data}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis 
-                dataKey="month" 
-                tick={{ fontSize: 12 }}
+              <CartesianGrid strokeDasharray="3 3" stroke="#cbd5e1" />
+              <XAxis
+                dataKey="month"
+                tick={{ fontSize: 13 }}
               />
-              <YAxis 
-                tick={{ fontSize: 12 }}
+              <YAxis
+                tick={{ fontSize: 13 }}
                 tickFormatter={(value) => `${(value / 1000).toFixed(0)}k`}
               />
-              <Tooltip 
+              <Tooltip
                 formatter={(value) => formatMontant(value)}
                 labelFormatter={(label) => `Mois: ${label}`}
+                contentStyle={{
+                  borderRadius: '12px',
+                  border: 'none',
+                  boxShadow: '0 10px 40px rgba(0,0,0,0.1)',
+                  padding: '12px'
+                }}
               />
               <Legend />
               <Line 

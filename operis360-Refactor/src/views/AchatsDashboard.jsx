@@ -7,6 +7,7 @@ import { TrendingDown, DollarSign, Truck, FileText, AlertCircle, ShoppingBag } f
 import Link from "next/link";
 import { createPageUrl } from "@/utils";
 import { Button } from "@/components/ui/button";
+import { useAppConfig } from "../components/utils/CurrencyFormatter";
 
 import KPICard from "../components/dashboard/KPICard";
 import DepensesChart from "../components/achats/DepensesChart";
@@ -16,6 +17,8 @@ import FacturesFournisseursEnAttente from "../components/achats/FacturesFourniss
 import AlertesStock from "../components/achats/AlertesStock";
 
 export default function AchatsDashboard() {
+  const config = useAppConfig();
+
   const { data: achats, isLoading: loadingAchats } = useQuery({
     queryKey: ['achats'],
     queryFn: () => base44.entities.AchatFournisseur.list('-date_achat'),
@@ -167,7 +170,7 @@ export default function AchatsDashboard() {
 
         <div className="grid lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2">
-            <DepensesChart achats={achats} />
+            <DepensesChart achats={achats} config={config} />
           </div>
           <div>
             <AlertesStock produits={produits} />
@@ -176,7 +179,7 @@ export default function AchatsDashboard() {
 
         <div className="grid lg:grid-cols-2 gap-6">
           <TopFournisseursAchats achats={achats} />
-          <RepartitionCategorieAchats achats={achats} />
+          <RepartitionCategorieAchats achats={achats} config={config} />
         </div>
 
         <FacturesFournisseursEnAttente achats={achats} />

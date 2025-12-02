@@ -2,8 +2,9 @@ import React, { useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { PieChart } from 'lucide-react';
+import { formatCurrency } from "../utils/CurrencyFormatter";
 
-export default function RepartitionCategorieAchats({ achats }) {
+export default function RepartitionCategorieAchats({ achats, config }) {
   const data = useMemo(() => {
     const categorieTotals = {};
     
@@ -30,27 +31,27 @@ export default function RepartitionCategorieAchats({ achats }) {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <ResponsiveContainer width="100%" height={300}>
+        <ResponsiveContainer width="100%" height={350}>
           <BarChart data={data} layout="vertical">
-            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-            <XAxis 
-              type="number" 
+            <CartesianGrid strokeDasharray="3 3" stroke="#cbd5e1" />
+            <XAxis
+              type="number"
               stroke="#64748b"
-              style={{ fontSize: '12px' }}
+              style={{ fontSize: '13px' }}
               tickFormatter={(value) => `${(value / 1000).toFixed(0)}k`}
             />
-            <YAxis 
-              type="category" 
-              dataKey="categorie" 
+            <YAxis
+              type="category"
+              dataKey="categorie"
               stroke="#64748b"
-              style={{ fontSize: '11px' }}
+              style={{ fontSize: '12px' }}
               width={120}
             />
-            <Tooltip 
-              formatter={(value) => [`${value.toLocaleString('fr-FR')} €`, 'Montant']}
-              contentStyle={{ 
-                borderRadius: '12px', 
-                border: 'none', 
+            <Tooltip
+              formatter={(value) => [formatCurrency(value, config), 'Montant']}
+              contentStyle={{
+                borderRadius: '12px',
+                border: 'none',
                 boxShadow: '0 10px 40px rgba(0,0,0,0.1)',
                 padding: '12px'
               }}

@@ -41,17 +41,17 @@ export default function ProductionsChart({ productions }) {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <ResponsiveContainer width="100%" height={300}>
+        <ResponsiveContainer width="100%" height={350}>
           <BarChart data={data}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-            <XAxis 
-              dataKey="month" 
+            <CartesianGrid strokeDasharray="3 3" stroke="#cbd5e1" />
+            <XAxis
+              dataKey="month"
               stroke="#64748b"
-              style={{ fontSize: '12px' }}
+              style={{ fontSize: '13px' }}
             />
-            <YAxis 
+            <YAxis
               stroke="#64748b"
-              style={{ fontSize: '12px' }}
+              style={{ fontSize: '13px' }}
             />
             <Tooltip 
               formatter={(value, name) => {

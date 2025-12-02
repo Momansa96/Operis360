@@ -35,7 +35,7 @@ export default function CAChart({ factures, config }) {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <ResponsiveContainer width="100%" height={300}>
+        <ResponsiveContainer width="100%" height={350}>
           <AreaChart data={data}>
             <defs>
               <linearGradient id="colorCA" x1="0" y1="0" x2="0" y2="1">
@@ -43,15 +43,15 @@ export default function CAChart({ factures, config }) {
                 <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
               </linearGradient>
             </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-            <XAxis 
-              dataKey="month" 
+            <CartesianGrid strokeDasharray="3 3" stroke="#cbd5e1" />
+            <XAxis
+              dataKey="month"
               stroke="#64748b"
-              style={{ fontSize: '12px' }}
+              style={{ fontSize: '13px' }}
             />
             <YAxis
               stroke="#64748b"
-              style={{ fontSize: '12px' }}
+              style={{ fontSize: '13px' }}
               tickFormatter={(value) => `${(value / 1000).toFixed(0)}k ${config?.devise || 'FCFA'}`}
             />
             <Tooltip

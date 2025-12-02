@@ -24,7 +24,7 @@ export default function RecettesDepensesChart({ paiementsClients, paiementsFourn
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <ResponsiveContainer width="100%" height={300}>
+        <ResponsiveContainer width="100%" height={350}>
           <PieChart>
             <Pie
               data={data}
@@ -39,9 +39,14 @@ export default function RecettesDepensesChart({ paiementsClients, paiementsFourn
                 <Cell key={`cell-${index}`} fill={entry.color} />
               ))}
             </Pie>
-            <Tooltip 
+            <Tooltip
               formatter={(value) => [formatCurrency(value, config), 'Montant']}
-              contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px rgba(0,0,0,0.1)' }}
+              contentStyle={{
+                borderRadius: '12px',
+                border: 'none',
+                boxShadow: '0 10px 40px rgba(0,0,0,0.1)',
+                padding: '12px'
+              }}
             />
             <Legend />
           </PieChart>

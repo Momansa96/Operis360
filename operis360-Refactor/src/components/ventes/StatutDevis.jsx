@@ -51,9 +51,14 @@ export default function StatutDevis({ devis }) {
                     <Cell key={`cell-${index}`} fill={COLORS[entry.name]} />
                   ))}
                 </Pie>
-                <Tooltip 
+                <Tooltip
                   formatter={(value) => [`${value} devis`, 'Nombre']}
-                  contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px rgba(0,0,0,0.1)' }}
+                  contentStyle={{
+                    borderRadius: '12px',
+                    border: 'none',
+                    boxShadow: '0 10px 40px rgba(0,0,0,0.1)',
+                    padding: '12px'
+                  }}
                 />
               </PieChart>
             </ResponsiveContainer>
