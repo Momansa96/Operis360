@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { auth } from '@/lib/auth';
 import { withCsrfProtection } from '@/lib/csrf-middleware';
+import { calculateFactureStatut } from '@/lib/facture-utils';
 
 // GET /api/factures/[id] - Récupérer un facture par ID
 export async function GET(
@@ -18,13 +19,35 @@ export async function GET(
 
     const data = await prisma.facture.findUnique({
       where: { id },
+      include: {
+        paiements: {
+          orderBy: { date_paiement: 'desc' },
+        },
+        devis: {
+          select: {
+            id: true,
+            numero: true,
+          },
+        },
+      },
     });
 
     if (!data) {
       return NextResponse.json({ error: 'facture not found' }, { status: 404 });
     }
 
-    return NextResponse.json(data);
+    // Recalculer le statut
+    const statut = calculateFactureStatut({
+      montant_total: data.montant_total,
+      montant_paye: data.montant_paye || 0,
+      date_echeance: data.date_echeance,
+    });
+
+    return NextResponse.json({
+      ...data,
+      statut,
+      montant_restant: data.montant_total - (data.montant_paye || 0),
+    });
   } catch (error: any) {
     console.error('Error fetching facture:', error);
     return NextResponse.json(
@@ -46,27 +69,50 @@ export const PUT = withCsrfProtection(async (
     }
 
     const { id } = await params;
-
     const body = await request.json();
 
-    // Ne mettre à jour que les champs fournis
+    // Récupérer la facture actuelle
+    const factureActuelle = await prisma.facture.findUnique({
+      where: { id },
+    });
+
+    if (!factureActuelle) {
+      return NextResponse.json({ error: 'Facture non trouvée' }, { status: 404 });
+    }
+
+    // Bloquer la modification si la facture est payée
+    if (factureActuelle.statut === 'Payée') {
+      return NextResponse.json(
+        { error: 'Impossible de modifier une facture déjà payée intégralement' },
+        { status: 403 }
+      );
+    }
+
+    // Ne mettre à jour que les champs autorisés (pas montant_paye ni statut)
     const updateData: any = {};
-    if (body.numero !== undefined) updateData.numero = body.numero;
     if (body.client_id !== undefined) updateData.client_id = body.client_id;
-    if (body.date_emission !== undefined) updateData.date_emission = body.date_emission;
-    if (body.date_echeance !== undefined) updateData.date_echeance = body.date_echeance;
-    if (body.montant_total !== undefined) updateData.montant_total = body.montant_total;
-    if (body.montant_paye !== undefined) updateData.montant_paye = body.montant_paye;
-    if (body.statut !== undefined) updateData.statut = body.statut;
+    if (body.date_emission !== undefined) updateData.date_emission = new Date(body.date_emission);
+    if (body.date_echeance !== undefined) updateData.date_echeance = new Date(body.date_echeance);
+    if (body.montant_total !== undefined) updateData.montant_total = parseFloat(body.montant_total);
     if (body.notes !== undefined) updateData.notes = body.notes;
-    if (body.items !== undefined) updateData.items = body.items;
+    if (body.items !== undefined) {
+      updateData.items = typeof body.items === 'string' ? body.items : JSON.stringify(body.items);
+    }
 
     const data = await prisma.facture.update({
       where: { id },
       data: updateData,
+      include: {
+        paiements: true,
+        devis: true,
+      },
     });
 
-    return NextResponse.json(data);
+    return NextResponse.json({
+      success: true,
+      message: 'Facture mise à jour avec succès',
+      facture: data,
+    });
   } catch (error: any) {
     console.error('Error updating facture:', error);
     return NextResponse.json(
@@ -76,7 +122,7 @@ export const PUT = withCsrfProtection(async (
   }
 });
 
-// DELETE /api/factures/[id] - Supprimer un facture
+// DELETE /api/factures/[id] - Supprimer une facture
 export const DELETE = withCsrfProtection(async (
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -89,11 +135,47 @@ export const DELETE = withCsrfProtection(async (
 
     const { id } = await params;
 
+    // Vérifier que la facture existe
+    const facture = await prisma.facture.findUnique({
+      where: { id },
+      include: {
+        paiements: true,
+        devis: true,
+      },
+    });
+
+    if (!facture) {
+      return NextResponse.json({ error: 'Facture non trouvée' }, { status: 404 });
+    }
+
+    // Bloquer la suppression si la facture a des paiements
+    if (facture.paiements && facture.paiements.length > 0) {
+      return NextResponse.json(
+        { error: 'Impossible de supprimer une facture ayant des paiements enregistrés' },
+        { status: 403 }
+      );
+    }
+
+    // Si la facture est liée à un devis, réinitialiser le devis
+    if (facture.devis) {
+      await prisma.devis.update({
+        where: { id: facture.devis.id },
+        data: {
+          statut: 'En cours',
+          facture_id: null,
+        },
+      });
+    }
+
+    // Supprimer la facture
     await prisma.facture.delete({
       where: { id },
     });
 
-    return NextResponse.json({ success: true }, { status: 200 });
+    return NextResponse.json({
+      success: true,
+      message: 'Facture supprimée avec succès',
+    });
   } catch (error: any) {
     console.error('Error deleting facture:', error);
     return NextResponse.json(

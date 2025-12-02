@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Download, FileText, Plus, Eye, Edit, Trash2, MessageCircle } from "lucide-react";
+import { Download, FileText, Plus, Eye, Edit, Trash2, MessageCircle, ArrowRight, DollarSign, History, ExternalLink } from "lucide-react";
 import WhatsAppIntegration from "../components/integrations/WhatsAppIntegration";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -15,6 +15,9 @@ import { formatCurrency, useAppConfig } from "../components/utils/CurrencyFormat
 import DocumentForm from "../components/documents/DocumentForm";
 import DocumentPreview from "../components/documents/DocumentPreview";
 import DeleteConfirmModal from "../components/documents/DeleteConfirmModal";
+import ConvertToFactureDialog from "../components/documents/ConvertToFactureDialog";
+import EnregistrerPaiementDialog from "../components/factures/EnregistrerPaiementDialog";
+import HistoriquePaiements from "../components/factures/HistoriquePaiements";
 import { toast } from "sonner";
 
 
@@ -31,6 +34,11 @@ export default function Documents() {
   const [editDoc, setEditDoc] = useState(null);
   const [isEdit, setIsEdit] = useState(false);
   const [deleteDoc, setDeleteDoc] = useState(null);
+
+  // Nouveaux states pour les dialogs
+  const [convertDevis, setConvertDevis] = useState(null);
+  const [paiementFacture, setPaiementFacture] = useState(null);
+  const [historiqueFacture, setHistoriqueFacture] = useState(null);
 
   const { data: devis = [], isLoading: loadingDevis } = useQuery({
     queryKey: ['devis'],
@@ -68,8 +76,8 @@ export default function Documents() {
   };
 
   const handleDeleteClick = (devis) => {
-    if (devis.statut !== 'Brouillon') {
-      toast.error('Seuls les devis en Brouillon peuvent être supprimés');
+    if (devis.statut === 'Converti' || devis.facture_id) {
+      toast.error('Impossible de supprimer un devis converti en facture');
       return;
     }
     setDeleteDoc(devis);
@@ -92,17 +100,24 @@ export default function Documents() {
     setEditDoc(null);
   };
 
-  const getStatutBadge = (statut) => {
-    const variants = {
-      'Brouillon': 'secondary',
-      'Envoyé': 'default',
-      'Accepté': 'success',
-      'Non payée': 'destructive',
-      'Partielle': 'warning',
-      'Payée': 'success',
-      'En retard': 'destructive',
-    };
-    return <Badge variant={variants[statut] || 'default'}>{statut}</Badge>;
+  const getStatutBadge = (statut, type = 'devis') => {
+    if (type === 'devis') {
+      const config = {
+        'En cours': { variant: 'default', color: 'bg-blue-100 text-blue-800 border-blue-200', icon: '🔵' },
+        'Converti': { variant: 'secondary', color: 'bg-emerald-100 text-emerald-800 border-emerald-200', icon: '✅' },
+      };
+      const cfg = config[statut] || { variant: 'default', color: '', icon: '' };
+      return <Badge variant={cfg.variant} className={cfg.color}>{cfg.icon} {statut}</Badge>;
+    } else {
+      const config = {
+        'Non payée': { variant: 'destructive', color: 'bg-red-100 text-red-800 border-red-200', icon: '🔴' },
+        'Payée partiellement': { variant: 'warning', color: 'bg-orange-100 text-orange-800 border-orange-200', icon: '🟠' },
+        'Payée': { variant: 'success', color: 'bg-emerald-100 text-emerald-800 border-emerald-200', icon: '🟢' },
+        'En retard': { variant: 'destructive', color: 'bg-red-100 text-red-800 border-red-200', icon: '⚠️' },
+      };
+      const cfg = config[statut] || { variant: 'default', color: '', icon: '' };
+      return <Badge variant={cfg.variant} className={cfg.color}>{cfg.icon} {statut}</Badge>;
+    }
   };
 
   if (loadingDevis || loadingFactures) {
@@ -161,40 +176,100 @@ export default function Documents() {
                   <div className="space-y-4">
                     {factures.map(facture => {
                       const client = clients.find(c => c.id === facture.client_id);
+                      const montantPaye = facture.montant_paye || 0;
+                      const montantRestant = facture.montant_total - montantPaye;
+                      const hasPaiements = facture.paiements && facture.paiements.length > 0;
+
                       return (
                         <div key={facture.id} className="flex items-center justify-between p-4 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors">
                           <div className="flex-1">
                             <div className="flex items-center gap-3 mb-2">
                               <FileText className="w-5 h-5 text-blue-900" />
                               <span className="font-semibold text-slate-900">{facture.numero}</span>
-                              {getStatutBadge(facture.statut)}
+                              {getStatutBadge(facture.statut, 'facture')}
+                              {facture.devis && (
+                                <Badge variant="outline" className="text-xs bg-blue-50">
+                                  📄 {facture.devis.numero}
+                                </Badge>
+                              )}
                             </div>
                             <div className="text-sm text-slate-600">
                               <p>Client: {client?.nom || 'Client inconnu'}</p>
                               <p>Date: {format(new Date(facture.date_emission), 'dd/MM/yyyy', { locale: fr })}</p>
-                              <p className="font-semibold text-slate-900 mt-1">
-                                Montant: {formatMontant(facture.montant_total)}
-                              </p>
+                              <div className="flex items-center gap-3 mt-1">
+                                <p className="font-semibold text-slate-900">
+                                  Total: {formatMontant(facture.montant_total)}
+                                </p>
+                                {montantPaye > 0 && (
+                                  <>
+                                    <span className="text-emerald-700">
+                                      Payé: {formatMontant(montantPaye)}
+                                    </span>
+                                    {montantRestant > 0 && (
+                                      <span className="text-orange-600 font-medium">
+                                        Reste: {formatMontant(montantRestant)}
+                                      </span>
+                                    )}
+                                  </>
+                                )}
+                              </div>
                             </div>
                           </div>
-<div className="flex gap-2">
-                                            <Button
-                                              variant="outline"
-                                              size="sm"
-                                              onClick={() => {
-                                                setPreviewDoc(facture);
-                                                setPreviewType('facture');
-                                              }}
-                                            >
-                                              <Eye className="w-4 h-4 mr-2" />
-                                              Aperçu
-                                            </Button>
-                                            <WhatsAppIntegration
-                                              client={client}
-                                              facture={facture}
-                                              entrepriseNom={config?.nom_entreprise}
-                                            />
-                                          </div>
+                          <div className="flex gap-2">
+                            {facture.statut !== 'Payée' && (
+                              <Button
+                                variant="default"
+                                size="sm"
+                                onClick={() => setPaiementFacture(facture)}
+                                className="bg-emerald-600 hover:bg-emerald-700"
+                              >
+                                <DollarSign className="w-4 h-4 mr-2" />
+                                Paiement
+                              </Button>
+                            )}
+                            {hasPaiements && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setHistoriqueFacture(facture)}
+                              >
+                                <History className="w-4 h-4 mr-2" />
+                                Historique
+                              </Button>
+                            )}
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                setPreviewDoc(facture);
+                                setPreviewType('facture');
+                              }}
+                            >
+                              <Eye className="w-4 h-4 mr-2" />
+                              Aperçu
+                            </Button>
+                            {facture.devis && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                  const devisSource = devis.find(d => d.id === facture.devis.id);
+                                  if (devisSource) {
+                                    setPreviewDoc(devisSource);
+                                    setPreviewType('devis');
+                                  }
+                                }}
+                                title="Voir le devis source"
+                              >
+                                <ExternalLink className="w-4 h-4" />
+                              </Button>
+                            )}
+                            <WhatsAppIntegration
+                              client={client}
+                              facture={facture}
+                              entrepriseNom={config?.nom_entreprise}
+                            />
+                          </div>
                         </div>
                       );
                     })}
@@ -230,13 +305,20 @@ export default function Documents() {
                   <div className="space-y-4">
                     {devis.map(devi => {
                       const client = clients.find(c => c.id === devi.client_id);
+                      const isConverti = devi.statut === 'Converti' || devi.facture_id;
+
                       return (
                         <div key={devi.id} className="flex items-center justify-between p-4 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors">
                           <div className="flex-1">
                             <div className="flex items-center gap-3 mb-2">
                               <FileText className="w-5 h-5 text-blue-900" />
                               <span className="font-semibold text-slate-900">{devi.numero}</span>
-                              {getStatutBadge(devi.statut)}
+                              {getStatutBadge(devi.statut, 'devis')}
+                              {devi.facture && (
+                                <Badge variant="outline" className="text-xs bg-emerald-50">
+                                  → {devi.facture.numero}
+                                </Badge>
+                              )}
                             </div>
                             <div className="text-sm text-slate-600">
                               <p>Client: {client?.nom || 'Client inconnu'}</p>
@@ -246,43 +328,72 @@ export default function Documents() {
                               </p>
                             </div>
                           </div>
-<div className="flex gap-2">
-                                            <Button
-                                              variant="outline"
-                                              size="sm"
-                                              onClick={() => handleEdit(devi, 'devis')}
-                                            >
-                                              <Edit className="w-4 h-4 mr-2" />
-                                              Modifier
-                                            </Button>
-                                            <Button
-                                              variant="outline"
-                                              size="sm"
-                                              onClick={() => {
-                                                setPreviewDoc(devi);
-                                                setPreviewType('devis');
-                                              }}
-                                            >
-                                              <Eye className="w-4 h-4 mr-2" />
-                                              Aperçu
-                                            </Button>
-                                            <WhatsAppIntegration
-                                              client={client}
-                                              devis={devi}
-                                              entrepriseNom={config?.nom_entreprise}
-                                            />
-                                            {devi.statut === 'Brouillon' && (
-                                              <Button
-                                                variant="outline"
-                                                size="sm"
-                                                onClick={() => handleDeleteClick(devi)}
-                                                disabled={deleteMutation.isPending}
-                                              >
-                                                <Trash2 className="w-4 h-4 mr-2" />
-                                                Supprimer
-                                              </Button>
-                                            )}
-                                          </div>
+                          <div className="flex gap-2">
+                            {!isConverti && (
+                              <>
+                                <Button
+                                  variant="default"
+                                  size="sm"
+                                  onClick={() => setConvertDevis(devi)}
+                                  className="bg-blue-900 hover:bg-blue-800"
+                                >
+                                  <ArrowRight className="w-4 h-4 mr-2" />
+                                  Convertir
+                                </Button>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => handleEdit(devi, 'devis')}
+                                >
+                                  <Edit className="w-4 h-4 mr-2" />
+                                  Modifier
+                                </Button>
+                              </>
+                            )}
+                            {isConverti && devi.facture && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                  const factureSource = factures.find(f => f.id === devi.facture.id);
+                                  if (factureSource) {
+                                    setPreviewDoc(factureSource);
+                                    setPreviewType('facture');
+                                  }
+                                }}
+                              >
+                                <ExternalLink className="w-4 h-4 mr-2" />
+                                Voir facture
+                              </Button>
+                            )}
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                setPreviewDoc(devi);
+                                setPreviewType('devis');
+                              }}
+                            >
+                              <Eye className="w-4 h-4 mr-2" />
+                              Aperçu
+                            </Button>
+                            <WhatsAppIntegration
+                              client={client}
+                              devis={devi}
+                              entrepriseNom={config?.nom_entreprise}
+                            />
+                            {!isConverti && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => handleDeleteClick(devi)}
+                                disabled={deleteMutation.isPending}
+                              >
+                                <Trash2 className="w-4 h-4 mr-2" />
+                                Supprimer
+                              </Button>
+                            )}
+                          </div>
                         </div>
                       );
                     })}
@@ -322,6 +433,34 @@ export default function Documents() {
           onConfirm={handleDeleteConfirm}
           onCancel={handleDeleteCancel}
           isDeleting={deleteMutation.isPending}
+        />
+      )}
+
+      {convertDevis && (
+        <ConvertToFactureDialog
+          devis={convertDevis}
+          client={clients.find(c => c.id === convertDevis.client_id)}
+          onClose={() => setConvertDevis(null)}
+          onSuccess={() => {
+            setConvertDevis(null);
+          }}
+        />
+      )}
+
+      {paiementFacture && (
+        <EnregistrerPaiementDialog
+          facture={paiementFacture}
+          onClose={() => setPaiementFacture(null)}
+          onSuccess={() => {
+            setPaiementFacture(null);
+          }}
+        />
+      )}
+
+      {historiqueFacture && (
+        <HistoriquePaiements
+          facture={historiqueFacture}
+          onClose={() => setHistoriqueFacture(null)}
         />
       )}
     </div>

@@ -19,6 +19,15 @@ export async function GET(request: NextRequest) {
     const data = await prisma.devis.findMany({
       where,
       orderBy: { created_date: 'desc' },
+      include: {
+        facture: {
+          select: {
+            id: true,
+            numero: true,
+            statut: true,
+          },
+        },
+      },
     });
 
     return NextResponse.json(data);
@@ -92,7 +101,7 @@ export async function POST(request: NextRequest) {
         date_emission: new Date(body.date_emission),
         date_validite: body.date_validite ? new Date(body.date_validite) : null,
         montant_total: parseFloat(body.montant_total) || 0,
-        statut: body.statut || 'brouillon',
+        statut: 'En cours', // Par défaut toujours "En cours"
         notes: body.notes || null,
         items: itemsStr,
         created_by: session.user.id,

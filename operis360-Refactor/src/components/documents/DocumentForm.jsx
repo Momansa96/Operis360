@@ -35,7 +35,6 @@ export default function DocumentForm({ type, onClose, document, isEdit = false }
     date_echeance: document?.date_echeance ? new Date(document.date_echeance).toISOString().split('T')[0] : '',
     lignes: parseLignes(),
     notes: document?.notes || '',
-    statut: document?.statut || (isDevis ? 'Brouillon' : 'Non payée'),
   });
 
   const { data: clients = [] } = useQuery({
@@ -98,15 +97,7 @@ export default function DocumentForm({ type, onClose, document, isEdit = false }
     },
     onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: [isDevis ? 'devis' : 'factures'] });
-
-      // Si une facture a été créée automatiquement, invalider aussi les factures
-      if (response?.facture) {
-        queryClient.invalidateQueries({ queryKey: ['factures'] });
-        toast.success(response.message || `Devis modifié et facture ${response.facture.numero} créée automatiquement`);
-      } else {
-        toast.success(response?.message || `${isDevis ? 'Devis' : 'Facture'} modifié avec succès`);
-      }
-
+      toast.success(response?.message || `${isDevis ? 'Devis' : 'Facture'} modifié avec succès`);
       onClose();
     },
     onError: (error) => {
@@ -244,22 +235,6 @@ export default function DocumentForm({ type, onClose, document, isEdit = false }
                   required
                 />
               </div>
-
-              {isDevis && (
-                <div>
-                  <Label>Statut</Label>
-                  <Select value={formData.statut} onValueChange={(value) => setFormData({...formData, statut: value})}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Brouillon">Brouillon</SelectItem>
-                      <SelectItem value="Envoyé">Envoyé</SelectItem>
-                      <SelectItem value="Accepté">Accepté</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
             </div>
 
             <div>

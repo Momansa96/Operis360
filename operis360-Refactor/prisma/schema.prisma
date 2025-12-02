@@ -154,7 +154,7 @@ model Facture {
   date_echeance DateTime?
   montant_total Float
   montant_paye  Float?     @default(0)
-  statut        String
+  statut        String     @default("Non payée") // "Non payée" | "Payée partiellement" | "Payée" | "En retard"
   notes         String?
   items         String
   created_by    String
@@ -162,6 +162,7 @@ model Facture {
   updated_at    DateTime   @updatedAt
   client        Client     @relation(fields: [client_id], references: [id], onDelete: Cascade)
   paiements     Paiement[]
+  devis         Devis?     @relation("DevisToFacture") // Lien inverse vers le devis source
 
   @@index([client_id])
   @@index([created_by])
@@ -176,18 +177,21 @@ model Devis {
   date_emission DateTime
   date_validite DateTime?
   montant_total Float
-  statut        String
+  statut        String    @default("En cours") // "En cours" | "Converti"
+  facture_id    String?   @unique              // Lien vers la facture créée
   notes         String?
   items         String
   created_by    String
   created_date  DateTime  @default(now())
   updated_at    DateTime  @updatedAt
   client        Client    @relation(fields: [client_id], references: [id], onDelete: Cascade)
+  facture       Facture?  @relation("DevisToFacture", fields: [facture_id], references: [id])
 
   @@index([client_id])
   @@index([created_by])
   @@index([numero])
   @@index([statut])
+  @@index([facture_id])
 }
 
 model Paiement {

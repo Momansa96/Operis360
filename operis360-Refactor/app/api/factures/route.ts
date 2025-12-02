@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { auth } from '@/lib/auth';
 import { withCsrfProtection } from '@/lib/csrf-middleware';
+import { calculateFactureStatut } from '@/lib/facture-utils';
 
 // GET /api/factures - Liste tous les factures
 export async function GET(request: NextRequest) {
@@ -20,9 +21,36 @@ export async function GET(request: NextRequest) {
     const data = await prisma.facture.findMany({
       where,
       orderBy: { created_date: 'desc' },
+      include: {
+        paiements: {
+          orderBy: { date_paiement: 'desc' },
+          take: 1, // Dernier paiement seulement
+        },
+        devis: {
+          select: {
+            id: true,
+            numero: true,
+          },
+        },
+      },
     });
 
-    return NextResponse.json(data);
+    // Recalculer les statuts pour chaque facture
+    const facturesWithStatut = data.map((facture) => {
+      const statut = calculateFactureStatut({
+        montant_total: facture.montant_total,
+        montant_paye: facture.montant_paye || 0,
+        date_echeance: facture.date_echeance,
+      });
+
+      return {
+        ...facture,
+        statut, // Statut recalculé
+        montant_restant: facture.montant_total - (facture.montant_paye || 0),
+      };
+    });
+
+    return NextResponse.json(facturesWithStatut);
   } catch (error: any) {
     console.error('Error fetching factures:', error);
     return NextResponse.json(
@@ -93,8 +121,8 @@ export const POST = withCsrfProtection(async (request: NextRequest) => {
         date_emission: new Date(body.date_emission),
         date_echeance: body.date_echeance ? new Date(body.date_echeance) : null,
         montant_total: parseFloat(body.montant_total) || 0,
-        montant_paye: parseFloat(body.montant_paye) || 0,
-        statut: body.statut || 'brouillon',
+        montant_paye: 0, // Toujours 0 à la création
+        statut: 'Non payée', // Par défaut toujours "Non payée"
         notes: body.notes || null,
         items: itemsStr,
         created_by: session.user.id,
