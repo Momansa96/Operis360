@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Plus, Search, CheckCircle2, AlertCircle, Barcode, Hash } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { fetchWithCsrf } from "@/lib/fetch-with-csrf";
 
 import ProduitCard from "../components/produits/ProduitCard";
 import ProduitForm from "../components/produits/ProduitForm";
@@ -51,7 +52,7 @@ export default function Produits() {
   const createMutation = useMutation({
     mutationFn: async (data) => {
       console.log("📤 Création du produit avec les données :", data);
-      const response = await fetch('/api/produits', {
+      const response = await fetchWithCsrf('/api/produits', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
@@ -83,7 +84,7 @@ export default function Produits() {
   const updateMutation = useMutation({
     mutationFn: async ({ id, data }) => {
       console.log("📤 Mise à jour du produit", id, "avec les données :", data);
-      const response = await fetch(`/api/produits/${id}`, {
+      const response = await fetchWithCsrf(`/api/produits/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),

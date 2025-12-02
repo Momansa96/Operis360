@@ -8,7 +8,8 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { setCsrfCookie, getCsrfCookie } from '@/lib/csrf';
+import { generateCsrfToken, createCsrfCookieOptions } from '@/lib/csrf';
+import { CSRF_COOKIE_NAME } from '@/lib/csrf-constants';
 
 /**
  * GET /api/csrf
@@ -26,15 +27,16 @@ import { setCsrfCookie, getCsrfCookie } from '@/lib/csrf';
  */
 export async function GET(request: NextRequest) {
   try {
-    // Vérifier s'il existe déjà un token valide
-    let token = await getCsrfCookie();
+    // Vérifier s'il existe déjà un token valide dans les cookies
+    let token = request.cookies.get(CSRF_COOKIE_NAME)?.value;
 
-    // Si pas de token ou token expiré, en générer un nouveau
+    // Si pas de token, en générer un nouveau
     if (!token) {
-      token = await setCsrfCookie();
+      token = generateCsrfToken();
     }
 
-    return NextResponse.json(
+    // Créer la réponse avec le token
+    const response = NextResponse.json(
       {
         token,
         expiresIn: 60 * 60 * 24, // 24 heures en secondes
@@ -48,6 +50,11 @@ export async function GET(request: NextRequest) {
         },
       }
     );
+
+    // Définir le cookie dans la réponse
+    response.cookies.set(CSRF_COOKIE_NAME, token, createCsrfCookieOptions());
+
+    return response;
   } catch (error: any) {
     console.error('[CSRF] Error generating token:', error);
 
@@ -77,9 +84,10 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     // Toujours générer un nouveau token
-    const token = await setCsrfCookie();
+    const token = generateCsrfToken();
 
-    return NextResponse.json(
+    // Créer la réponse avec le token
+    const response = NextResponse.json(
       {
         token,
         expiresIn: 60 * 60 * 24,
@@ -93,6 +101,11 @@ export async function POST(request: NextRequest) {
         },
       }
     );
+
+    // Définir le cookie dans la réponse
+    response.cookies.set(CSRF_COOKIE_NAME, token, createCsrfCookieOptions());
+
+    return response;
   } catch (error: any) {
     console.error('[CSRF] Error renewing token:', error);
 

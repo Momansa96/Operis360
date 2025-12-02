@@ -88,8 +88,27 @@ export const POST = withCsrfProtection(async (request: NextRequest) => {
     return NextResponse.json(data, { status: 201 });
   } catch (error: any) {
     console.error('Error creating produit:', error);
+
+    // Gérer les erreurs de contrainte unique
+    if (error.code === 'P2002') {
+      const field = error.meta?.target?.[0] || 'champ';
+      let fieldName = field;
+
+      if (field === 'sku') fieldName = 'SKU';
+      if (field === 'code_barres') fieldName = 'Code-barres';
+
+      return NextResponse.json(
+        {
+          error: `Un produit avec ce ${fieldName} existe déjà`,
+          field: field,
+          code: 'DUPLICATE'
+        },
+        { status: 400 }
+      );
+    }
+
     return NextResponse.json(
-      { error: 'Failed to create produit', details: error.message },
+      { error: 'Erreur lors de la création du produit', details: error.message },
       { status: 500 }
     );
   }

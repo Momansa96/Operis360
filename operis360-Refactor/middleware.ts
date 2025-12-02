@@ -88,6 +88,7 @@ export async function middleware(req: NextRequest) {
     '/reset-password',
     '/verify-email',
     '/api/auth',
+    '/api/csrf',
     '/home-page',
     '/cgu',
     '/mentions-legales',

@@ -150,6 +150,11 @@ export async function fetchWithCsrf(
   try {
     // Récupérer le token CSRF
     const token = await getCsrfToken();
+    console.log('[CSRF] Adding token to request:', {
+      url,
+      method,
+      tokenPreview: token.substring(0, 8)
+    });
 
     // Ajouter le token aux headers
     const headers = new Headers(init?.headers);
@@ -159,6 +164,7 @@ export async function fetchWithCsrf(
     const response = await fetch(input, {
       ...init,
       headers,
+      credentials: 'same-origin', // Important : envoyer les cookies
     });
 
     // Si on reçoit un 403, c'est peut-être que le token a expiré
@@ -179,6 +185,7 @@ export async function fetchWithCsrf(
         return fetch(input, {
           ...init,
           headers,
+          credentials: 'same-origin', // Important : envoyer les cookies
         });
       }
 
