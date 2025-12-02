@@ -27,6 +27,7 @@ export async function GET(request: NextRequest) {
       orderBy: { created_date: 'desc' },
       include: {
         fournisseur_prefere: true,
+        categorie_produit: true,
         variantes: true,
         prix_fournisseurs: {
           include: {
@@ -67,7 +68,8 @@ export const POST = withCsrfProtection(async (request: NextRequest) => {
         prix_vente_ht: prixVente, // Pour compatibilité avec les factures
         prix_achat: body.prix_achat || null,
         tva: null, // TVA n'est plus obligatoire pour les produits
-        categorie: body.categorie || null,
+        categorie: body.categorie || null, // Ancien champ (pour rétrocompatibilité)
+        categorie_id: body.categorie_id === 'none' ? null : (body.categorie_id || null), // Nouveau champ
         unite: body.unite || 'Unité',
         stock_actuel: body.stock || body.stock_initial || 0,
         stock: body.stock || body.stock_initial || 0,
@@ -82,6 +84,7 @@ export const POST = withCsrfProtection(async (request: NextRequest) => {
       },
       include: {
         fournisseur_prefere: true,
+        categorie_produit: true,
       },
     });
 

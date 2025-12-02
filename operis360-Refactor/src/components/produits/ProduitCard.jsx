@@ -2,7 +2,8 @@ import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Pencil, Package, Barcode, Hash, DollarSign } from 'lucide-react';
+import { Pencil, Package, Barcode, Hash, DollarSign, Tag } from 'lucide-react';
+import * as LucideIcons from 'lucide-react';
 
 const formatMontant = (montant) => {
   if (montant === null || montant === undefined) return '0 XOF';
@@ -13,6 +14,12 @@ export default function ProduitCard({ produit, onEdit }) {
   const stockActuel = produit.stock_actuel || produit.stock || 0;
   const enAlerte = stockActuel <= (produit.stock_minimum || 0);
   const enRupture = stockActuel === 0;
+
+  // Récupérer l'icône et la couleur de la catégorie
+  const categorie = produit.categorie_produit || {};
+  const IconComponent = categorie.icone ? LucideIcons[categorie.icone] : null;
+  const categorieCouleur = categorie.couleur || '#64748B';
+  const categorieNom = categorie.nom || produit.categorie || 'Sans catégorie';
 
   return (
     <Card className="hover:shadow-lg transition-all duration-300 border-slate-200">
@@ -31,9 +38,20 @@ export default function ProduitCard({ produit, onEdit }) {
                 {produit.nom}
               </CardTitle>
               <div className="flex flex-wrap gap-1 mt-1">
-                <Badge variant="outline" className="text-xs">
-                  {produit.categorie}
-                </Badge>
+                {categorieNom !== 'Sans catégorie' && (
+                  <Badge
+                    variant="outline"
+                    className="text-xs flex items-center gap-1"
+                    style={{
+                      borderColor: categorieCouleur,
+                      color: categorieCouleur,
+                      backgroundColor: `${categorieCouleur}10`
+                    }}
+                  >
+                    {IconComponent && <IconComponent className="w-3 h-3" />}
+                    {categorieNom}
+                  </Badge>
+                )}
                 {!produit.actif && (
                   <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200 text-xs">
                     Inactif

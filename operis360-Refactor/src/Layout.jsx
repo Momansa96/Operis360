@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createPageUrl } from "@/utils";
 import { useSession, signOut } from "next-auth/react";
-import { LayoutDashboard, FileText, ShoppingCart, Users as UsersIcon, Package, FileText as FileTextIcon, CreditCard, Truck, ShoppingBag, DollarSign, PieChart, Settings, TrendingDown, LogOut, User, Shield, Landmark, Upload } from "lucide-react";
+import { LayoutDashboard, FileText, ShoppingCart, Users as UsersIcon, Package, FileText as FileTextIcon, CreditCard, Truck, ShoppingBag, DollarSign, PieChart, Settings, TrendingDown, LogOut, User, Shield, Landmark, Upload, Tag } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -78,6 +78,11 @@ const NAVIGATION_ITEMS = [
         title: "Produits",
         url: createPageUrl("Produits"),
         icon: Package,
+      },
+      {
+        title: "Catégories",
+        url: createPageUrl("CategoriesProduits"),
+        icon: Tag,
       },
       {
         title: "Devis & Factures",

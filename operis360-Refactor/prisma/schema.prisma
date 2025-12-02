@@ -88,7 +88,8 @@ model Produit {
   description           String?
   prix_vente            Float?
   prix_achat            Float?
-  categorie             String?
+  categorie             String?          // Ancien champ - sera migré vers categorie_id
+  categorie_id          String?
   unite                 String?
   stock_actuel          Float?           @default(0)
   created_by            String
@@ -107,12 +108,14 @@ model Produit {
   variantes             VarianteProduit[]
   prix_fournisseurs     PrixFournisseur[]
   fournisseur_prefere   Fournisseur?     @relation("FournisseurPrefere", fields: [fournisseur_prefere_id], references: [id])
+  categorie_produit     CategorieProduit? @relation(fields: [categorie_id], references: [id])
   stocks_entrepots      StockEntrepot[]
   transferts            TransfertStock[]
 
   @@index([created_by])
   @@index([nom])
   @@index([categorie])
+  @@index([categorie_id])
   @@index([actif])
   @@index([created_by, actif])
   @@index([code_barres])
@@ -546,4 +549,23 @@ model AlerteEcheance {
   @@index([date_echeance])
   @@index([statut])
   @@index([type])
+}
+
+model CategorieProduit {
+  id           String    @id @default(cuid())
+  nom          String
+  description  String?
+  couleur      String?   @default("#3B82F6")  // Couleur pour l'affichage (hex)
+  icone        String?   @default("Tag")      // Nom de l'icône lucide-react
+  ordre        Int       @default(0)          // Ordre d'affichage
+  actif        Boolean   @default(true)
+  created_by   String
+  created_date DateTime  @default(now())
+  updated_at   DateTime  @updatedAt
+  produits     Produit[]
+
+  @@unique([nom, created_by])
+  @@index([created_by])
+  @@index([actif])
+  @@index([ordre])
 }

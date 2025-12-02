@@ -6,27 +6,57 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { X, Save, Barcode, Hash } from 'lucide-react';
-
-const CATEGORIES = [
-  "Électronique",
-  "Vêtements",
-  "Alimentation",
-  "Maison & Décoration",
-  "Sport & Loisirs",
-  "Santé & Beauté",
-  "Livres & Médias",
-  "Services",
-  "Autre"
-];
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { X, Save, Barcode, Hash, Plus } from 'lucide-react';
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { fetchWithCsrf } from "@/lib/fetch-with-csrf";
+import { useSession } from "next-auth/react";
 
 const UNITES = ["Unité", "Kg", "Litre", "Mètre", "Heure", "Jour"];
 
 export default function ProduitForm({ produit, fournisseurs = [], onSubmit, onCancel, isProcessing }) {
+  const queryClient = useQueryClient();
+  const { data: session } = useSession();
+  const user = session?.user;
+  const [showNewCategorieDialog, setShowNewCategorieDialog] = useState(false);
+  const [newCategorieName, setNewCategorieName] = useState('');
+
+  // Récupérer les catégories depuis l'API
+  const { data: categories = [] } = useQuery({
+    queryKey: ['categories-produits', user?.id],
+    queryFn: async () => {
+      if (!user?.id) return [];
+      const response = await fetch('/api/categories-produits');
+      if (!response.ok) throw new Error('Failed to fetch categories');
+      return response.json();
+    },
+    enabled: !!user?.id,
+  });
+
+  const createCategorieMutation = useMutation({
+    mutationFn: async (nom) => {
+      const response = await fetchWithCsrf('/api/categories-produits', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nom }),
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to create category');
+      }
+      return response.json();
+    },
+    onSuccess: (newCategorie) => {
+      queryClient.invalidateQueries({ queryKey: ['categories-produits'] });
+      setFormData({ ...formData, categorie_id: newCategorie.id });
+      setShowNewCategorieDialog(false);
+      setNewCategorieName('');
+    },
+  });
   const [formData, setFormData] = useState({
     nom: '',
     description: '',
-    categorie: 'Autre',
+    categorie_id: '',
     prix_achat: '',
     prix_vente: '',
     stock_initial: 0,
@@ -45,7 +75,7 @@ export default function ProduitForm({ produit, fournisseurs = [], onSubmit, onCa
       setFormData({
         nom: produit.nom || '',
         description: produit.description || '',
-        categorie: produit.categorie || 'Autre',
+        categorie_id: produit.categorie_id || '',
         prix_achat: produit.prix_achat || '',
         prix_vente: produit.prix_vente || '',
         stock_initial: produit.stock_initial || 0,
@@ -198,20 +228,40 @@ export default function ProduitForm({ produit, fournisseurs = [], onSubmit, onCa
 
           <div className="grid md:grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="categorie">Catégorie *</Label>
-              <Select
-                value={formData.categorie}
-                onValueChange={(value) => setFormData({ ...formData, categorie: value })}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Sélectionner une catégorie" />
-                </SelectTrigger>
-                <SelectContent>
-                  {CATEGORIES.map(cat => (
-                    <SelectItem key={cat} value={cat}>{cat}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Label htmlFor="categorie_id">Catégorie</Label>
+              <div className="flex gap-2">
+                <Select
+                  value={formData.categorie_id}
+                  onValueChange={(value) => setFormData({ ...formData, categorie_id: value })}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Sélectionner une catégorie" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Aucune catégorie</SelectItem>
+                    {categories.filter(c => c.actif).map(cat => {
+                      const IconComponent = require('lucide-react')[cat.icone] || require('lucide-react').Tag;
+                      return (
+                        <SelectItem key={cat.id} value={cat.id}>
+                          <div className="flex items-center gap-2">
+                            <IconComponent className="w-4 h-4" style={{ color: cat.couleur }} />
+                            {cat.nom}
+                          </div>
+                        </SelectItem>
+                      );
+                    })}
+                  </SelectContent>
+                </Select>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  onClick={() => setShowNewCategorieDialog(true)}
+                  title="Créer une nouvelle catégorie"
+                >
+                  <Plus className="w-4 h-4" />
+                </Button>
+              </div>
             </div>
 
             <div>
@@ -363,6 +413,52 @@ export default function ProduitForm({ produit, fournisseurs = [], onSubmit, onCa
           </Button>
         </CardFooter>
       </form>
+
+      {/* Dialogue de création rapide de catégorie */}
+      <Dialog open={showNewCategorieDialog} onOpenChange={setShowNewCategorieDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Créer une nouvelle catégorie</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div>
+              <Label htmlFor="new-categorie-name">Nom de la catégorie *</Label>
+              <Input
+                id="new-categorie-name"
+                value={newCategorieName}
+                onChange={(e) => setNewCategorieName(e.target.value)}
+                placeholder="Ex: Électronique"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && newCategorieName.trim()) {
+                    e.preventDefault();
+                    createCategorieMutation.mutate(newCategorieName.trim());
+                  }
+                }}
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setShowNewCategorieDialog(false);
+                  setNewCategorieName('');
+                }}
+                disabled={createCategorieMutation.isPending}
+              >
+                Annuler
+              </Button>
+              <Button
+                type="button"
+                onClick={() => createCategorieMutation.mutate(newCategorieName.trim())}
+                disabled={!newCategorieName.trim() || createCategorieMutation.isPending}
+              >
+                {createCategorieMutation.isPending ? 'Création...' : 'Créer'}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }

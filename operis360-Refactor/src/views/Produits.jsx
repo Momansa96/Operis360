@@ -134,6 +134,7 @@ export default function Produits() {
     p.nom?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     p.reference?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     p.categorie?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    p.categorie_produit?.nom?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     p.sku?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     p.code_barres?.toLowerCase().includes(searchTerm.toLowerCase())
   );

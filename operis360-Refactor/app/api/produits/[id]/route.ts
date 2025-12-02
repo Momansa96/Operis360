@@ -19,6 +19,7 @@ export async function GET(
       where: { id },
       include: {
         fournisseur_prefere: true,
+        categorie_produit: true,
         variantes: true,
         prix_fournisseurs: {
           include: {
@@ -68,7 +69,8 @@ export async function PUT(
         prix_vente: prixVente !== undefined ? prixVente : undefined,
         prix_vente_ht: prixVente !== undefined ? prixVente : undefined, // Pour compatibilité avec les factures
         prix_achat: body.prix_achat || null,
-        categorie: body.categorie || null,
+        categorie: body.categorie || null, // Ancien champ (pour rétrocompatibilité)
+        categorie_id: body.categorie_id !== undefined ? (body.categorie_id === 'none' ? null : body.categorie_id) : undefined, // Nouveau champ
         unite: body.unite || null,
         stock_actuel: body.stock_actuel !== undefined ? body.stock_actuel : undefined,
         stock: body.stock !== undefined ? body.stock : undefined,
@@ -81,6 +83,7 @@ export async function PUT(
       },
       include: {
         fournisseur_prefere: true,
+        categorie_produit: true,
         variantes: true,
         prix_fournisseurs: {
           include: {
