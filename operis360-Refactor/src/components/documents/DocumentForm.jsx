@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
@@ -114,6 +115,7 @@ export default function DocumentForm({ type, onClose, document, isEdit = false }
         quantite: 1,
         prix_unitaire_ht: 0,
         remise: 0,
+        appliquer_tva: false,
         tva: config?.taux_tva_defaut || 18,
         total_ht: 0,
       }]
@@ -150,6 +152,8 @@ export default function DocumentForm({ type, onClose, document, isEdit = false }
   const calculateTotals = () => {
     const montant_ht = formData.lignes.reduce((sum, ligne) => sum + (ligne.total_ht || 0), 0);
     const montant_tva = formData.lignes.reduce((sum, ligne) => {
+      // N'appliquer la TVA que si la checkbox est cochée
+      if (!ligne.appliquer_tva) return sum;
       const tva = (ligne.total_ht || 0) * ((ligne.tva || 0) / 100);
       return sum + tva;
     }, 0);
@@ -249,9 +253,9 @@ export default function DocumentForm({ type, onClose, document, isEdit = false }
               <div className="space-y-4">
                 {formData.lignes.map((ligne, index) => (
                   <div key={index} className="p-4 bg-slate-50 rounded-lg space-y-3">
-                    <div className="grid md:grid-cols-5 gap-3">
+                    <div className="grid md:grid-cols-6 gap-3">
                       <div className="md:col-span-2">
-                        <Label className="text-xs">Produit</Label>
+                        <Label className="text-xs">Produit *</Label>
                         <Select
                           value={ligne.produit_id}
                           onValueChange={(value) => updateLigne(index, 'produit_id', value)}
@@ -270,7 +274,7 @@ export default function DocumentForm({ type, onClose, document, isEdit = false }
                       </div>
 
                       <div>
-                        <Label className="text-xs">Quantité</Label>
+                        <Label className="text-xs">Quantité *</Label>
                         <Input
                           type="number"
                           value={ligne.quantite}
@@ -281,7 +285,7 @@ export default function DocumentForm({ type, onClose, document, isEdit = false }
                       </div>
 
                       <div>
-                        <Label className="text-xs">Prix unitaire HT</Label>
+                        <Label className="text-xs">Prix unit. HT *</Label>
                         <Input
                           type="number"
                           value={ligne.prix_unitaire_ht}
@@ -292,25 +296,69 @@ export default function DocumentForm({ type, onClose, document, isEdit = false }
                       </div>
 
                       <div>
+                        <Label className="text-xs">Remise (FCFA)</Label>
+                        <Input
+                          type="number"
+                          value={ligne.remise || 0}
+                          onChange={(e) => updateLigne(index, 'remise', e.target.value)}
+                          min="0"
+                          step="0.01"
+                          placeholder="0"
+                        />
+                      </div>
+
+                      <div className="md:col-span-2">
                         <Label className="text-xs">Total HT</Label>
                         <Input
                           type="number"
                           value={ligne.total_ht.toFixed(2)}
                           disabled
+                          className="font-semibold bg-white"
                         />
                       </div>
                     </div>
 
-                    <div className="flex justify-end">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => removeLigne(index)}
-                      >
-                        <Trash2 className="w-4 h-4 mr-2" />
-                        Supprimer
-                      </Button>
+                    <div className="flex items-center justify-between border-t pt-3">
+                      <div className="flex items-center gap-3">
+                        <div className="flex items-center space-x-2">
+                          <Checkbox
+                            id={`tva-${index}`}
+                            checked={ligne.appliquer_tva || false}
+                            onCheckedChange={(checked) => updateLigne(index, 'appliquer_tva', checked)}
+                          />
+                          <Label htmlFor={`tva-${index}`} className="text-sm font-normal cursor-pointer">
+                            Appliquer la TVA
+                          </Label>
+                        </div>
+
+                        {ligne.appliquer_tva && (
+                          <div className="flex items-center gap-2">
+                            <Label className="text-xs whitespace-nowrap">Taux TVA (%):</Label>
+                            <Input
+                              type="number"
+                              value={ligne.tva || 0}
+                              onChange={(e) => updateLigne(index, 'tva', e.target.value)}
+                              min="0"
+                              max="100"
+                              step="0.01"
+                              placeholder="18"
+                              className="w-20"
+                            />
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex justify-end">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => removeLigne(index)}
+                        >
+                          <Trash2 className="w-4 h-4 mr-2" />
+                          Supprimer
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 ))}
