@@ -89,11 +89,6 @@ const NAVIGATION_ITEMS = [
         url: createPageUrl("Documents"),
         icon: FileTextIcon,
       },
-      {
-        title: "Paiements clients",
-        url: createPageUrl("Paiements"),
-        icon: CreditCard,
-      },
     ]
   },
   {
