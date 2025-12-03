@@ -52,6 +52,7 @@ export async function POST(request: NextRequest) {
     const data = await prisma.emprunt.create({
       data: {
         libelle: body.libelle,
+        preteur: body.preteur || null,
         montant_initial: parseFloat(body.montant_initial) || 0,
         montant_restant: parseFloat(body.montant_restant) || parseFloat(body.montant_initial) || 0,
         taux_interet: body.taux_interet ? parseFloat(body.taux_interet) : null,

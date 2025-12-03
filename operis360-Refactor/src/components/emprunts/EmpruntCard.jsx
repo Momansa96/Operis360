@@ -42,12 +42,20 @@ export default function EmpruntCard({ emprunt, onEdit, onPaiement, formatMontant
       <div className="flex items-start justify-between">
         <div className="flex-1">
           <div className="flex items-center gap-3 mb-2">
-            <h3 className="font-semibold text-lg text-slate-900">{emprunt.preteur}</h3>
+            <h3 className="font-semibold text-lg text-slate-900">
+              {emprunt.preteur || emprunt.libelle}
+            </h3>
             {getStatutBadge(emprunt.statut)}
             {emprunt.reference && (
               <Badge variant="outline">{emprunt.reference}</Badge>
             )}
           </div>
+          {emprunt.preteur && emprunt.libelle && (
+            <p className="text-sm text-slate-600 mb-2">
+              <span className="font-medium">Libellé : </span>
+              {emprunt.libelle}
+            </p>
+          )}
 
           <div className="grid md:grid-cols-2 gap-x-8 gap-y-2 text-sm text-slate-600">
             <div className="flex items-center gap-2">

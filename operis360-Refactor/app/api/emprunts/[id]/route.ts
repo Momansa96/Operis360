@@ -51,6 +51,7 @@ export async function PUT(
     const updateData: any = {};
 
     if (body.libelle !== undefined) updateData.libelle = body.libelle;
+    if (body.preteur !== undefined) updateData.preteur = body.preteur || null;
     if (body.montant_initial !== undefined) updateData.montant_initial = parseFloat(body.montant_initial);
     if (body.montant_restant !== undefined) updateData.montant_restant = parseFloat(body.montant_restant);
     if (body.montant_rembourse !== undefined) updateData.montant_rembourse = parseFloat(body.montant_rembourse);

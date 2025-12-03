@@ -14,6 +14,7 @@ export default function EmpruntForm({ emprunt, onClose }) {
   const queryClient = useQueryClient();
   const [formData, setFormData] = useState({
     libelle: emprunt?.libelle || '',
+    preteur: emprunt?.preteur || '',
     montant_initial: emprunt?.montant_initial || '',
     taux_interet: emprunt?.taux_interet || '',
     duree_mois: emprunt?.duree_mois || '',
@@ -25,6 +26,7 @@ export default function EmpruntForm({ emprunt, onClose }) {
       const montantInitial = parseFloat(data.montant_initial);
       const saveData = {
         libelle: data.libelle,
+        preteur: data.preteur || null,
         montant_initial: montantInitial,
         montant_restant: montantInitial,
         taux_interet: data.taux_interet ? parseFloat(data.taux_interet) : null,
@@ -71,8 +73,17 @@ export default function EmpruntForm({ emprunt, onClose }) {
                 <Input
                   value={formData.libelle}
                   onChange={(e) => setFormData({...formData, libelle: e.target.value})}
-                  placeholder="Prêt bancaire BNI - Équipement"
+                  placeholder="Prêt bancaire - Équipement"
                   required
+                />
+              </div>
+
+              <div>
+                <Label>Prêteur (Banque/Organisme)</Label>
+                <Input
+                  value={formData.preteur}
+                  onChange={(e) => setFormData({...formData, preteur: e.target.value})}
+                  placeholder="Ex: BNI, BOA, Crédit Agricole..."
                 />
               </div>
             </div>

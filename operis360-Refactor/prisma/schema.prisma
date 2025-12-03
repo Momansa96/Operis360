@@ -296,6 +296,7 @@ model Configuration {
 model Emprunt {
   id                String   @id @default(cuid())
   libelle           String
+  preteur           String?
   montant_initial   Float
   montant_restant   Float
   taux_interet      Float?
