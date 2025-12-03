@@ -11,7 +11,7 @@ import { Card, CardContent } from "@/components/ui/card";
 
 import FournisseurCard from "../components/fournisseurs/FournisseurCard";
 import FournisseurForm from "../components/fournisseurs/FournisseurForm";
-import ComparaisonPrix from "../components/fournisseurs/ComparaisonPrix";
+import HistoriqueAchats from "../components/fournisseurs/HistoriqueAchats";
 
 export default function Fournisseurs() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -36,25 +36,13 @@ export default function Fournisseurs() {
     enabled: !!user?.id,
   });
 
-  // Récupérer les produits pour la comparaison de prix
+  // Récupérer les produits
   const { data: produits = [] } = useQuery({
     queryKey: ['produits', user?.id],
     queryFn: async () => {
       if (!user?.id) return [];
       const response = await fetch('/api/produits');
       if (!response.ok) throw new Error('Failed to fetch produits');
-      return response.json();
-    },
-    enabled: !!user?.id,
-  });
-
-  // Récupérer les prix fournisseurs
-  const { data: prixFournisseurs = [] } = useQuery({
-    queryKey: ['prix-fournisseurs', user?.id],
-    queryFn: async () => {
-      if (!user?.id) return [];
-      const response = await fetch('/api/prix-fournisseurs');
-      if (!response.ok) throw new Error('Failed to fetch prix fournisseurs');
       return response.json();
     },
     enabled: !!user?.id,
@@ -120,77 +108,6 @@ export default function Fournisseurs() {
       const errorMsg = error?.message || error?.response?.data?.message || "Erreur lors de la mise à jour du fournisseur.";
       setErrorMessage(errorMsg);
       setSuccessMessage("");
-      setTimeout(() => setErrorMessage(""), 8000);
-    },
-  });
-
-  // Mutations pour les prix fournisseurs
-  const createPrixMutation = useMutation({
-    mutationFn: async (data) => {
-      const response = await fetch('/api/prix-fournisseurs', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
-      });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to create prix fournisseur');
-      }
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['prix-fournisseurs'] });
-      setSuccessMessage("Prix ajouté avec succès !");
-      setTimeout(() => setSuccessMessage(""), 5000);
-    },
-    onError: (error) => {
-      setErrorMessage(error.message);
-      setTimeout(() => setErrorMessage(""), 8000);
-    },
-  });
-
-  const updatePrixMutation = useMutation({
-    mutationFn: async ({ id, ...data }) => {
-      const response = await fetch(`/api/prix-fournisseurs/${id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
-      });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to update prix fournisseur');
-      }
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['prix-fournisseurs'] });
-      setSuccessMessage("Prix mis à jour avec succès !");
-      setTimeout(() => setSuccessMessage(""), 5000);
-    },
-    onError: (error) => {
-      setErrorMessage(error.message);
-      setTimeout(() => setErrorMessage(""), 8000);
-    },
-  });
-
-  const deletePrixMutation = useMutation({
-    mutationFn: async (id) => {
-      const response = await fetch(`/api/prix-fournisseurs/${id}`, {
-        method: 'DELETE',
-      });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to delete prix fournisseur');
-      }
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['prix-fournisseurs'] });
-      setSuccessMessage("Prix supprimé avec succès !");
-      setTimeout(() => setSuccessMessage(""), 5000);
-    },
-    onError: (error) => {
-      setErrorMessage(error.message);
       setTimeout(() => setErrorMessage(""), 8000);
     },
   });
@@ -281,15 +198,17 @@ export default function Fournisseurs() {
         )}
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-2 mb-6">
+          <TabsList className="grid w-full grid-cols-1 mb-6">
             <TabsTrigger value="fournisseurs" className="flex items-center gap-2">
               <Users className="w-4 h-4" />
               Fournisseurs
             </TabsTrigger>
-            <TabsTrigger value="comparaison" className="flex items-center gap-2">
+            {/* TODO: Réactiver après discussion client
+            <TabsTrigger value="historique" className="flex items-center gap-2">
               <TrendingDown className="w-4 h-4" />
-              Comparaison des prix
+              Historique d'achats
             </TabsTrigger>
+            */}
           </TabsList>
 
           <TabsContent value="fournisseurs" className="space-y-6">
@@ -334,17 +253,14 @@ export default function Fournisseurs() {
             )}
           </TabsContent>
 
-          <TabsContent value="comparaison">
-            <ComparaisonPrix
-              produits={produits}
+          {/* TODO: Réactiver après discussion client
+          <TabsContent value="historique">
+            <HistoriqueAchats
               fournisseurs={fournisseurs}
-              prixFournisseurs={prixFournisseurs}
-              onAddPrix={(data) => createPrixMutation.mutate(data)}
-              onUpdatePrix={(data) => updatePrixMutation.mutate(data)}
-              onDeletePrix={(id) => deletePrixMutation.mutate(id)}
-              isLoading={createPrixMutation.isPending || updatePrixMutation.isPending || deletePrixMutation.isPending}
+              produits={produits}
             />
           </TabsContent>
+          */}
         </Tabs>
       </div>
     </div>

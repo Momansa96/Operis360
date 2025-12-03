@@ -21,6 +21,7 @@ import TopFournisseursAchats from "../components/achats/TopFournisseursAchats";
 import RepartitionCategorieAchats from "../components/achats/RepartitionCategorieAchats";
 import FacturesFournisseursEnAttente from "../components/achats/FacturesFournisseursEnAttente";
 import AlertesStock from "../components/achats/AlertesStock";
+import AchatForm from "../components/achats/AchatForm";
 
 export default function AchatsDepenses() {
   const [filters, setFilters] = useState({
@@ -30,6 +31,7 @@ export default function AchatsDepenses() {
     categorie: '',
     departement: ''
   });
+  const [showAchatForm, setShowAchatForm] = useState(false);
 
   const config = useAppConfig();
   const formatMontant = (montant) => formatCurrency(montant, config);
@@ -262,6 +264,16 @@ export default function AchatsDepenses() {
               <Download className="w-4 h-4 mr-2" />
               Exporter
             </Button>
+            {/* TODO: Réactiver après discussion client
+            <Button
+              onClick={() => setShowAchatForm(true)}
+              variant="outline"
+              className="border-blue-600 text-blue-600 hover:bg-blue-50"
+            >
+              <Truck className="w-4 h-4 mr-2" />
+              Facture fournisseur
+            </Button>
+            */}
             <Link href={createPageUrl("Import")}>
               <Button className="bg-gradient-to-r from-orange-600 to-orange-500 hover:from-orange-700 hover:to-orange-600 text-white">
                 <FileText className="w-4 h-4 mr-2" />
@@ -272,6 +284,15 @@ export default function AchatsDepenses() {
         </div>
 
         <Filtres filters={filters} setFilters={setFilters} depenses={toutesLesDepenses} />
+
+        {showAchatForm && (
+          <AchatForm
+            achat={null}
+            fournisseurs={fournisseurs}
+            produits={produits}
+            onCancel={() => setShowAchatForm(false)}
+          />
+        )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <KPICard
