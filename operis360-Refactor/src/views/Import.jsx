@@ -68,14 +68,31 @@ export default function Import() {
     enabled: !!user?.id,
   });
 
+  const recalculateABCMutation = useMutation({
+    mutationFn: async () => {
+      const response = await fetch('/api/depenses/recalculate-abc', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      if (!response.ok) throw new Error('Failed to recalculate ABC');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['depenses'] });
+    },
+  });
+
   const createMutation = useMutation({
     mutationFn: (data) => {
       console.log("📤 Création de la dépense avec les données :", data);
       return base44.entities.Depense.create(data);
     },
-    onSuccess: (result) => {
+    onSuccess: async (result) => {
       console.log("✅ Dépense créée avec succès :", result);
-      queryClient.invalidateQueries({ queryKey: ['depenses'] });
+
+      // Recalculer automatiquement les classifications ABC après ajout
+      await recalculateABCMutation.mutateAsync();
+
       setFormData(INITIAL_DEPENSE);
       setSuccessMessage("Dépense enregistrée avec succès !");
       setErrorMessage("");
@@ -92,8 +109,9 @@ export default function Import() {
 
   const deleteMutation = useMutation({
     mutationFn: (id) => base44.entities.Depense.delete(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['depenses'] });
+    onSuccess: async () => {
+      // Recalculer automatiquement les classifications ABC après suppression
+      await recalculateABCMutation.mutateAsync();
     },
   });
 
@@ -126,30 +144,9 @@ export default function Import() {
       setTimeout(() => setErrorMessage(""), 5000);
       return;
     }
-    
-    const allDepenses = [...depenses, formData];
-    const sorted = [...allDepenses].sort((a, b) => b.montant - a.montant);
-    const total = sorted.reduce((sum, d) => sum + d.montant, 0);
-    
-    let cumulative = 0;
-    let classification = 'C';
-    
-    for (const dep of sorted) {
-      cumulative += dep.montant;
-      const percentage = (cumulative / total) * 100;
-      
-      if (dep === formData) {
-        if (percentage <= 80) classification = 'A';
-        else if (percentage <= 95) classification = 'B';
-        else classification = 'C';
-        break;
-      }
-    }
-    
-    createMutation.mutate({
-      ...formData,
-      classification_abc: classification
-    });
+
+    // La classification ABC sera calculée automatiquement côté serveur après l'ajout
+    createMutation.mutate(formData);
   };
 
   const handleDelete = (depense) => {
