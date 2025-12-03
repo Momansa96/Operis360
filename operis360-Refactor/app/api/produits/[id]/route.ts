@@ -82,8 +82,11 @@ export async function PUT(
         categorie: body.categorie || null, // Ancien champ (pour rétrocompatibilité)
         categorie_id: categorieId, // Nouveau champ avec normalisation
         unite: body.unite || null,
-        stock_actuel: body.stock_actuel !== undefined ? body.stock_actuel : undefined,
-        stock: body.stock !== undefined ? body.stock : undefined,
+        // SÉCURITÉ : Les champs stock_actuel, stock et stock_initial sont IGNORÉS lors de l'édition
+        // Seul le module Stock peut modifier les quantités pour garantir la traçabilité
+        // stock_actuel: INTERDIT en édition
+        // stock: INTERDIT en édition
+        // stock_initial: INTERDIT en édition (défini uniquement à la création)
         stock_minimum: body.stock_minimum !== undefined ? body.stock_minimum : undefined,
         actif: body.actif !== undefined ? body.actif : undefined,
         // Nouveaux champs Phase 1
