@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { X, Save, Barcode, Hash, Plus } from 'lucide-react';
+import { X, Save, Plus } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { fetchWithCsrf } from "@/lib/fetch-with-csrf";
 import { useSession } from "next-auth/react";
@@ -64,9 +64,6 @@ export default function ProduitForm({ produit, fournisseurs = [], onSubmit, onCa
     stock_minimum: 5,
     unite: 'Unité',
     actif: true,
-    // Nouveaux champs Phase 1
-    code_barres: '',
-    sku: '',
     fournisseur_prefere_id: ''
   });
 
@@ -83,9 +80,6 @@ export default function ProduitForm({ produit, fournisseurs = [], onSubmit, onCa
         stock_minimum: produit.stock_minimum || 5,
         unite: produit.unite || 'Unité',
         actif: produit.actif !== undefined ? produit.actif : true,
-        // Nouveaux champs Phase 1
-        code_barres: produit.code_barres || '',
-        sku: produit.sku || '',
         fournisseur_prefere_id: produit.fournisseur_prefere_id || ''
       });
     }
@@ -93,7 +87,7 @@ export default function ProduitForm({ produit, fournisseurs = [], onSubmit, onCa
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    
+
     const dataToSubmit = {
       ...formData,
       prix_achat: parseFloat(formData.prix_achat) || 0,
@@ -101,9 +95,6 @@ export default function ProduitForm({ produit, fournisseurs = [], onSubmit, onCa
       stock_initial: parseFloat(formData.stock_initial) || 0,
       stock: parseFloat(formData.stock) || 0,
       stock_minimum: parseFloat(formData.stock_minimum) || 5,
-      // Nouveaux champs Phase 1
-      code_barres: formData.code_barres || null,
-      sku: formData.sku || null,
       fournisseur_prefere_id: formData.fournisseur_prefere_id === 'none' ? null : (formData.fournisseur_prefere_id || null),
     };
 
@@ -154,49 +145,6 @@ export default function ProduitForm({ produit, fournisseurs = [], onSubmit, onCa
               rows={3}
               placeholder="Description détaillée du produit..."
             />
-          </div>
-
-          {/* Nouveaux champs Phase 1 - Identification produit */}
-          <div className="border-t pt-4 mt-4">
-            <h3 className="font-semibold text-slate-900 mb-4 flex items-center gap-2">
-              <Barcode className="w-5 h-5" />
-              Identification du produit
-            </h3>
-            <div className="grid md:grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="sku">SKU (Référence interne)</Label>
-                <div className="relative">
-                  <Hash className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                  <Input
-                    id="sku"
-                    value={formData.sku}
-                    onChange={(e) => setFormData({ ...formData, sku: e.target.value.toUpperCase() })}
-                    placeholder="Ex: PROD-001"
-                    className="pl-10"
-                  />
-                </div>
-                <p className="text-xs text-slate-500 mt-1">
-                  Code unique pour identifier le produit
-                </p>
-              </div>
-
-              <div>
-                <Label htmlFor="code_barres">Code-barres (EAN/UPC)</Label>
-                <div className="relative">
-                  <Barcode className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                  <Input
-                    id="code_barres"
-                    value={formData.code_barres}
-                    onChange={(e) => setFormData({ ...formData, code_barres: e.target.value })}
-                    placeholder="Ex: 3760123456789"
-                    className="pl-10"
-                  />
-                </div>
-                <p className="text-xs text-slate-500 mt-1">
-                  Code-barres scannable du produit
-                </p>
-              </div>
-            </div>
           </div>
 
           {/* Fournisseur préféré */}

@@ -2,7 +2,7 @@ import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Pencil, Package, Barcode, Hash, DollarSign, Tag } from 'lucide-react';
+import { Pencil, Package, DollarSign } from 'lucide-react';
 import * as LucideIcons from 'lucide-react';
 
 const formatMontant = (montant) => {
@@ -102,24 +102,6 @@ export default function ProduitCard({ produit, onEdit }) {
             </Badge>
           )}
         </div>
-
-        {/* SKU / Code-barres */}
-        {(produit.sku || produit.code_barres) && (
-          <div className="flex items-center gap-2 text-sm text-slate-600">
-            {produit.sku && (
-              <div className="flex items-center gap-1">
-                <Hash className="w-3 h-3" />
-                <span className="font-mono text-xs">{produit.sku}</span>
-              </div>
-            )}
-            {produit.code_barres && (
-              <div className="flex items-center gap-1">
-                <Barcode className="w-3 h-3" />
-                <span className="font-mono text-xs">{produit.code_barres}</span>
-              </div>
-            )}
-          </div>
-        )}
 
         {/* Alerte stock minimum */}
         {enAlerte && !enRupture && (
