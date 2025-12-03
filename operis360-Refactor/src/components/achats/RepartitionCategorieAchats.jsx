@@ -45,9 +45,9 @@ export default function RepartitionCategorieAchats({ achats, config }) {
     return Object.entries(categorieTotals)
       .sort(([,a], [,b]) => b - a)
       .slice(0, 8)
-      .map(([categorie, montant]) => ({
-        categorie: categorie.length > 20 ? categorie.substring(0, 20) + '...' : categorie,
-        categorieComplete: categorie,
+      .map(([categorie, montant], index) => ({
+        index,
+        categorie,
         montant: Math.round(montant),
         couleur: getCouleurCategorie(categorie)
       }));
@@ -62,41 +62,69 @@ export default function RepartitionCategorieAchats({ achats, config }) {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <ResponsiveContainer width="100%" height={350}>
-          <BarChart data={data} layout="vertical">
-            <CartesianGrid strokeDasharray="3 3" stroke="#cbd5e1" />
-            <XAxis
-              type="number"
-              stroke="#64748b"
-              style={{ fontSize: '13px' }}
-              tickFormatter={(value) => `${(value / 1000).toFixed(0)}k`}
-            />
-            <YAxis
-              type="category"
-              dataKey="categorie"
-              stroke="#64748b"
-              style={{ fontSize: '12px' }}
-              width={120}
-            />
-            <Tooltip
-              formatter={(value) => [formatCurrency(value, config), 'Montant']}
-              contentStyle={{
-                borderRadius: '12px',
-                border: 'none',
-                boxShadow: '0 10px 40px rgba(0,0,0,0.1)',
-                padding: '12px'
-              }}
-            />
-            <Bar
-              dataKey="montant"
-              radius={[0, 8, 8, 0]}
-            >
-              {data.map((entry, index) => (
-                <Cell key={`cell-${index}`} fill={entry.couleur} />
-              ))}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
+        <div className="flex gap-6">
+          {/* Légendes à gauche */}
+          <div className="flex flex-col justify-center space-y-2 min-w-[180px]">
+            {data.map((item, index) => (
+              <div key={index} className="flex items-center gap-2 group cursor-default">
+                <div
+                  className="w-4 h-4 rounded flex-shrink-0 transition-transform group-hover:scale-110"
+                  style={{ backgroundColor: item.couleur }}
+                />
+                <div className="flex flex-col">
+                  <span className="text-sm font-medium text-slate-700 group-hover:text-slate-900 transition-colors">
+                    {item.categorie}
+                  </span>
+                  <span className="text-xs text-slate-500">
+                    {formatCurrency(item.montant, config)}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Graphique à droite */}
+          <div className="flex-1">
+            <ResponsiveContainer width="100%" height={350}>
+              <BarChart data={data} layout="vertical">
+                <CartesianGrid strokeDasharray="3 3" stroke="#cbd5e1" />
+                <XAxis
+                  type="number"
+                  stroke="#64748b"
+                  style={{ fontSize: '13px' }}
+                  tickFormatter={(value) => `${(value / 1000).toFixed(0)}k`}
+                />
+                <YAxis
+                  type="category"
+                  dataKey="index"
+                  stroke="transparent"
+                  tick={false}
+                  width={0}
+                />
+                <Tooltip
+                  formatter={(value, name, props) => [
+                    formatCurrency(value, config),
+                    props.payload.categorie
+                  ]}
+                  contentStyle={{
+                    borderRadius: '12px',
+                    border: 'none',
+                    boxShadow: '0 10px 40px rgba(0,0,0,0.1)',
+                    padding: '12px'
+                  }}
+                />
+                <Bar
+                  dataKey="montant"
+                  radius={[0, 8, 8, 0]}
+                >
+                  {data.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.couleur} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
       </CardContent>
     </Card>
   );
