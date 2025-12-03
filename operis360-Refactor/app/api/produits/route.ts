@@ -60,6 +60,9 @@ export const POST = withCsrfProtection(async (request: NextRequest) => {
     // Prix de vente directement saisi par l'utilisateur (pas de calcul TTC)
     const prixVente = body.prix_vente || 0;
 
+    // Normaliser categorie_id : convertir '', 'none' en null
+    const categorieId = (!body.categorie_id || body.categorie_id === 'none') ? null : body.categorie_id;
+
     const data = await prisma.produit.create({
       data: {
         nom: body.nom,
@@ -69,7 +72,7 @@ export const POST = withCsrfProtection(async (request: NextRequest) => {
         prix_achat: body.prix_achat || null,
         tva: null, // TVA n'est plus obligatoire pour les produits
         categorie: body.categorie || null, // Ancien champ (pour rétrocompatibilité)
-        categorie_id: body.categorie_id === 'none' ? null : (body.categorie_id || null), // Nouveau champ
+        categorie_id: categorieId, // Nouveau champ avec normalisation
         unite: body.unite || 'Unité',
         stock_actuel: body.stock || body.stock_initial || 0,
         stock: body.stock || body.stock_initial || 0,

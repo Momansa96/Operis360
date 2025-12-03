@@ -61,6 +61,16 @@ export async function PUT(
     // Prix de vente directement saisi par l'utilisateur (pas de calcul TTC)
     const prixVente = body.prix_vente;
 
+    // Normaliser categorie_id : convertir '', 'none' en null
+    let categorieId = undefined;
+    if (body.categorie_id !== undefined) {
+      if (body.categorie_id === '' || body.categorie_id === 'none') {
+        categorieId = null;
+      } else {
+        categorieId = body.categorie_id;
+      }
+    }
+
     const data = await prisma.produit.update({
       where: { id },
       data: {
@@ -70,7 +80,7 @@ export async function PUT(
         prix_vente_ht: prixVente !== undefined ? prixVente : undefined, // Pour compatibilité avec les factures
         prix_achat: body.prix_achat || null,
         categorie: body.categorie || null, // Ancien champ (pour rétrocompatibilité)
-        categorie_id: body.categorie_id !== undefined ? (body.categorie_id === 'none' ? null : body.categorie_id) : undefined, // Nouveau champ
+        categorie_id: categorieId, // Nouveau champ avec normalisation
         unite: body.unite || null,
         stock_actuel: body.stock_actuel !== undefined ? body.stock_actuel : undefined,
         stock: body.stock !== undefined ? body.stock : undefined,
