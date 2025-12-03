@@ -45,7 +45,7 @@ export default function RepartitionCategorie({ depenses }) {
           <div className="flex gap-1">
             {/* Légendes à gauche */}
             <div className="flex flex-col justify-center space-y-2 min-w-[200px]">
-              {data.map((item, index) => {
+              {data.slice(0, 6).map((item, index) => {
                 const percentage = total > 0 ? ((item.value / total) * 100).toFixed(1) : 0;
                 return (
                   <div key={index} className="flex items-center gap-2 group cursor-default">
@@ -64,6 +64,14 @@ export default function RepartitionCategorie({ depenses }) {
                   </div>
                 );
               })}
+              {data.length > 6 && (
+                <div className="flex items-center gap-2 cursor-default">
+                  <div className="w-4 h-4 rounded-full flex-shrink-0 bg-slate-300" />
+                  <span className="text-sm text-slate-500 italic">
+                    et {data.length - 6} autre{data.length - 6 > 1 ? 's' : ''}
+                  </span>
+                </div>
+              )}
             </div>
 
             {/* Graphique à droite */}
