@@ -88,6 +88,96 @@ async function generateFactureNumero(): Promise<string> {
   return `${prefix}${nextNumber.toString().padStart(4, '0')}`;
 }
 
+// Fonction pour créer les mouvements de stock à partir des items d'une facture
+async function createStockMovementsFromFacture(
+  tx: any,
+  factureNumero: string,
+  itemsJson: string,
+  userId: string
+) {
+  // Parser les items
+  let items = [];
+  try {
+    items = JSON.parse(itemsJson);
+  } catch (e) {
+    console.warn('Impossible de parser les items de la facture:', e);
+    return;
+  }
+
+  if (!Array.isArray(items) || items.length === 0) {
+    return;
+  }
+
+  console.log(`📦 Création des mouvements de stock pour la facture ${factureNumero}`);
+
+  // Pour chaque ligne de la facture
+  for (const item of items) {
+    // Vérifier que l'item a un produit_id et une quantité
+    if (!item.produit_id || !item.quantite) {
+      continue;
+    }
+
+    const quantite = parseFloat(item.quantite) || 0;
+    if (quantite <= 0) {
+      continue;
+    }
+
+    // Récupérer le produit
+    const produit = await tx.produit.findUnique({
+      where: { id: item.produit_id },
+    });
+
+    if (!produit) {
+      console.warn(`⚠️ Produit ${item.produit_id} non trouvé, mouvement ignoré`);
+      continue;
+    }
+
+    const stockActuel = produit.stock || produit.stock_actuel || 0;
+    const quantiteSortie = -Math.abs(quantite); // Toujours négatif pour une sortie
+    const nouveauStock = stockActuel + quantiteSortie;
+
+    // Validation : empêcher les stocks négatifs
+    if (nouveauStock < 0) {
+      throw new Error(
+        `Stock insuffisant pour ${produit.nom}. Stock actuel: ${stockActuel}, Quantité demandée: ${quantite}`
+      );
+    }
+
+    console.log(`  📊 ${produit.nom}: ${stockActuel} → ${nouveauStock} (${quantiteSortie})`);
+
+    // Créer le mouvement de stock
+    await tx.mouvementStock.create({
+      data: {
+        produit_id: item.produit_id,
+        produit_nom: produit.nom,
+        type: 'sortie',
+        type_mouvement: 'Sortie',
+        quantite: quantiteSortie,
+        date: new Date(),
+        date_mouvement: new Date(),
+        motif: 'Vente',
+        origine: `Facture ${factureNumero}`,
+        prix_unitaire: item.prix_unitaire_ht || 0,
+        valeur_totale: quantiteSortie * (item.prix_unitaire_ht || 0),
+        stock_apres: nouveauStock,
+        notes: `Vente facturée - ${factureNumero}`,
+        created_by: userId,
+      },
+    });
+
+    // Mettre à jour le stock du produit
+    await tx.produit.update({
+      where: { id: item.produit_id },
+      data: {
+        stock: nouveauStock,
+        stock_actuel: nouveauStock,
+      },
+    });
+  }
+
+  console.log(`✅ Mouvements de stock créés pour la facture ${factureNumero}`);
+}
+
 // POST /api/factures - Créer un nouveau facture
 export const POST = withCsrfProtection(async (request: NextRequest) => {
   try {
@@ -114,26 +204,36 @@ export const POST = withCsrfProtection(async (request: NextRequest) => {
       itemsStr = '[]';
     }
 
-    const data = await prisma.facture.create({
-      data: {
-        numero: numero,
-        client_id: body.client_id,
-        date_emission: new Date(body.date_emission),
-        date_echeance: body.date_echeance ? new Date(body.date_echeance) : null,
-        montant_total: parseFloat(body.montant_total) || 0,
-        montant_paye: 0, // Toujours 0 à la création
-        statut: 'Non payée', // Par défaut toujours "Non payée"
-        notes: body.notes || null,
-        items: itemsStr,
-        created_by: session.user.id,
-      },
+    // Utiliser une transaction pour garantir la cohérence entre facture et stock
+    const data = await prisma.$transaction(async (tx) => {
+      // Créer la facture
+      const facture = await tx.facture.create({
+        data: {
+          numero: numero,
+          client_id: body.client_id,
+          date_emission: new Date(body.date_emission),
+          date_echeance: body.date_echeance ? new Date(body.date_echeance) : null,
+          montant_total: parseFloat(body.montant_total) || 0,
+          montant_paye: 0, // Toujours 0 à la création
+          statut: 'Non payée', // Par défaut toujours "Non payée"
+          notes: body.notes || null,
+          items: itemsStr,
+          created_by: session.user.id,
+        },
+      });
+
+      // Créer les mouvements de stock pour chaque produit de la facture
+      await createStockMovementsFromFacture(tx, numero, itemsStr, session.user.id);
+
+      return facture;
     });
 
+    console.log(`✅ Facture ${numero} créée avec succès`);
     return NextResponse.json(data, { status: 201 });
   } catch (error: any) {
-    console.error('Error creating facture:', error);
+    console.error('❌ Error creating facture:', error);
     return NextResponse.json(
-      { error: 'Failed to create facture', details: error.message },
+      { error: error.message || 'Failed to create facture', details: error.message },
       { status: 500 }
     );
   }

@@ -123,19 +123,22 @@ export default function Stock() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
       });
-      if (!response.ok) throw new Error('Failed to create mouvement');
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Erreur lors de la création du mouvement');
+      }
       return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['mouvements'] });
       queryClient.invalidateQueries({ queryKey: ['produits'] });
       setShowForm(false);
-      setSuccessMessage("Mouvement de stock enregistré !");
+      setSuccessMessage("✅ Mouvement de stock enregistré avec succès !");
       setTimeout(() => setSuccessMessage(""), 5000);
     },
     onError: (error) => {
       setErrorMessage(error.message);
-      setTimeout(() => setErrorMessage(""), 5000);
+      setTimeout(() => setErrorMessage(""), 8000);
     },
   });
 

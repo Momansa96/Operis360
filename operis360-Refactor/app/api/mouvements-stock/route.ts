@@ -42,6 +42,14 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     console.log('📦 Création mouvement stock:', body);
 
+    // Validation du produit
+    if (!body.produit_id) {
+      return NextResponse.json(
+        { error: 'Le produit_id est requis' },
+        { status: 400 }
+      );
+    }
+
     // Déterminer le type en minuscule pour la base de données
     const typeMouvement = body.type_mouvement || body.type || 'Entrée';
     const type = typeMouvement.toLowerCase() === 'sortie' ? 'sortie' : 'entree';
@@ -50,56 +58,86 @@ export async function POST(request: NextRequest) {
     const dateValue = body.date_mouvement || body.date || new Date();
     const dateObject = typeof dateValue === 'string' ? new Date(dateValue) : dateValue;
 
-    // Créer le mouvement de stock
-    const mouvement = await prisma.mouvementStock.create({
-      data: {
-        produit_id: body.produit_id,
-        produit_nom: body.produit_nom || null,
-        type: type,
-        type_mouvement: typeMouvement,
-        quantite: body.quantite || 0,
-        date: dateObject,
-        date_mouvement: dateObject,
-        motif: body.motif || null,
-        origine: body.origine || null,
-        prix_unitaire: body.prix_unitaire || null,
-        valeur_totale: body.valeur_totale || null,
-        stock_apres: body.stock_apres || null,
-        notes: body.notes || null,
-        created_by: session.user.id,
-      },
-    });
+    // Normaliser la quantité selon le type de mouvement
+    // Pour garantir la cohérence, on s'assure que :
+    // - Les entrées sont toujours positives
+    // - Les sorties sont toujours négatives
+    let quantiteMouvement = parseFloat(body.quantite) || 0;
 
-    // Mettre à jour le stock du produit
-    if (body.produit_id) {
-      const produit = await prisma.produit.findUnique({
+    if (type === 'sortie') {
+      // Pour les sorties, s'assurer que la quantité est négative
+      quantiteMouvement = -Math.abs(quantiteMouvement);
+    } else if (type === 'entree') {
+      // Pour les entrées, s'assurer que la quantité est positive
+      quantiteMouvement = Math.abs(quantiteMouvement);
+    }
+    // Pour ajustement/inventaire, on garde la quantité telle quelle (peut être + ou -)
+
+    // Utiliser une transaction pour garantir la cohérence
+    const result = await prisma.$transaction(async (tx) => {
+      // Récupérer le produit
+      const produit = await tx.produit.findUnique({
         where: { id: body.produit_id },
       });
 
-      if (produit) {
-        const stockActuel = produit.stock || produit.stock_actuel || 0;
-        const nouveauStock = stockActuel + (body.quantite || 0);
-
-        console.log(`📊 Mise à jour stock produit ${produit.nom}:`);
-        console.log(`   Stock avant: ${stockActuel}`);
-        console.log(`   Mouvement: ${body.quantite > 0 ? '+' : ''}${body.quantite}`);
-        console.log(`   Stock après: ${nouveauStock}`);
-
-        await prisma.produit.update({
-          where: { id: body.produit_id },
-          data: {
-            stock: nouveauStock,
-            stock_actuel: nouveauStock,
-          },
-        });
+      if (!produit) {
+        throw new Error('Produit non trouvé');
       }
-    }
 
-    return NextResponse.json(mouvement, { status: 201 });
+      const stockActuel = produit.stock || produit.stock_actuel || 0;
+      const nouveauStock = stockActuel + quantiteMouvement;
+
+      // Validation : empêcher les stocks négatifs
+      if (nouveauStock < 0) {
+        throw new Error(
+          `Stock insuffisant pour ${produit.nom}. Stock actuel: ${stockActuel}, Quantité demandée: ${Math.abs(quantiteMouvement)}`
+        );
+      }
+
+      console.log(`📊 Mise à jour stock produit ${produit.nom}:`);
+      console.log(`   Type de mouvement: ${typeMouvement} (${type})`);
+      console.log(`   Stock avant: ${stockActuel}`);
+      console.log(`   Quantité mouvement: ${quantiteMouvement > 0 ? '+' : ''}${quantiteMouvement}`);
+      console.log(`   Stock après: ${nouveauStock}`);
+
+      // Créer le mouvement de stock
+      const mouvement = await tx.mouvementStock.create({
+        data: {
+          produit_id: body.produit_id,
+          produit_nom: produit.nom,
+          type: type,
+          type_mouvement: typeMouvement,
+          quantite: quantiteMouvement,
+          date: dateObject,
+          date_mouvement: dateObject,
+          motif: body.motif || null,
+          origine: body.origine || null,
+          prix_unitaire: body.prix_unitaire || null,
+          valeur_totale: body.valeur_totale || (quantiteMouvement * (body.prix_unitaire || 0)),
+          stock_apres: nouveauStock,
+          notes: body.notes || null,
+          created_by: session.user.id,
+        },
+      });
+
+      // Mettre à jour le stock du produit
+      await tx.produit.update({
+        where: { id: body.produit_id },
+        data: {
+          stock: nouveauStock,
+          stock_actuel: nouveauStock,
+        },
+      });
+
+      return mouvement;
+    });
+
+    console.log('✅ Mouvement de stock créé avec succès');
+    return NextResponse.json(result, { status: 201 });
   } catch (error: any) {
-    console.error('Error creating mouvementStock:', error);
+    console.error('❌ Error creating mouvementStock:', error);
     return NextResponse.json(
-      { error: 'Failed to create mouvementStock', details: error.message },
+      { error: error.message || 'Failed to create mouvementStock', details: error.message },
       { status: 500 }
     );
   }

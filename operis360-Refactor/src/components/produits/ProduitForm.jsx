@@ -295,7 +295,7 @@ export default function ProduitForm({ produit, fournisseurs = [], onSubmit, onCa
                       Stock de départ (non modifiable)
                     </p>
                   </div>
-                  
+
                   <div>
                     <Label htmlFor="stock">Stock actuel</Label>
                     <Input
@@ -303,10 +303,11 @@ export default function ProduitForm({ produit, fournisseurs = [], onSubmit, onCa
                       type="number"
                       value={formData.stock}
                       disabled
-                      className="bg-slate-100 font-bold"
+                      className="bg-slate-100 font-bold text-emerald-700"
                     />
-                    <p className="text-xs text-slate-500 mt-1">
-                      Calculé automatiquement
+                    <p className="text-xs text-amber-600 mt-1 flex items-center gap-1">
+                      <span>⚠️</span>
+                      Non modifiable ici - utilisez le module Stock
                     </p>
                   </div>
                 </>

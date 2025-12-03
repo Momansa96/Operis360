@@ -28,7 +28,7 @@ function createCrudClient<T>(endpoint: string): CrudClient<T> {
       const res = await fetchWithCsrf(`/api/${endpoint}`);
       if (!res.ok) {
         const error = await res.json().catch(() => ({}));
-        throw new Error(error.message || `Failed to fetch ${endpoint}`);
+        throw new Error(error.error || error.message || `Failed to fetch ${endpoint}`);
       }
       return res.json();
     },
@@ -38,7 +38,7 @@ function createCrudClient<T>(endpoint: string): CrudClient<T> {
       const res = await fetchWithCsrf(`/api/${endpoint}?${params}`);
       if (!res.ok) {
         const error = await res.json().catch(() => ({}));
-        throw new Error(error.message || `Failed to fetch ${endpoint}`);
+        throw new Error(error.error || error.message || `Failed to fetch ${endpoint}`);
       }
       return res.json();
     },
@@ -51,7 +51,7 @@ function createCrudClient<T>(endpoint: string): CrudClient<T> {
       });
       if (!res.ok) {
         const error = await res.json().catch(() => ({}));
-        throw new Error(error.message || `Failed to create ${endpoint}`);
+        throw new Error(error.error || error.message || `Failed to create ${endpoint}`);
       }
       return res.json();
     },
@@ -64,7 +64,7 @@ function createCrudClient<T>(endpoint: string): CrudClient<T> {
       });
       if (!res.ok) {
         const error = await res.json().catch(() => ({}));
-        throw new Error(error.message || `Failed to update ${endpoint}`);
+        throw new Error(error.error || error.message || `Failed to update ${endpoint}`);
       }
       return res.json();
     },
@@ -73,7 +73,7 @@ function createCrudClient<T>(endpoint: string): CrudClient<T> {
       const res = await fetchWithCsrf(`/api/${endpoint}/${id}`, { method: 'DELETE' });
       if (!res.ok) {
         const error = await res.json().catch(() => ({}));
-        throw new Error(error.message || `Failed to delete ${endpoint}`);
+        throw new Error(error.error || error.message || `Failed to delete ${endpoint}`);
       }
       return res.json();
     },

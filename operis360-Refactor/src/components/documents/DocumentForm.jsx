@@ -80,11 +80,16 @@ export default function DocumentForm({ type, onClose, document, isEdit = false }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [isDevis ? 'devis' : 'factures'] });
-      toast.success(`${isDevis ? 'Devis' : 'Facture'} créé avec succès`);
+      queryClient.invalidateQueries({ queryKey: ['produits'] });
+      queryClient.invalidateQueries({ queryKey: ['mouvements'] });
+      toast.success(`✅ ${isDevis ? 'Devis' : 'Facture'} créé${isDevis ? '' : ' et stock mis à jour'} avec succès`);
       onClose();
     },
     onError: (error) => {
-      toast.error(`Erreur: ${error.message}`);
+      console.error(`Erreur création ${isDevis ? 'devis' : 'facture'}:`, error);
+      toast.error(error.message || `Erreur lors de la création du ${isDevis ? 'devis' : 'facture'}`, {
+        duration: 8000,
+      });
     }
   });
 
