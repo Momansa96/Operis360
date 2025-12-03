@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Combobox } from "@/components/ui/combobox";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -67,6 +68,12 @@ export default function Import() {
     },
     enabled: !!user?.id,
   });
+
+  // Extraire les catégories uniques des dépenses existantes
+  const categories = useMemo(() => {
+    const uniqueCategories = [...new Set(depenses.map(d => d.categorie).filter(Boolean))];
+    return uniqueCategories.sort();
+  }, [depenses]);
 
   const recalculateABCMutation = useMutation({
     mutationFn: async () => {
@@ -350,32 +357,19 @@ export default function Import() {
 
               <div>
                 <Label htmlFor="categorie">Catégorie *</Label>
-                <Select
+                <Combobox
                   value={formData.categorie}
-                  onValueChange={(value) => handleChange('categorie', value)}
-                  required
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Sélectionnez une catégorie" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Fournitures de bureau">Fournitures de bureau</SelectItem>
-                    <SelectItem value="Voyage et déplacement">Voyage et déplacement</SelectItem>
-                    <SelectItem value="Utilities">Utilities</SelectItem>
-                    <SelectItem value="Abonnements logiciels">Abonnements logiciels</SelectItem>
-                    <SelectItem value="Matériel informatique">Matériel informatique</SelectItem>
-                    <SelectItem value="Services professionnels">Services professionnels</SelectItem>
-                    <SelectItem value="Marketing et communication">Marketing et communication</SelectItem>
-                    <SelectItem value="Loyer et immobilier">Loyer et immobilier</SelectItem>
-                    <SelectItem value="Assurances">Assurances</SelectItem>
-                    <SelectItem value="Maintenance">Maintenance</SelectItem>
-                    <SelectItem value="Télécommunications">Télécommunications</SelectItem>
-                    <SelectItem value="Formation">Formation</SelectItem>
-                    <SelectItem value="Livraison et transport">Livraison et transport</SelectItem>
-                    <SelectItem value="Repas et réceptions">Repas et réceptions</SelectItem>
-                    <SelectItem value="Autres">Autres</SelectItem>
-                  </SelectContent>
-                </Select>
+                  onChange={(value) => handleChange('categorie', value)}
+                  options={categories}
+                  placeholder="Sélectionner ou créer une catégorie"
+                  searchPlaceholder="Rechercher une catégorie..."
+                  emptyMessage="Aucune catégorie trouvée"
+                  allowCreate={true}
+                  createLabel={(value) => `Créer "${value}"`}
+                />
+                <p className="text-xs text-slate-500 mt-1">
+                  Sélectionnez une catégorie existante ou créez-en une nouvelle
+                </p>
               </div>
 
               <div className="flex justify-end pt-4">

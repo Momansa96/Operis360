@@ -32,7 +32,7 @@ export default function EvolutionChart({ depenses }) {
   }, [depenses]);
 
   return (
-    <Card className="border-none shadow-lg">
+    <Card className="border-none shadow-lg h-full">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-slate-900">
           <TrendingUp className="w-5 h-5 text-blue-900" />
@@ -41,7 +41,7 @@ export default function EvolutionChart({ depenses }) {
       </CardHeader>
       <CardContent className="p-6">
         {data.length > 0 ? (
-          <ResponsiveContainer width="100%" height={350}>
+          <ResponsiveContainer width="100%" height={450}>
             <LineChart data={data}>
               <CartesianGrid strokeDasharray="3 3" stroke="#cbd5e1" />
               <XAxis

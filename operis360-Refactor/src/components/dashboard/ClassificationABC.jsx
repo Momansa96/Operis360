@@ -29,7 +29,7 @@ export default function ClassificationABC({ depenses }) {
   }, [depenses]);
 
   return (
-    <Card className="border-none shadow-lg h-full">
+    <Card className="border-none shadow-lg h-auto">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-slate-900">
           <TrendingUp className="w-5 h-5 text-blue-900" />
