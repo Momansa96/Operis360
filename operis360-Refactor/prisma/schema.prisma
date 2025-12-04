@@ -109,8 +109,6 @@ model Produit {
   prix_fournisseurs     PrixFournisseur[]
   fournisseur_prefere   Fournisseur?     @relation("FournisseurPrefere", fields: [fournisseur_prefere_id], references: [id])
   categorie_produit     CategorieProduit? @relation(fields: [categorie_id], references: [id])
-  stocks_entrepots      StockEntrepot[]
-  transferts            TransfertStock[]
 
   @@index([created_by])
   @@index([nom])
@@ -392,74 +390,8 @@ model PrixFournisseur {
 }
 
 // ============================================
-// PHASE 2 - Gestion Stock & Trésorerie
+// PHASE 2 - Gestion Trésorerie
 // ============================================
-
-model Entrepot {
-  id              String           @id @default(cuid())
-  nom             String
-  code            String?          @unique
-  adresse         String?
-  ville           String?
-  telephone       String?
-  responsable     String?
-  est_principal   Boolean          @default(false)
-  actif           Boolean          @default(true)
-  created_by      String
-  created_date    DateTime         @default(now())
-  updated_at      DateTime         @updatedAt
-  stocks          StockEntrepot[]
-  mouvements_source    TransfertStock[] @relation("EntrepotSource")
-  mouvements_dest      TransfertStock[] @relation("EntrepotDestination")
-
-  @@index([created_by])
-  @@index([code])
-  @@index([actif])
-}
-
-model StockEntrepot {
-  id              String    @id @default(cuid())
-  produit_id      String
-  entrepot_id     String
-  quantite        Float     @default(0)
-  quantite_min    Float?    @default(5)
-  emplacement     String?   // Ex: "A-12-3" (Allée-Étagère-Niveau)
-  created_by      String
-  created_date    DateTime  @default(now())
-  updated_at      DateTime  @updatedAt
-  produit         Produit   @relation(fields: [produit_id], references: [id], onDelete: Cascade)
-  entrepot        Entrepot  @relation(fields: [entrepot_id], references: [id], onDelete: Cascade)
-
-  @@unique([produit_id, entrepot_id])
-  @@index([produit_id])
-  @@index([entrepot_id])
-  @@index([created_by])
-}
-
-model TransfertStock {
-  id                  String    @id @default(cuid())
-  numero              String    @unique
-  produit_id          String
-  entrepot_source_id  String
-  entrepot_dest_id    String
-  quantite            Float
-  date_transfert      DateTime
-  statut              String    @default("En cours") // En cours, Terminé, Annulé
-  motif               String?
-  notes               String?
-  created_by          String
-  created_date        DateTime  @default(now())
-  updated_at          DateTime  @updatedAt
-  produit             Produit   @relation(fields: [produit_id], references: [id], onDelete: Cascade)
-  entrepot_source     Entrepot  @relation("EntrepotSource", fields: [entrepot_source_id], references: [id])
-  entrepot_dest       Entrepot  @relation("EntrepotDestination", fields: [entrepot_dest_id], references: [id])
-
-  @@index([produit_id])
-  @@index([entrepot_source_id])
-  @@index([entrepot_dest_id])
-  @@index([statut])
-  @@index([created_by])
-}
 
 model CompteBancaire {
   id              String           @id @default(cuid())

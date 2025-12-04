@@ -8,7 +8,7 @@ const formatMontant = (montant) => {
   return montant.toLocaleString('fr-FR').replace(/\s/g, '.') + ' XOF';
 };
 
-export default function StockDashboard({ produits, factures, achats, dateDebut, dateFin, produitFiltre }) {
+export default function StockDashboard({ produits, factures, achats, produitFiltre }) {
   const stockData = useMemo(() => {
     // Filtrer les produits selon le filtre sélectionné
     const produitsAfficher = produitFiltre && produitFiltre !== 'all'
@@ -16,49 +16,46 @@ export default function StockDashboard({ produits, factures, achats, dateDebut, 
       : produits;
 
     return produitsAfficher.map(produit => {
-      // Calculer les ventes sur la période
-      const ventesFiltered = factures.filter(f => {
-        const dateFacture = new Date(f.date_emission);
-        const debut = dateDebut ? new Date(dateDebut) : new Date('2000-01-01');
-        const fin = dateFin ? new Date(dateFin) : new Date();
-        return dateFacture >= debut && dateFacture <= fin;
-      });
-
-      const quantiteVendue = ventesFiltered.reduce((sum, facture) => {
-        const lignesVente = facture.lignes?.filter(l => l.produit_id === produit.id) || [];
-        return sum + lignesVente.reduce((s, l) => s + (l.quantite || 0), 0);
+      // Calculer les ventes (parser items JSON)
+      const quantiteVendue = factures.reduce((sum, facture) => {
+        try {
+          const items = typeof facture.items === 'string' ? JSON.parse(facture.items) : (facture.items || []);
+          const lignesVente = items.filter(l => l.produit_id === produit.id);
+          return sum + lignesVente.reduce((s, l) => s + (parseFloat(l.quantite) || 0), 0);
+        } catch (e) {
+          return sum;
+        }
       }, 0);
 
-      // Calculer les achats sur la période
-      const achatsFiltered = achats.filter(a => {
-        const dateAchat = new Date(a.date_achat);
-        const debut = dateDebut ? new Date(dateDebut) : new Date('2000-01-01');
-        const fin = dateFin ? new Date(dateFin) : new Date();
-        return dateAchat >= debut && dateAchat <= fin;
-      });
-
-      const quantiteAchetee = achatsFiltered.reduce((sum, achat) => {
-        const lignesAchat = achat.lignes?.filter(l => l.produit_id === produit.id) || [];
-        return sum + lignesAchat.reduce((s, l) => s + (l.quantite || 0), 0);
+      // Calculer les achats (parser items JSON)
+      const quantiteAchetee = achats.reduce((sum, achat) => {
+        try {
+          const items = typeof achat.items === 'string' ? JSON.parse(achat.items) : (achat.items || []);
+          const lignesAchat = items.filter(l => l.produit_id === produit.id);
+          return sum + lignesAchat.reduce((s, l) => s + (parseFloat(l.quantite) || 0), 0);
+        } catch (e) {
+          return sum;
+        }
       }, 0);
 
       // Stock initial = Stock actuel + Ventes - Achats
-      const stockInitial = produit.stock + quantiteVendue - quantiteAchetee;
+      const stockActuel = produit.stock_actuel || produit.stock || 0;
+      const stockInitial = stockActuel + quantiteVendue - quantiteAchetee;
 
-      const valeurStockActuel = produit.stock * (produit.prix_achat || produit.prix_vente_ht || 0);
+      const valeurStockActuel = stockActuel * (produit.prix_achat || produit.prix_vente_ht || 0);
       const valeurVendue = quantiteVendue * (produit.prix_vente_ht || 0);
 
-      const enAlerte = produit.stock <= produit.stock_minimum;
-      const enRupture = produit.stock === 0;
+      const enAlerte = stockActuel <= produit.stock_minimum;
+      const enRupture = stockActuel === 0;
 
       return {
         id: produit.id,
         nom: produit.nom,
         reference: produit.reference,
-        categorie: produit.categorie,
+        categorie: produit.categorie_produit?.nom || produit.categorie || '-',
         unite: produit.unite || 'Unité',
         stockInitial,
-        stockActuel: produit.stock,
+        stockActuel,
         quantiteVendue,
         quantiteAchetee,
         stockMinimum: produit.stock_minimum,
@@ -71,7 +68,7 @@ export default function StockDashboard({ produits, factures, achats, dateDebut, 
         tauxRotation: stockInitial > 0 ? ((quantiteVendue / stockInitial) * 100).toFixed(1) : 0
       };
     });
-  }, [produits, factures, achats, dateDebut, dateFin, produitFiltre]);
+  }, [produits, factures, achats, produitFiltre]);
 
   const totaux = useMemo(() => {
     return {
