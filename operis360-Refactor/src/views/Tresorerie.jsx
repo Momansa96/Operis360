@@ -3,11 +3,12 @@
 import React, { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
-import { TrendingUp, TrendingDown, Wallet, Calendar, Download, CreditCard, Bell, CheckCircle2, AlertCircle } from "lucide-react";
+import { TrendingUp, TrendingDown, Wallet, Calendar, Download, CreditCard, Bell, CheckCircle2, AlertCircle, Building2, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatCurrency, useAppConfig } from "../components/utils/CurrencyFormatter";
+import { calculerSoldeNetParCategorie } from "../utils/paymentCategories";
 
 import KPICard from "../components/dashboard/KPICard";
 import TresorerieChart from "../components/finances/TresorerieChart";
@@ -15,6 +16,7 @@ import RecettesDepensesChart from "../components/finances/RecettesDepensesChart"
 import FluxTresorerie from "../components/finances/FluxTresorerie";
 import ComptesBancaires from "../components/finances/ComptesBancaires";
 import AlertesEcheances from "../components/finances/AlertesEcheances";
+import PlanTresorerie from "../components/finances/PlanTresorerie";
 
 export default function Tresorerie() {
   const config = useAppConfig();
@@ -209,35 +211,56 @@ export default function Tresorerie() {
 
   // Calcul des statistiques
   const stats = useMemo(() => {
-    const totalRecettes = paiementsClients.reduce((sum, p) => sum + (p.montant || 0), 0);
-    const totalDepenses = paiementsFournisseurs.reduce((sum, p) => sum + (p.montant || 0), 0);
-    const solde = totalRecettes - totalDepenses;
+    // Calculer entrées (recettes) et sorties (dépenses)
+    const totalEntrees = paiementsClients.reduce((sum, p) => sum + (p.montant || 0), 0);
+
+    // Paiements fournisseurs + paiements dépenses
+    const paiementsDepensesSimples = depenses.flatMap(d => d.paiements || []);
+    const toutesLesSorties = [...paiementsFournisseurs, ...paiementsDepensesSimples];
+    const totalSorties = toutesLesSorties.reduce((sum, p) => sum + (p.montant || 0), 0);
+
+    // Solde net de trésorerie par catégorie
+    const soldesCategories = calculerSoldeNetParCategorie(paiementsClients, toutesLesSorties);
 
     const thisMonth = new Date().getMonth();
     const thisYear = new Date().getFullYear();
-    
-    const recettesMois = paiementsClients.filter(p => {
-      const date = new Date(p.date_paiement);
-      return date.getMonth() === thisMonth && date.getFullYear() === thisYear;
-    }).reduce((sum, p) => sum + (p.montant || 0), 0);
-    
-    const depensesMois = paiementsFournisseurs.filter(p => {
+
+    const entreesMois = paiementsClients.filter(p => {
       const date = new Date(p.date_paiement);
       return date.getMonth() === thisMonth && date.getFullYear() === thisYear;
     }).reduce((sum, p) => sum + (p.montant || 0), 0);
 
-    const aRecevoir = factures.reduce((sum, f) => 
+    const sortiesMois = toutesLesSorties.filter(p => {
+      const date = new Date(p.date_paiement);
+      return date.getMonth() === thisMonth && date.getFullYear() === thisYear;
+    }).reduce((sum, p) => sum + (p.montant || 0), 0);
+
+    // À recevoir = Factures non entièrement payées
+    const aRecevoir = factures.reduce((sum, f) =>
       sum + ((f.montant_total || f.montant_ttc || 0) - (f.montant_paye || 0)), 0
     );
-    
-    const aPayer = achats.reduce((sum, a) => 
-      sum + ((a.montant_total || a.montant_ttc || 0) - (a.montant_paye || 0)), 0
-    );
 
-    const soldePrevisionnel = solde + aRecevoir - aPayer;
+    // À payer = Achats non payés + Dépenses non payées
+    const aPayerAchats = achats.reduce((sum, a) => {
+      const montantPaye = (a.paiements || []).reduce((s, p) => s + (p.montant || 0), 0);
+      return sum + ((a.montant_total || 0) - montantPaye);
+    }, 0);
+
+    const aPayerDepenses = depenses.reduce((sum, d) => {
+      const montantPaye = (d.paiements || []).reduce((s, p) => s + (p.montant || 0), 0);
+      return sum + ((d.montant || 0) - montantPaye);
+    }, 0);
+
+    const aPayer = aPayerAchats + aPayerDepenses;
+
+    // Solde trésorerie = Entrées - Sorties
+    const soldeTresorerie = totalEntrees - totalSorties;
+
+    // Solde prévisionnel = Solde actuel + À recevoir - À payer
+    const soldePrevisionnel = soldeTresorerie + aRecevoir - aPayer;
 
     // Solde des comptes bancaires
-    const soldeComptes = comptesBancaires.reduce((sum, c) => 
+    const soldeComptes = comptesBancaires.reduce((sum, c) =>
       c.actif ? sum + (c.solde_actuel || 0) : sum, 0
     );
 
@@ -245,19 +268,28 @@ export default function Tresorerie() {
     const alertesActives = alertes.filter(a => a.statut === 'Active').length;
 
     return {
-      totalRecettes,
-      totalDepenses,
-      solde,
-      recettesMois,
-      depensesMois,
-      soldeMois: recettesMois - depensesMois,
+      // Anciennes métriques (conservées pour compatibilité)
+      totalRecettes: totalEntrees,
+      totalDepenses: totalSorties,
+      solde: soldeTresorerie,
+      recettesMois: entreesMois,
+      depensesMois: sortiesMois,
+      soldeMois: entreesMois - sortiesMois,
+
+      // Nouvelles métriques selon feedback client
+      totalEntrees,
+      totalSorties,
+      soldeBanque: soldesCategories.banque,
+      soldeCaisse: soldesCategories.caisse,
+      soldeMobileMoney: soldesCategories.mobileMoney,
+      soldeTresorerie,
       aRecevoir,
       aPayer,
       soldePrevisionnel,
       soldeComptes,
       alertesActives,
     };
-  }, [paiementsClients, paiementsFournisseurs, factures, achats, comptesBancaires, alertes]);
+  }, [paiementsClients, paiementsFournisseurs, factures, achats, depenses, comptesBancaires, alertes]);
 
   const exportToCSV = () => {
     const headers = ['Date', 'Type', 'Référence', 'Description', 'Recettes', 'Dépenses'];
@@ -374,51 +406,107 @@ export default function Tresorerie() {
           </TabsList>
 
           <TabsContent value="overview" className="space-y-6">
+            {/* KPIs Principaux */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
               <KPICard
                 title="Solde Trésorerie"
-                value={formatMontant(stats.solde)}
+                value={formatMontant(stats.soldeTresorerie)}
                 icon={Wallet}
-                gradient={stats.solde >= 0 ? "from-emerald-600 to-emerald-500" : "from-red-600 to-red-500"}
+                gradient={stats.soldeTresorerie >= 0 ? "from-emerald-600 to-emerald-500" : "from-red-600 to-red-500"}
               />
               <KPICard
-                title="Recettes totales"
-                value={formatMontant(stats.totalRecettes)}
+                title="Entrées totales"
+                value={formatMontant(stats.totalEntrees)}
                 icon={TrendingUp}
                 gradient="from-blue-900 to-blue-700"
               />
               <KPICard
-                title="Dépenses totales"
-                value={formatMontant(stats.totalDepenses)}
+                title="Sorties totales"
+                value={formatMontant(stats.totalSorties)}
                 icon={TrendingDown}
                 gradient="from-orange-600 to-orange-500"
               />
               <KPICard
-                title="Solde du mois"
-                value={formatMontant(stats.soldeMois)}
+                title="Solde prévisionnel"
+                value={formatMontant(stats.soldePrevisionnel)}
                 icon={Calendar}
-                gradient={stats.soldeMois >= 0 ? "from-purple-600 to-purple-500" : "from-red-600 to-red-500"}
+                gradient={stats.soldePrevisionnel >= 0 ? "from-purple-600 to-purple-500" : "from-red-600 to-red-500"}
               />
             </div>
 
-            <div className="grid md:grid-cols-3 gap-6">
-              <div className="bg-white rounded-xl shadow-lg p-6 border border-slate-200">
-                <p className="text-sm text-slate-600 mb-2">À recevoir (clients)</p>
-                <p className="text-2xl font-bold text-emerald-600">
-                  + {formatMontant(stats.aRecevoir)}
-                </p>
+            {/* Soldes par canal de paiement */}
+            <div>
+              <h3 className="text-lg font-semibold text-slate-800 mb-4">Soldes par canal</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div className="bg-white rounded-xl shadow-lg p-6 border-l-4 border-blue-500">
+                  <div className="flex items-center gap-3 mb-3">
+                    <Building2 className="w-6 h-6 text-blue-600" />
+                    <p className="text-sm font-medium text-slate-600">Solde Banque</p>
+                  </div>
+                  <p className={`text-2xl font-bold ${stats.soldeBanque >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+                    {formatMontant(stats.soldeBanque)}
+                  </p>
+                  <p className="text-xs text-slate-500 mt-2">Virement, Chèque, Carte</p>
+                </div>
+
+                <div className="bg-white rounded-xl shadow-lg p-6 border-l-4 border-emerald-500">
+                  <div className="flex items-center gap-3 mb-3">
+                    <Wallet className="w-6 h-6 text-emerald-600" />
+                    <p className="text-sm font-medium text-slate-600">Solde Caisse</p>
+                  </div>
+                  <p className={`text-2xl font-bold ${stats.soldeCaisse >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+                    {formatMontant(stats.soldeCaisse)}
+                  </p>
+                  <p className="text-xs text-slate-500 mt-2">Espèces</p>
+                </div>
+
+                <div className="bg-white rounded-xl shadow-lg p-6 border-l-4 border-purple-500">
+                  <div className="flex items-center gap-3 mb-3">
+                    <Smartphone className="w-6 h-6 text-purple-600" />
+                    <p className="text-sm font-medium text-slate-600">Solde Mobile Money</p>
+                  </div>
+                  <p className={`text-2xl font-bold ${stats.soldeMobileMoney >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+                    {formatMontant(stats.soldeMobileMoney)}
+                  </p>
+                  <p className="text-xs text-slate-500 mt-2">MTN, Moov, Wave, Orange...</p>
+                </div>
+
+                <div className="bg-gradient-to-br from-slate-700 to-slate-600 rounded-xl shadow-lg p-6 text-white">
+                  <div className="flex items-center gap-3 mb-3">
+                    <Calendar className="w-6 h-6" />
+                    <p className="text-sm font-medium text-slate-100">Solde du mois</p>
+                  </div>
+                  <p className="text-2xl font-bold">
+                    {formatMontant(stats.soldeMois)}
+                  </p>
+                  <p className="text-xs text-slate-300 mt-2">Entrées - Sorties</p>
+                </div>
               </div>
-              <div className="bg-white rounded-xl shadow-lg p-6 border border-slate-200">
-                <p className="text-sm text-slate-600 mb-2">À payer (fournisseurs)</p>
-                <p className="text-2xl font-bold text-orange-600">
-                  - {formatMontant(stats.aPayer)}
-                </p>
-              </div>
-              <div className="bg-gradient-to-br from-blue-900 to-blue-700 rounded-xl shadow-lg p-6 text-white">
-                <p className="text-sm text-blue-100 mb-2">Solde prévisionnel</p>
-                <p className="text-2xl font-bold">
-                  {formatMontant(stats.soldePrevisionnel)}
-                </p>
+            </div>
+
+            {/* Prévisions */}
+            <div>
+              <h3 className="text-lg font-semibold text-slate-800 mb-4">Prévisions</h3>
+              <div className="grid md:grid-cols-3 gap-6">
+                <div className="bg-white rounded-xl shadow-lg p-6 border border-slate-200">
+                  <p className="text-sm text-slate-600 mb-2">À recevoir (clients)</p>
+                  <p className="text-2xl font-bold text-emerald-600">
+                    + {formatMontant(stats.aRecevoir)}
+                  </p>
+                </div>
+                <div className="bg-white rounded-xl shadow-lg p-6 border border-slate-200">
+                  <p className="text-sm text-slate-600 mb-2">À payer (fournisseurs + dépenses)</p>
+                  <p className="text-2xl font-bold text-orange-600">
+                    - {formatMontant(stats.aPayer)}
+                  </p>
+                </div>
+                <div className="bg-gradient-to-br from-blue-900 to-blue-700 rounded-xl shadow-lg p-6 text-white">
+                  <p className="text-sm text-blue-100 mb-2">Solde prévisionnel</p>
+                  <p className="text-2xl font-bold">
+                    {formatMontant(stats.soldePrevisionnel)}
+                  </p>
+                  <p className="text-xs text-blue-200 mt-2">Solde + À recevoir - À payer</p>
+                </div>
               </div>
             </div>
 
@@ -464,10 +552,18 @@ export default function Tresorerie() {
               />
             </div>
 
-            <FluxTresorerie 
+            <FluxTresorerie
               paiementsClients={paiementsClients}
               paiementsFournisseurs={paiementsFournisseurs}
               config={config}
+            />
+
+            <PlanTresorerie
+              factures={factures}
+              achats={achats}
+              depenses={depenses}
+              soldeTresorerieActuel={stats.soldeTresorerie}
+              formatMontant={formatMontant}
             />
           </TabsContent>
 
