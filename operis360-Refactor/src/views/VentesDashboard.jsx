@@ -1,13 +1,14 @@
 'use client';
 
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
-import { TrendingUp, DollarSign, Users, FileText, AlertCircle, ShoppingCart } from "lucide-react";
+import { TrendingUp, TrendingDown, DollarSign, Users, FileText, AlertCircle, ShoppingCart, Target, BarChart3 } from "lucide-react";
 import Link from "next/link";
 import { createPageUrl } from "@/utils";
 import { Button } from "@/components/ui/button";
 import { formatCurrency, useAppConfig } from "../components/utils/CurrencyFormatter";
+import { startOfMonth, endOfMonth, format as formatDate } from 'date-fns';
 
 import KPICard from "../components/dashboard/KPICard";
 import CAChart from "../components/ventes/CAChart";
@@ -15,9 +16,18 @@ import TopProduits from "../components/ventes/TopProduits";
 import TopClients from "../components/ventes/TopClients";
 import FacturesEnAttente from "../components/ventes/FacturesEnAttente";
 import StatutDevis from "../components/ventes/StatutDevis";
+import FiltresVentes from "../components/ventes/FiltresVentes";
 
 export default function VentesDashboard() {
   const config = useAppConfig();
+
+  // Filtres par défaut : ce mois
+  const [filters, setFilters] = useState({
+    periode: 'mois',
+    startDate: formatDate(startOfMonth(new Date()), 'yyyy-MM-dd'),
+    endDate: formatDate(endOfMonth(new Date()), 'yyyy-MM-dd'),
+    client_id: ''
+  });
 
   const { data: factures, isLoading: loadingFactures } = useQuery({
     queryKey: ['factures'],
@@ -37,36 +47,106 @@ export default function VentesDashboard() {
     initialData: []
   });
 
-  const stats = useMemo(() => {
-    const ca_total = factures.reduce((sum, f) => sum + (f.montant_total || 0), 0);
-    const ca_paye = factures.reduce((sum, f) => sum + (f.montant_paye || 0), 0);
-    const ca_attente = ca_total - ca_paye;
+  // Filtrer les factures selon période et client
+  const facturesFiltrees = useMemo(() => {
+    return factures.filter(f => {
+      const dateFacture = new Date(f.date_emission);
 
-    const facturesEnRetard = factures.filter((f) => {
+      // Filtre période
+      if (filters.startDate && filters.endDate) {
+        const start = new Date(filters.startDate);
+        const end = new Date(filters.endDate);
+        if (dateFacture < start || dateFacture > end) return false;
+      }
+
+      // Filtre client
+      if (filters.client_id && f.client_id !== filters.client_id) return false;
+
+      return true;
+    });
+  }, [factures, filters]);
+
+  const stats = useMemo(() => {
+    // CA période filtrée
+    const ca_periode = facturesFiltrees.reduce((sum, f) => sum + (f.montant_total || 0), 0);
+    const ca_paye = facturesFiltrees.reduce((sum, f) => sum + (f.montant_paye || 0), 0);
+    const ca_attente = ca_periode - ca_paye;
+
+    // Clients actifs = clients avec ≥1 facture sur la période
+    const clientsActifs = new Set(facturesFiltrees.map(f => f.client_id));
+    const nbClientsActifs = clientsActifs.size;
+
+    // Factures en retard
+    const facturesEnRetard = facturesFiltrees.filter((f) => {
       if (f.statut === 'payee' || f.statut === 'Payée') return false;
+      if (!f.date_echeance) return false;
       return new Date(f.date_echeance) < new Date();
     }).length;
 
-    const thisMonth = new Date().getMonth();
-    const thisYear = new Date().getFullYear();
-    const ca_mois = factures.filter((f) => {
-      const date = new Date(f.date_emission);
-      return date.getMonth() === thisMonth && date.getFullYear() === thisYear;
-    }).reduce((sum, f) => sum + (f.montant_total || 0), 0);
+    // Taux de conversion Devis → Factures
+    const devisPeriode = devis.filter(d => {
+      if (!filters.startDate || !filters.endDate) return true;
+      const dateDevis = new Date(d.date_emission);
+      const start = new Date(filters.startDate);
+      const end = new Date(filters.endDate);
+      return dateDevis >= start && dateDevis <= end;
+    });
 
-    const devisEnCours = devis.filter((d) => d.statut === 'Envoyé' || d.statut === 'Brouillon' || d.statut === 'Accepté').length;
+    const devisConvertis = devisPeriode.filter(d =>
+      d.statut === 'Converti' || d.facture_id
+    ).length;
+
+    const tauxConversion = devisPeriode.length > 0
+      ? (devisConvertis / devisPeriode.length) * 100
+      : 0;
+
+    // Évolution CA vs période précédente
+    let ca_precedent = 0;
+    let evolution_montant = 0;
+    let evolution_pourcent = 0;
+
+    if (filters.startDate && filters.endDate) {
+      const startDate = new Date(filters.startDate);
+      const endDate = new Date(filters.endDate);
+      const dureeJours = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24));
+
+      const startDatePrecedente = new Date(startDate);
+      startDatePrecedente.setDate(startDatePrecedente.getDate() - dureeJours);
+
+      const facturesPrecedentes = factures.filter(f => {
+        const dateFacture = new Date(f.date_emission);
+        return dateFacture >= startDatePrecedente && dateFacture < startDate;
+      });
+
+      ca_precedent = facturesPrecedentes.reduce((sum, f) => sum + (f.montant_total || 0), 0);
+      evolution_montant = ca_periode - ca_precedent;
+      evolution_pourcent = ca_precedent > 0
+        ? (evolution_montant / ca_precedent) * 100
+        : (ca_periode > 0 ? 100 : 0);
+    }
+
+    // Devis en cours
+    const devisEnCours = devis.filter((d) =>
+      d.statut === 'Envoyé' || d.statut === 'Brouillon' || d.statut === 'Accepté'
+    ).length;
 
     return {
-      ca_total,
+      ca_periode,
       ca_paye,
       ca_attente,
-      ca_mois,
+      nbClientsActifs,
       facturesEnRetard,
       devisEnCours,
-      nbClients: clients.length,
-      nbFactures: factures.length
+      nbFactures: facturesFiltrees.length,
+      // Nouveaux KPIs
+      tauxConversion,
+      devisConvertis,
+      devisPeriode: devisPeriode.length,
+      evolution_montant,
+      evolution_pourcent,
+      ca_precedent,
     };
-  }, [factures, clients, devis]);
+  }, [facturesFiltrees, factures, devis, filters]);
 
   const isLoading = loadingFactures || loadingClients || loadingDevis;
 
@@ -129,38 +209,97 @@ export default function VentesDashboard() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <KPICard
-            title="CA Total"
-            value={formatCurrency(stats.ca_total, config)}
-            icon={DollarSign}
-            gradient="from-blue-900 to-blue-700" />
+        {/* Filtres */}
+        <FiltresVentes
+          filters={filters}
+          setFilters={setFilters}
+          factures={factures}
+          clients={clients}
+        />
 
-          <KPICard
-            title="CA ce mois"
-            value={formatCurrency(stats.ca_mois, config)}
-            icon={TrendingUp}
-            gradient="from-emerald-600 to-emerald-500" />
+        {/* Ligne 1 : Performance Commerciale */}
+        <div>
+          <h3 className="text-sm font-semibold text-slate-600 mb-3">Performance Commerciale</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <KPICard
+              title="CA Période"
+              value={formatCurrency(stats.ca_periode, config)}
+              icon={DollarSign}
+              gradient="from-blue-900 to-blue-700"
+            />
 
-          <KPICard
-            title="En attente"
-            value={formatCurrency(stats.ca_attente, config)}
-            icon={AlertCircle}
-            gradient="from-amber-600 to-amber-500" />
+            <KPICard
+              title="Évolution CA"
+              value={formatCurrency(stats.evolution_montant, config)}
+              subtitle={`${stats.evolution_pourcent >= 0 ? '+' : ''}${stats.evolution_pourcent.toFixed(1)}% vs période précédente`}
+              icon={stats.evolution_pourcent >= 0 ? TrendingUp : TrendingDown}
+              gradient={stats.evolution_pourcent >= 0 ? "from-emerald-600 to-emerald-500" : "from-red-600 to-red-500"}
+            />
 
-          <KPICard
-            title="Clients actifs"
-            value={stats.nbClients}
-            icon={Users}
-            gradient="from-purple-600 to-purple-500" />
+            <KPICard
+              title="Clients actifs"
+              value={stats.nbClientsActifs}
+              subtitle={`${stats.nbFactures} facture${stats.nbFactures > 1 ? 's' : ''}`}
+              icon={Users}
+              gradient="from-purple-600 to-purple-500"
+            />
 
+            <KPICard
+              title="Taux de conversion"
+              value={`${stats.tauxConversion.toFixed(1)}%`}
+              subtitle={`${stats.devisConvertis} / ${stats.devisPeriode} devis`}
+              icon={Target}
+              gradient="from-indigo-600 to-indigo-500"
+            />
+          </div>
+        </div>
+
+        {/* Ligne 2 : Finances */}
+        <div>
+          <h3 className="text-sm font-semibold text-slate-600 mb-3">Finances</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <KPICard
+              title="Montant en attente"
+              value={formatCurrency(stats.ca_attente, config)}
+              subtitle={`Payé: ${formatCurrency(stats.ca_paye, config)}`}
+              icon={AlertCircle}
+              gradient="from-amber-600 to-amber-500"
+            />
+
+            <KPICard
+              title="Factures en retard"
+              value={stats.facturesEnRetard}
+              subtitle={stats.facturesEnRetard > 0 ? "Action requise" : "Aucun retard"}
+              icon={stats.facturesEnRetard > 0 ? AlertCircle : FileText}
+              gradient={stats.facturesEnRetard > 0 ? "from-red-600 to-red-500" : "from-slate-600 to-slate-500"}
+            />
+
+            <KPICard
+              title="Devis en attente"
+              value={stats.devisEnCours}
+              subtitle="À suivre"
+              icon={FileText}
+              gradient="from-cyan-600 to-cyan-500"
+            />
+
+            <KPICard
+              title="CA moyen/client"
+              value={formatCurrency(
+                stats.nbClientsActifs > 0 ? stats.ca_periode / stats.nbClientsActifs : 0,
+                config
+              )}
+              subtitle={`${stats.nbClientsActifs} client${stats.nbClientsActifs > 1 ? 's' : ''}`}
+              icon={BarChart3}
+              gradient="from-teal-600 to-teal-500"
+            />
+          </div>
         </div>
 
         {stats.facturesEnRetard > 0 &&
-        <div className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-center gap-3">
+          <div className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-center gap-3">
             <AlertCircle className="w-5 h-5 text-red-600" />
             <p className="text-red-900 font-medium">
-              {stats.facturesEnRetard} facture(s) en retard de paiement
+              ⚠️ {stats.facturesEnRetard} facture(s) en retard de paiement
             </p>
           </div>
         }
@@ -175,11 +314,11 @@ export default function VentesDashboard() {
         </div>
 
         <div className="grid lg:grid-cols-2 gap-6">
-          <TopProduits factures={factures} config={config} />
-          <TopClients factures={factures} clients={clients} config={config} />
+          <TopProduits factures={facturesFiltrees} config={config} />
+          <TopClients factures={facturesFiltrees} clients={clients} config={config} />
         </div>
 
-        <FacturesEnAttente factures={factures} />
+        <FacturesEnAttente factures={facturesFiltrees} />
       </div>
     </div>);
 
