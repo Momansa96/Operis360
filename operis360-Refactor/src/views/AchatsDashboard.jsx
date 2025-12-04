@@ -38,23 +38,27 @@ export default function AchatsDashboard() {
   });
 
   const stats = useMemo(() => {
-    const total_achats = achats.reduce((sum, a) => sum + (a.montant_ttc || 0), 0);
-    const total_paye = achats.reduce((sum, a) => sum + (a.montant_paye || 0), 0);
+    const total_achats = achats.reduce((sum, a) => sum + (a.montant_total || 0), 0);
+
+    // Calculer montant payé à partir de la relation paiements
+    const total_paye = achats.reduce((sum, a) => {
+      const montantPaye = (a.paiements || []).reduce((s, p) => s + (p.montant || 0), 0);
+      return sum + montantPaye;
+    }, 0);
+
     const total_a_payer = total_achats - total_paye;
-    
-    const achatsEnRetard = achats.filter(a => {
-      if (a.statut_paiement === 'Payé') return false;
-      return new Date(a.date_echeance) < new Date();
-    }).length;
+
+    // TODO: Utiliser date_echeance et statut_paiement quand ils seront ajoutés au schema
+    const achatsEnRetard = 0; // Temporaire
 
     const thisMonth = new Date().getMonth();
     const thisYear = new Date().getFullYear();
     const achats_mois = achats.filter(a => {
       const date = new Date(a.date_achat);
       return date.getMonth() === thisMonth && date.getFullYear() === thisYear;
-    }).reduce((sum, a) => sum + (a.montant_ttc || 0), 0);
+    }).reduce((sum, a) => sum + (a.montant_total || 0), 0);
 
-    const produitsAlerte = produits.filter(p => p.stock <= p.stock_minimum).length;
+    const produitsAlerte = produits.filter(p => (p.stock_actuel || p.stock || 0) <= (p.stock_minimum || 0)).length;
 
     return {
       total_achats,

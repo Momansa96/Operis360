@@ -2,6 +2,25 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { auth } from '@/lib/auth';
 
+// Fonction utilitaire pour calculer le statut de paiement
+function calculateStatutPaiement(depense: any): string {
+  const montantPaye = depense.paiements?.reduce((sum: number, p: any) => sum + p.montant, 0) || 0;
+  const montantTotal = depense.montant;
+
+  if (montantPaye >= montantTotal) {
+    return "Payé";
+  } else if (montantPaye > 0) {
+    return "Partiellement payé";
+  } else {
+    // Vérifier si en retard
+    if (depense.date_echeance && new Date(depense.date_echeance) < new Date()) {
+      return "En retard";
+    } else {
+      return "Non payé";
+    }
+  }
+}
+
 // GET /api/depenses - Liste tous les depenses
 export async function GET(request: NextRequest) {
   try {
@@ -19,9 +38,20 @@ export async function GET(request: NextRequest) {
     const data = await prisma.depense.findMany({
       where,
       orderBy: { created_date: 'desc' },
+      include: {
+        paiements: {
+          orderBy: { date_paiement: 'desc' }
+        }
+      }
     });
 
-    return NextResponse.json(data);
+    // Recalculer le statut pour chaque dépense
+    const dataWithCorrectStatus = data.map(depense => ({
+      ...depense,
+      statut_paiement: calculateStatutPaiement(depense)
+    }));
+
+    return NextResponse.json(dataWithCorrectStatus);
   } catch (error: any) {
     console.error('Error fetching depenses:', error);
     return NextResponse.json(

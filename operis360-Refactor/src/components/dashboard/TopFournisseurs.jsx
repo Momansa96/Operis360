@@ -28,7 +28,7 @@ export default function TopFournisseurs({ depenses }) {
 
     return Object.values(fournisseurMap)
       .sort((a, b) => b.total - a.total)
-      .slice(0, 10);
+      .slice(0, 5);
   }, [depenses]);
 
   const totalGeneral = depenses.reduce((sum, d) => sum + (d.montant_total || d.montant || 0), 0);
@@ -38,7 +38,7 @@ export default function TopFournisseurs({ depenses }) {
       <CardHeader className="bg-gradient-to-r from-purple-600 to-purple-500 text-white">
         <CardTitle className="flex items-center gap-2">
           <Truck className="w-5 h-5" />
-          Top 10 Fournisseurs
+          Top 5 Fournisseurs
         </CardTitle>
       </CardHeader>
       <CardContent className="p-0">

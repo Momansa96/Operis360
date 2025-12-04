@@ -130,7 +130,7 @@ export default function DocumentForm({ type, onClose, document, isEdit = false }
   const updateLigne = (index, field, value) => {
     const newLignes = [...formData.lignes];
     newLignes[index][field] = value;
-    
+
     if (field === 'produit_id') {
       const produit = produits.find(p => p.id === value);
       if (produit) {
@@ -139,13 +139,16 @@ export default function DocumentForm({ type, onClose, document, isEdit = false }
         newLignes[index].tva = produit.tva || config?.taux_tva_defaut || 18;
       }
     }
-    
-    // Calculer le total HT
+
+    // Calculer le total HT avec remise en pourcentage
     const quantite = parseFloat(newLignes[index].quantite) || 0;
     const prixUnitaire = parseFloat(newLignes[index].prix_unitaire_ht) || 0;
-    const remise = parseFloat(newLignes[index].remise) || 0;
-    newLignes[index].total_ht = (quantite * prixUnitaire) - remise;
-    
+    const remisePourcent = parseFloat(newLignes[index].remise) || 0;
+
+    const sousTotal = quantite * prixUnitaire;
+    const montantRemise = sousTotal * (remisePourcent / 100);
+    newLignes[index].total_ht = sousTotal - montantRemise;
+
     setFormData({ ...formData, lignes: newLignes });
   };
 
@@ -301,12 +304,13 @@ export default function DocumentForm({ type, onClose, document, isEdit = false }
                       </div>
 
                       <div>
-                        <Label className="text-xs">Remise (FCFA)</Label>
+                        <Label className="text-xs">Remise (%)</Label>
                         <Input
                           type="number"
                           value={ligne.remise || 0}
                           onChange={(e) => updateLigne(index, 'remise', e.target.value)}
                           min="0"
+                          max="100"
                           step="0.01"
                           placeholder="0"
                         />

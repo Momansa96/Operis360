@@ -47,6 +47,7 @@ export default function Import() {
   const [errorMessage, setErrorMessage] = useState("");
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [depenseToDelete, setDepenseToDelete] = useState(null);
+  const [showForm, setShowForm] = useState(false);
 
   const config = useAppConfig();
   const formatMontant = (montant) => formatCurrency(montant, config);
@@ -101,6 +102,7 @@ export default function Import() {
       await recalculateABCMutation.mutateAsync();
 
       setFormData(INITIAL_DEPENSE);
+      setShowForm(false); // Replier le formulaire
       setSuccessMessage("Dépense enregistrée avec succès !");
       setErrorMessage("");
       setTimeout(() => setSuccessMessage(""), 5000);
@@ -136,12 +138,12 @@ export default function Import() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    
+
     console.log("📝 Soumission du formulaire de dépense :", formData);
-    
-    if (!formData.date || !formData.fournisseur || !formData.designation || 
-        !formData.quantite || !formData.prix_unitaire || !formData.categorie) {
-      setErrorMessage("Tous les champs sont obligatoires !");
+
+    if (!formData.date || !formData.fournisseur || !formData.designation ||
+        !formData.quantite || !formData.prix_unitaire) {
+      setErrorMessage("Veuillez remplir tous les champs obligatoires !");
       setTimeout(() => setErrorMessage(""), 5000);
       return;
     }
@@ -174,64 +176,34 @@ export default function Import() {
     setDepenseToDelete(null);
   };
 
-  const stats = {
-    total: depenses.reduce((sum, d) => sum + d.montant, 0),
-    count: depenses.length
-  };
-
   return (
     <div className="p-4 md:p-8 bg-gradient-to-br from-slate-50 to-slate-100 min-h-screen">
       <div className="max-w-7xl mx-auto space-y-6">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
             <h1 className="text-3xl md:text-4xl font-bold text-slate-900 mb-2">
-              Enregistrer une dépense
+              Mes dépenses
             </h1>
             <p className="text-slate-600">
-              Saisissez vos dépenses ({depenses.length} enregistrement{depenses.length > 1 ? 's' : ''})
+              {depenses.length} enregistrement{depenses.length > 1 ? 's' : ''}
             </p>
           </div>
-          <Button
-            onClick={() => router.push(createPageUrl("AchatsDepenses"))}
-            variant="outline"
-            className="border-blue-900 text-blue-900 hover:bg-blue-50"
-          >
-            Voir le dashboard
-          </Button>
-        </div>
-
-        <div className="grid md:grid-cols-2 gap-6">
-          <Card className="border-none shadow-lg">
-            <CardContent className="p-6">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-gradient-to-br from-blue-900 to-blue-700 rounded-xl flex items-center justify-center">
-                  <Calculator className="w-6 h-6 text-white" />
-                </div>
-                <div>
-                  <p className="text-sm text-slate-600">Total des dépenses</p>
-                  <p className="text-2xl font-bold text-slate-900">
-                    {formatMontant(stats.total)}
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="border-none shadow-lg">
-            <CardContent className="p-6">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-gradient-to-br from-emerald-600 to-emerald-500 rounded-xl flex items-center justify-center">
-                  <Plus className="w-6 h-6 text-white" />
-                </div>
-                <div>
-                  <p className="text-sm text-slate-600">Nombre de dépenses</p>
-                  <p className="text-2xl font-bold text-slate-900">
-                    {stats.count}
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+          <div className="flex gap-2">
+            <Button
+              onClick={() => router.push(createPageUrl("AchatsDepenses"))}
+              variant="outline"
+              className="border-slate-300 text-slate-700 hover:bg-slate-50"
+            >
+              Voir le dashboard
+            </Button>
+            <Button
+              onClick={() => setShowForm(!showForm)}
+              className="bg-gradient-to-r from-blue-900 to-blue-700 hover:from-blue-800 hover:to-blue-600"
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              {showForm ? 'Masquer le formulaire' : 'Enregistrer une dépense'}
+            </Button>
+          </div>
         </div>
 
         {successMessage && (
@@ -252,7 +224,8 @@ export default function Import() {
           </Card>
         )}
 
-        <Card className="border-none shadow-xl">
+        {showForm && (
+          <Card className="border-none shadow-xl">
           <CardHeader className="bg-gradient-to-r from-blue-900 to-blue-700 text-white">
             <CardTitle className="flex items-center gap-2">
               <Plus className="w-5 h-5" />
@@ -356,23 +329,31 @@ export default function Import() {
               </div>
 
               <div>
-                <Label htmlFor="categorie">Catégorie *</Label>
+                <Label htmlFor="categorie">Catégorie</Label>
                 <Combobox
                   value={formData.categorie}
                   onChange={(value) => handleChange('categorie', value)}
                   options={categories}
-                  placeholder="Sélectionner ou créer une catégorie"
+                  placeholder="Sélectionner ou créer une catégorie (optionnel)"
                   searchPlaceholder="Rechercher une catégorie..."
                   emptyMessage="Aucune catégorie trouvée"
                   allowCreate={true}
                   createLabel={(value) => `Créer "${value}"`}
                 />
                 <p className="text-xs text-slate-500 mt-1">
-                  Sélectionnez une catégorie existante ou créez-en une nouvelle
+                  Optionnel - Sélectionnez une catégorie existante ou créez-en une nouvelle
                 </p>
               </div>
 
-              <div className="flex justify-end pt-4">
+              <div className="flex justify-end gap-3 pt-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setShowForm(false)}
+                  disabled={createMutation.isPending}
+                >
+                  Annuler
+                </Button>
                 <Button
                   type="submit"
                   disabled={createMutation.isPending}
@@ -394,6 +375,7 @@ export default function Import() {
             </form>
           </CardContent>
         </Card>
+        )}
 
         {depenses.length > 0 && (
           <DepensesList

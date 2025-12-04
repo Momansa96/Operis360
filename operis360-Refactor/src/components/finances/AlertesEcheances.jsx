@@ -19,8 +19,8 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { 
-  Plus, 
+import {
+  Plus,
   Bell,
   BellOff,
   Calendar,
@@ -31,11 +31,17 @@ import {
   CreditCard,
   Repeat,
   MoreHorizontal,
-  Trash2
+  Trash2,
+  ShoppingCart,
+  Users,
+  Building2
 } from 'lucide-react';
 
 const TYPES_ALERTE = [
   { value: 'Facture', label: 'Facture client', icon: FileText },
+  { value: 'Fournisseur', label: 'Paiement fournisseur', icon: ShoppingCart },
+  { value: 'Salaire', label: 'Salaire', icon: Users },
+  { value: 'Impot', label: 'Impôt / Taxe', icon: Building2 },
   { value: 'Emprunt', label: 'Échéance emprunt', icon: CreditCard },
   { value: 'Abonnement', label: 'Abonnement', icon: Repeat },
   { value: 'Autre', label: 'Autre', icon: MoreHorizontal },

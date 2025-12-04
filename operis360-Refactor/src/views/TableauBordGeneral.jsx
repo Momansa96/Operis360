@@ -63,9 +63,18 @@ export default function TableauBordGeneral() {
     initialData: [],
   });
 
+  const { data: emprunts = [], isLoading: loadingEmprunts } = useQuery({
+    queryKey: ['emprunts', user?.id],
+    queryFn: async () => {
+      if (!user?.id) return [];
+      return base44.entities.Emprunt.filter({ created_by: user.id }, '-date_debut');
+    },
+    enabled: !!user?.id,
+  });
+
   const stats = useMemo(() => {
     const now = new Date();
-    
+
     const filterByPeriod = (items, dateField) => {
       return items.filter(item => {
         const itemDate = new Date(item[dateField]);
@@ -79,35 +88,52 @@ export default function TableauBordGeneral() {
       });
     };
 
+    // CA = Somme de toutes les factures (payées + non payées)
     const ca_total = factures.reduce((sum, f) => sum + (f.montant_total || 0), 0);
     const ca_paye = factures.reduce((sum, f) => sum + (f.montant_paye || 0), 0);
 
+    // Dépenses = Somme de toutes les dépenses enregistrées uniquement (pas les achats fournisseurs)
+    const total_depenses = depenses.reduce((sum, d) => sum + (d.montant || 0), 0);
+
+    // Intérêts des emprunts = somme des intérêts calculés
+    const total_interets = emprunts.reduce((sum, e) => {
+      if (e.taux_interet && e.montant_initial) {
+        // Calcul des intérêts totaux sur la durée complète
+        const interets = (e.montant_initial * e.taux_interet * (e.duree_mois || 12)) / (100 * 12);
+        return sum + interets;
+      }
+      return sum;
+    }, 0);
+
+    // Calcul trésorerie (Recettes - Décaissements)
     const total_achats = achats.reduce((sum, a) => sum + (a.montant_total || 0), 0);
-    const total_depenses_simples = depenses.reduce((sum, d) => sum + (d.montant || 0), 0);
-    const total_depenses_global = total_achats + total_depenses_simples;
-    
     const total_paye_fournisseurs = achats.reduce((sum, a) => sum + (a.montant_paye || 0), 0);
-    const total_paye_depenses = depenses.reduce((sum, d) => sum + (d.montant || 0), 0);
-    
+
+    // Pour la trésorerie, on compte ce qui a été payé
+    const montant_paye_depenses = depenses.reduce((sum, d) => {
+      const totalPaye = d.paiements?.reduce((s, p) => s + (p.montant || 0), 0) || 0;
+      return sum + totalPaye;
+    }, 0);
+
     const recettes = ca_paye;
-    const depenses_decaissees = total_paye_fournisseurs + total_paye_depenses;
+    const depenses_decaissees = total_paye_fournisseurs + montant_paye_depenses;
     const solde_tresorerie = recettes - depenses_decaissees;
-    
-    const resultat_net_global = ca_total - total_depenses_global;
+
+    // Résultat Net = CA - (Dépenses + Intérêts emprunts)
+    const resultat_net_global = ca_total - (total_depenses + total_interets);
     const taux_marge_global = ca_total > 0 ? ((resultat_net_global / ca_total) * 100).toFixed(1) : 0;
-    
+
+    // Calculs par période
     const facturesPeriode = filterByPeriod(factures, 'date_emission');
-    const achatsPeriode = filterByPeriod(achats, 'date_achat');
     const depensesPeriode = filterByPeriod(depenses, 'date');
-    
+
     const ca_periode = facturesPeriode.reduce((sum, f) => sum + (f.montant_total || 0), 0);
-    const achats_periode_montant = achatsPeriode.reduce((sum, a) => sum + (a.montant_total || 0), 0);
     const depenses_periode_montant = depensesPeriode.reduce((sum, d) => sum + (d.montant || 0), 0);
-    const depenses_totales_periode = achats_periode_montant + depenses_periode_montant;
-    
-    const resultat_periode = ca_periode - depenses_totales_periode;
+
+    const resultat_periode = ca_periode - depenses_periode_montant;
     const taux_marge_periode = ca_periode > 0 ? ((resultat_periode / ca_periode) * 100).toFixed(1) : 0;
-    
+
+    // Alertes
     const facturesEnAttente = factures.filter(f =>
       f.statut === 'Non payée' || f.statut === 'Partielle'
     ).length;
@@ -115,35 +141,38 @@ export default function TableauBordGeneral() {
     const achatsEnAttente = achats.filter(a =>
       a.statut === 'Non payé' || a.statut === 'Partiel'
     ).length;
-    
+
     const produitsAlerte = produits.filter(p => p.stock <= p.stock_minimum).length;
 
+    // Calculs du mois en cours
     const thisMonth = new Date().getMonth();
     const thisYear = new Date().getFullYear();
-    
+
     const ca_mois = factures.filter(f => {
       const date = new Date(f.date_emission);
       return date.getMonth() === thisMonth && date.getFullYear() === thisYear;
     }).reduce((sum, f) => sum + (f.montant_total || 0), 0);
-    
-    const achats_mois = achats.filter(a => {
-      const date = new Date(a.date_achat);
-      return date.getMonth() === thisMonth && date.getFullYear() === thisYear;
-    }).reduce((sum, a) => sum + (a.montant_ttc || 0), 0);
 
     const depenses_mois = depenses.filter(d => {
       const date = new Date(d.date);
       return date.getMonth() === thisMonth && date.getFullYear() === thisYear;
     }).reduce((sum, d) => sum + (d.montant || 0), 0);
 
-    const depenses_totales_mois = achats_mois + depenses_mois;
+    // Dettes & Créances détaillées
+    const montant_creances = factures
+      .filter(f => f.statut === 'Non payée' || f.statut === 'Partielle')
+      .reduce((sum, f) => sum + ((f.montant_total || 0) - (f.montant_paye || 0)), 0);
+
+    const montant_dettes = achats
+      .filter(a => a.statut === 'Non payé' || a.statut === 'Partiel')
+      .reduce((sum, a) => sum + ((a.montant_total || 0) - (a.montant_paye || 0)), 0);
 
     return {
       ca_total,
       ca_paye,
       total_achats,
-      total_depenses_simples,
-      total_depenses_global,
+      total_depenses,
+      total_interets,
       solde_tresorerie,
       resultat_net_global,
       taux_marge_global,
@@ -151,23 +180,20 @@ export default function TableauBordGeneral() {
       achatsEnAttente,
       produitsAlerte,
       ca_mois,
-      achats_mois,
       depenses_mois,
-      depenses_totales_mois,
       nbClients: clients.length,
-      nbFournisseurs: fournisseurs.filter(f => f.actif).length,
+      nbFournisseurs: fournisseurs.length,
       nbProduits: produits.filter(p => p.actif).length,
       ca_periode,
-      achats_periode: achats_periode_montant,
       depenses_periode: depenses_periode_montant,
-      depenses_totales_periode,
       resultat_periode,
       taux_marge_periode,
       nb_factures_periode: facturesPeriode.length,
-      nb_achats_periode: achatsPeriode.length,
-      nb_depenses_periode: depensesPeriode.length
+      nb_depenses_periode: depensesPeriode.length,
+      montant_creances,
+      montant_dettes
     };
-  }, [factures, achats, depenses, clients, fournisseurs, produits, periodFilter, user]);
+  }, [factures, achats, depenses, clients, fournisseurs, produits, emprunts, periodFilter, user]);
 
   const getPeriodLabel = () => {
     switch (periodFilter) {
@@ -178,7 +204,7 @@ export default function TableauBordGeneral() {
     }
   };
 
-  const isLoading = loadingFactures || loadingAchats || loadingDepenses;
+  const isLoading = loadingFactures || loadingAchats || loadingDepenses || loadingEmprunts;
 
   if (isLoading) {
     return (
@@ -266,7 +292,7 @@ export default function TableauBordGeneral() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="grid md:grid-cols-4 gap-4">
+            <div className="grid md:grid-cols-3 gap-4">
               <div className="bg-white/10 rounded-xl p-4 backdrop-blur-sm">
                 <p className="text-sm text-slate-300 mb-1">Ventes</p>
                 <p className="text-2xl font-bold text-emerald-400">
@@ -274,16 +300,6 @@ export default function TableauBordGeneral() {
                 </p>
                 <p className="text-xs text-slate-400 mt-1">
                   {stats.nb_factures_periode} facture{stats.nb_factures_periode > 1 ? 's' : ''}
-                </p>
-              </div>
-
-              <div className="bg-white/10 rounded-xl p-4 backdrop-blur-sm">
-                <p className="text-sm text-slate-300 mb-1">Achats Fournisseurs</p>
-                <p className="text-2xl font-bold text-orange-400">
-                  {formatMontant(stats.achats_periode)}
-                </p>
-                <p className="text-xs text-slate-400 mt-1">
-                  {stats.nb_achats_periode} achat{stats.nb_achats_periode > 1 ? 's' : ''}
                 </p>
               </div>
 
@@ -298,8 +314,8 @@ export default function TableauBordGeneral() {
               </div>
 
               <div className={`rounded-xl p-4 backdrop-blur-sm ${
-                stats.resultat_periode >= 0 
-                  ? 'bg-emerald-500/20 border border-emerald-400/30' 
+                stats.resultat_periode >= 0
+                  ? 'bg-emerald-500/20 border border-emerald-400/30'
                   : 'bg-red-500/20 border border-red-400/30'
               }`}>
                 <p className="text-sm text-slate-200 mb-1">
@@ -327,7 +343,7 @@ export default function TableauBordGeneral() {
                   <AlertCircle className="w-5 h-5 text-amber-600" />
                   <div>
                     <p className="text-sm font-medium text-amber-900">{stats.facturesEnAttente} facture(s) client en attente</p>
-                    <Link href={createPageUrl("Paiements")}>
+                    <Link href={createPageUrl("Documents")}>
                       <Button variant="link" className="p-0 h-auto text-amber-700">Voir</Button>
                     </Link>
                   </div>
@@ -363,6 +379,86 @@ export default function TableauBordGeneral() {
           </div>
         )}
 
+        {/* Tableau Dettes & Créances */}
+        <Card className="border-none shadow-lg">
+          <CardHeader>
+            <CardTitle className="text-slate-900 flex items-center gap-2">
+              <AlertCircle className="w-6 h-6 text-blue-900" />
+              Dettes & Créances
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid md:grid-cols-2 gap-6">
+              {/* Créances (À recevoir) */}
+              <div className="bg-gradient-to-br from-emerald-50 to-white rounded-xl p-6 border border-emerald-200">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 bg-gradient-to-br from-emerald-600 to-emerald-500 rounded-xl flex items-center justify-center">
+                      <TrendingUp className="w-6 h-6 text-white" />
+                    </div>
+                    <div>
+                      <p className="text-sm text-slate-600">Créances clients</p>
+                      <p className="text-xs text-slate-500">À recevoir</p>
+                    </div>
+                  </div>
+                </div>
+                <p className="text-3xl font-bold text-emerald-600 mb-2">
+                  {formatMontant(stats.montant_creances)}
+                </p>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-slate-600">{stats.facturesEnAttente} facture(s) impayée(s)</span>
+                  <Link href={createPageUrl("Documents")}>
+                    <Button variant="link" className="p-0 h-auto text-emerald-600 hover:text-emerald-700">
+                      Voir →
+                    </Button>
+                  </Link>
+                </div>
+              </div>
+
+              {/* Dettes (À payer) */}
+              <div className="bg-gradient-to-br from-red-50 to-white rounded-xl p-6 border border-red-200">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 bg-gradient-to-br from-red-600 to-red-500 rounded-xl flex items-center justify-center">
+                      <TrendingDown className="w-6 h-6 text-white" />
+                    </div>
+                    <div>
+                      <p className="text-sm text-slate-600">Dettes fournisseurs</p>
+                      <p className="text-xs text-slate-500">À payer</p>
+                    </div>
+                  </div>
+                </div>
+                <p className="text-3xl font-bold text-red-600 mb-2">
+                  {formatMontant(stats.montant_dettes)}
+                </p>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-slate-600">{stats.achatsEnAttente} facture(s) à payer</span>
+                  <Link href={createPageUrl("AchatsDepenses")}>
+                    <Button variant="link" className="p-0 h-auto text-red-600 hover:text-red-700">
+                      Voir →
+                    </Button>
+                  </Link>
+                </div>
+              </div>
+            </div>
+
+            {/* Résumé net */}
+            <div className="mt-6 pt-6 border-t border-slate-200">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium text-slate-700">Position nette (Créances - Dettes)</span>
+                <span className={`text-2xl font-bold ${
+                  (stats.montant_creances - stats.montant_dettes) >= 0
+                    ? 'text-emerald-600'
+                    : 'text-red-600'
+                }`}>
+                  {(stats.montant_creances - stats.montant_dettes) >= 0 ? '+' : ''}
+                  {formatMontant(stats.montant_creances - stats.montant_dettes)}
+                </span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Performance ce mois */}
         <Card className="border-none shadow-lg bg-gradient-to-br from-blue-50 to-white">
           <CardHeader>
@@ -377,20 +473,17 @@ export default function TableauBordGeneral() {
                 </p>
               </div>
               <div>
-                <p className="text-sm text-slate-600 mb-2">Achats & Dépenses</p>
+                <p className="text-sm text-slate-600 mb-2">Dépenses</p>
                 <p className="text-3xl font-bold text-orange-600">
-                  {formatMontant(stats.depenses_totales_mois)}
-                </p>
-                <p className="text-xs text-slate-500 mt-1">
-                  Achats: {formatMontant(stats.achats_mois)} | Dépenses: {formatMontant(stats.depenses_mois)}
+                  {formatMontant(stats.depenses_mois)}
                 </p>
               </div>
               <div>
                 <p className="text-sm text-slate-600 mb-2">Résultat</p>
                 <p className={`text-3xl font-bold ${
-                  (stats.ca_mois - stats.depenses_totales_mois) >= 0 ? 'text-purple-600' : 'text-red-600'
+                  (stats.ca_mois - stats.depenses_mois) >= 0 ? 'text-purple-600' : 'text-red-600'
                 }`}>
-                  {formatMontant(stats.ca_mois - stats.depenses_totales_mois)}
+                  {formatMontant(stats.ca_mois - stats.depenses_mois)}
                 </p>
               </div>
             </div>
