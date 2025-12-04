@@ -255,6 +255,27 @@ model PaiementDepense {
   @@index([date_paiement])
 }
 
+model TransactionTresorerie {
+  id                String   @id @default(cuid())
+  type              String   // "Entrée" ou "Sortie"
+  origine           String   // "Emprunt", "Dépôt chèque", "Dépôt Mobile Money", "Virement", "Apport capital", "Retrait", etc.
+  canal             String   // "Banque", "Caisse", "Mobile Money"
+  montant           Float
+  date_transaction  DateTime @default(now())
+  reference         String?  // Numéro de référence (chèque, virement, etc.)
+  description       String?
+  beneficiaire      String?  // Pour les sorties
+  notes             String?
+  created_by        String
+  created_date      DateTime @default(now())
+  updated_at        DateTime @updatedAt
+
+  @@index([created_by])
+  @@index([type])
+  @@index([date_transaction])
+  @@index([canal])
+}
+
 model AchatFournisseur {
   id             String                @id @default(cuid())
   fournisseur_id String
