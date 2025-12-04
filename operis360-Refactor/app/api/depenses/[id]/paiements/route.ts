@@ -37,16 +37,17 @@ async function updateStatutPaiement(depenseId: string) {
 // GET /api/depenses/[id]/paiements - Liste les paiements d'une dépense
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const session = await auth();
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const depense = await prisma.depense.findUnique({
-      where: { id: params.id },
+      where: { id },
       include: {
         paiements: {
           orderBy: { date_paiement: 'desc' }
@@ -76,9 +77,10 @@ export async function GET(
 // POST /api/depenses/[id]/paiements - Ajouter un paiement
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const session = await auth();
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -88,7 +90,7 @@ export async function POST(
 
     // Vérifier que la dépense existe et appartient à l'utilisateur
     const depense = await prisma.depense.findUnique({
-      where: { id: params.id },
+      where: { id },
       include: { paiements: true }
     });
 
@@ -116,7 +118,7 @@ export async function POST(
       // Créer le paiement
       const paiement = await tx.paiementDepense.create({
         data: {
-          depense_id: params.id,
+          depense_id: id,
           montant: parseFloat(body.montant),
           date_paiement: body.date_paiement ? new Date(body.date_paiement) : new Date(),
           mode_paiement: body.mode_paiement,
@@ -127,11 +129,11 @@ export async function POST(
       });
 
       // Recalculer et mettre à jour le statut
-      await updateStatutPaiement(params.id);
+      await updateStatutPaiement(id);
 
       // Récupérer la dépense mise à jour
       const depenseUpdated = await tx.depense.findUnique({
-        where: { id: params.id },
+        where: { id },
         include: {
           paiements: {
             orderBy: { date_paiement: 'desc' }

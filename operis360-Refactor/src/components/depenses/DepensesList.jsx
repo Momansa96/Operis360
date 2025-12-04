@@ -2,7 +2,13 @@ import React, { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, Calendar, Building2, Tag, DollarSign, CheckCircle, AlertCircle } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Trash2, Calendar, Building2, Tag, DollarSign, CheckCircle, AlertCircle, Settings } from "lucide-react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import PaiementsDepense from "./PaiementsDepense";
@@ -121,26 +127,36 @@ export default function DepensesList({ depenses, onDelete, isDeleting, config })
                       )}
                     </td>
                     <td className="p-4">
-                      <div className="flex items-center justify-center gap-2">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => openPaiementsModal(depense)}
-                          className="text-blue-900 hover:text-blue-700 hover:bg-blue-50"
-                          title="Gérer les paiements"
-                        >
-                          <DollarSign className="w-4 h-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => onDelete(depense)}
-                          disabled={isDeleting}
-                          className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                          title="Supprimer"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
+                      <div className="flex items-center justify-center">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="h-8 px-3 border-slate-300 hover:bg-slate-100"
+                            >
+                              <Settings className="h-4 w-4 text-slate-700" />
+                              <span className="sr-only">Actions</span>
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem
+                              onClick={() => openPaiementsModal(depense)}
+                              className="cursor-pointer"
+                            >
+                              <DollarSign className="mr-2 h-4 w-4 text-blue-900" />
+                              <span>Gérer les paiements</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => onDelete(depense)}
+                              disabled={isDeleting}
+                              className="cursor-pointer text-red-600 focus:text-red-600 focus:bg-red-50"
+                            >
+                              <Trash2 className="mr-2 h-4 w-4" />
+                              <span>Supprimer</span>
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </div>
                     </td>
                   </tr>

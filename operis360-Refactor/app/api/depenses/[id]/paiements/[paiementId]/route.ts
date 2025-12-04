@@ -37,9 +37,10 @@ async function updateStatutPaiement(depenseId: string) {
 // DELETE /api/depenses/[id]/paiements/[paiementId] - Supprimer un paiement
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string; paiementId: string } }
+  { params }: { params: Promise<{ id: string; paiementId: string }> }
 ) {
   try {
+    const { id, paiementId } = await params;
     const session = await auth();
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -47,7 +48,7 @@ export async function DELETE(
 
     // Vérifier que le paiement existe
     const paiement = await prisma.paiementDepense.findUnique({
-      where: { id: params.paiementId },
+      where: { id: paiementId },
       include: { depense: true }
     });
 
@@ -61,7 +62,7 @@ export async function DELETE(
     }
 
     // Vérifier que le paiement appartient bien à cette dépense
-    if (paiement.depense_id !== params.id) {
+    if (paiement.depense_id !== id) {
       return NextResponse.json({ error: 'Paiement non associé à cette dépense' }, { status: 400 });
     }
 
@@ -69,15 +70,15 @@ export async function DELETE(
     const result = await prisma.$transaction(async (tx) => {
       // Supprimer le paiement
       await tx.paiementDepense.delete({
-        where: { id: params.paiementId }
+        where: { id: paiementId }
       });
 
       // Recalculer et mettre à jour le statut
-      await updateStatutPaiement(params.id);
+      await updateStatutPaiement(id);
 
       // Récupérer la dépense mise à jour
       const depenseUpdated = await tx.depense.findUnique({
-        where: { id: params.id },
+        where: { id },
         include: {
           paiements: {
             orderBy: { date_paiement: 'desc' }
