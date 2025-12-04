@@ -211,7 +211,7 @@ model Paiement {
 }
 
 model Depense {
-  id                 String   @id @default(cuid())
+  id                 String              @id @default(cuid())
   designation        String
   fournisseur        String
   quantite           Float
@@ -220,17 +220,39 @@ model Depense {
   categorie          String?
   classification_abc String?
   date               DateTime
+  date_echeance      DateTime?
+  statut_paiement    String?             @default("Non payé")
   mode_paiement      String?
   notes              String?
   created_by         String
-  created_date       DateTime @default(now())
-  updated_at         DateTime @updatedAt
+  created_date       DateTime            @default(now())
+  updated_at         DateTime            @updatedAt
+  paiements          PaiementDepense[]
 
   @@index([created_by])
   @@index([categorie])
   @@index([date])
   @@index([fournisseur])
   @@index([classification_abc])
+  @@index([statut_paiement])
+}
+
+model PaiementDepense {
+  id              String   @id @default(cuid())
+  depense_id      String
+  montant         Float
+  date_paiement   DateTime @default(now())
+  mode_paiement   String   // Espèces, Carte, Virement, Chèque
+  reference       String?  // N° chèque, N° virement
+  notes           String?
+  created_by      String
+  created_date    DateTime @default(now())
+  updated_at      DateTime @updatedAt
+  depense         Depense  @relation(fields: [depense_id], references: [id], onDelete: Cascade)
+
+  @@index([depense_id])
+  @@index([created_by])
+  @@index([date_paiement])
 }
 
 model AchatFournisseur {

@@ -22,7 +22,7 @@ export default function TopFournisseursAchats({ achats }) {
     
     return Object.entries(fournisseursStats)
       .sort(([,a], [,b]) => b.total - a.total)
-      .slice(0, 10)
+      .slice(0, 5)
       .map(([nom, stats]) => ({
         nom,
         total: stats.total,
@@ -36,7 +36,7 @@ export default function TopFournisseursAchats({ achats }) {
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-slate-900">
           <Truck className="w-5 h-5 text-orange-600" />
-          Top 10 Fournisseurs
+          Top 5 Fournisseurs
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">

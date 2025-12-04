@@ -28,8 +28,7 @@ export default function AchatsDepenses() {
     startDate: '',
     endDate: '',
     fournisseur: '',
-    categorie: '',
-    departement: ''
+    categorie: ''
   });
   const [showAchatForm, setShowAchatForm] = useState(false);
 
@@ -82,9 +81,9 @@ export default function AchatsDepenses() {
       ...a,
       type: 'achat_fournisseur',
       date: a.date_achat,
-      montant_total: a.montant_ttc || 0,
-      fournisseur: a.fournisseur_nom,
-      fournisseur_nom: a.fournisseur_nom
+      montant_total: a.montant_total || 0,
+      fournisseur: a.fournisseur?.nom || '',
+      fournisseur_nom: a.fournisseur?.nom || ''
     }));
 
     return [...depensesSimples, ...depensesAchats];
@@ -92,33 +91,47 @@ export default function AchatsDepenses() {
 
   const filteredDepenses = useMemo(() => {
     return toutesLesDepenses.filter((d) => {
-      const dateMatch = (!filters.startDate || d.date >= filters.startDate) && 
-                       (!filters.endDate || d.date <= filters.endDate);
-      const fournisseurMatch = !filters.fournisseur || 
-                              d.fournisseur === filters.fournisseur || 
+      // Filtre par date - Convertir en Date objects pour comparaison correcte
+      let dateMatch = true;
+      if (filters.startDate || filters.endDate) {
+        const depenseDate = new Date(d.date);
+        if (filters.startDate) {
+          const startDate = new Date(filters.startDate);
+          startDate.setHours(0, 0, 0, 0);
+          dateMatch = dateMatch && depenseDate >= startDate;
+        }
+        if (filters.endDate) {
+          const endDate = new Date(filters.endDate);
+          endDate.setHours(23, 59, 59, 999);
+          dateMatch = dateMatch && depenseDate <= endDate;
+        }
+      }
+
+      const fournisseurMatch = !filters.fournisseur ||
+                              d.fournisseur === filters.fournisseur ||
                               d.fournisseur_nom === filters.fournisseur;
       const categorieMatch = !filters.categorie || d.categorie === filters.categorie;
-      const departementMatch = !filters.departement || d.departement === filters.departement;
 
-      return dateMatch && fournisseurMatch && categorieMatch && departementMatch;
+      return dateMatch && fournisseurMatch && categorieMatch;
     });
   }, [toutesLesDepenses, filters]);
 
   const stats = useMemo(() => {
-    const total = filteredDepenses.reduce((sum, d) => sum + (d.montant_total || d.montant || 0), 0);
-    const nbFournisseurs = new Set(filteredDepenses.map((d) => d.fournisseur || d.fournisseur_nom)).size;
+    // KPIs globaux - toujours basés sur TOUTES les dépenses (non filtrées)
+    const total = toutesLesDepenses.reduce((sum, d) => sum + (d.montant_total || d.montant || 0), 0);
+    const nbFournisseurs = new Set(toutesLesDepenses.map((d) => d.fournisseur || d.fournisseur_nom)).size;
 
     const thisMonth = new Date().getMonth();
     const lastMonth = thisMonth === 0 ? 11 : thisMonth - 1;
     const thisYear = new Date().getFullYear();
     const lastYear = thisMonth === 0 ? thisYear - 1 : thisYear;
 
-    const depensesMoisActuel = filteredDepenses.filter((d) => {
+    const depensesMoisActuel = toutesLesDepenses.filter((d) => {
       const date = new Date(d.date);
       return date.getMonth() === thisMonth && date.getFullYear() === thisYear;
     }).reduce((sum, d) => sum + (d.montant_total || d.montant || 0), 0);
 
-    const depensesMoisPrecedent = filteredDepenses.filter((d) => {
+    const depensesMoisPrecedent = toutesLesDepenses.filter((d) => {
       const date = new Date(d.date);
       return date.getMonth() === lastMonth && date.getFullYear() === lastYear;
     }).reduce((sum, d) => sum + (d.montant_total || d.montant || 0), 0);
@@ -127,16 +140,32 @@ export default function AchatsDepenses() {
       ? ((depensesMoisActuel - depensesMoisPrecedent) / depensesMoisPrecedent * 100).toFixed(1)
       : 0;
 
-    const total_a_payer = achats.reduce((sum, a) => 
-      sum + ((a.montant_ttc || 0) - (a.montant_paye || 0)), 0
-    );
+    // Calculer la dette des achats fournisseurs
+    const detteAchats = achats.reduce((sum, a) => {
+      const montantPaye = (a.paiements || []).reduce((s, p) => s + (p.montant || 0), 0);
+      return sum + (a.montant_total - montantPaye);
+    }, 0);
 
-    const achatsEnRetard = achats.filter((a) => {
-      if (a.statut_paiement === 'Payé') return false;
-      return new Date(a.date_echeance) < new Date();
+    // Calculer la dette des dépenses (depenses simples uniquement, pas les achats)
+    const detteDepenses = depenses.reduce((sum, d) => {
+      const montantPaye = (d.paiements || []).reduce((s, p) => s + (p.montant || 0), 0);
+      return sum + (d.montant - montantPaye);
+    }, 0);
+
+    // Total à payer = dettes achats + dettes dépenses
+    const total_a_payer = detteAchats + detteDepenses;
+
+    // Calculer les dépenses en retard (date_echeance dépassée et non entièrement payées)
+    const depensesEnRetard = depenses.filter((d) => {
+      if (!d.date_echeance) return false;
+      const montantPaye = (d.paiements || []).reduce((s, p) => s + (p.montant || 0), 0);
+      const isPaye = montantPaye >= d.montant;
+      return !isPaye && new Date(d.date_echeance) < new Date();
     }).length;
 
-    const produitsAlerte = produits.filter((p) => p.stock <= p.stock_minimum).length;
+    const achatsEnRetard = 0; // TODO: Ajouter date_echeance au modèle AchatFournisseur
+
+    const produitsAlerte = produits.filter((p) => (p.stock_actuel || p.stock || 0) <= (p.stock_minimum || 0)).length;
 
     return {
       total,
@@ -144,11 +173,14 @@ export default function AchatsDepenses() {
       depensesMoisActuel,
       evolution: parseFloat(evolution),
       total_a_payer,
+      detteAchats,
+      detteDepenses,
       achatsEnRetard,
+      depensesEnRetard,
       produitsAlerte,
       nbFournisseursActifs: fournisseurs.filter((f) => f.actif).length
     };
-  }, [filteredDepenses, achats, produits, fournisseurs]);
+  }, [toutesLesDepenses, achats, produits, fournisseurs, depenses]);
 
   const exportToCSV = () => {
     // Fonction pour échapper correctement les valeurs CSV

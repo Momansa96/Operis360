@@ -9,18 +9,16 @@ export default function Filtres({ filters, setFilters, depenses }) {
   const options = useMemo(() => {
     const fournisseurs = [...new Set(depenses.map(d => d.fournisseur))].sort();
     const categories = [...new Set(depenses.map(d => d.categorie))].sort();
-    const departements = [...new Set(depenses.map(d => d.departement).filter(Boolean))].sort();
-    
-    return { fournisseurs, categories, departements };
+
+    return { fournisseurs, categories };
   }, [depenses]);
 
   const resetFilters = () => {
     setFilters({
-      dateDebut: null,
-      dateFin: null,
-      fournisseur: null,
-      categorie: null,
-      departement: null
+      startDate: '',
+      endDate: '',
+      fournisseur: '',
+      categorie: ''
     });
   };
 
@@ -45,32 +43,32 @@ export default function Filtres({ filters, setFilters, depenses }) {
           )}
         </div>
         
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div>
             <label className="text-xs font-medium text-slate-600 mb-1 block">Date début</label>
             <Input
               type="date"
-              value={filters.dateDebut || ''}
-              onChange={(e) => setFilters({ ...filters, dateDebut: e.target.value || null })}
+              value={filters.startDate || ''}
+              onChange={(e) => setFilters({ ...filters, startDate: e.target.value || '' })}
               className="border-slate-200"
             />
           </div>
-          
+
           <div>
             <label className="text-xs font-medium text-slate-600 mb-1 block">Date fin</label>
             <Input
               type="date"
-              value={filters.dateFin || ''}
-              onChange={(e) => setFilters({ ...filters, dateFin: e.target.value || null })}
+              value={filters.endDate || ''}
+              onChange={(e) => setFilters({ ...filters, endDate: e.target.value || '' })}
               className="border-slate-200"
             />
           </div>
 
           <div>
             <label className="text-xs font-medium text-slate-600 mb-1 block">Fournisseur</label>
-            <Select 
-              value={filters.fournisseur || 'all'} 
-              onValueChange={(v) => setFilters({ ...filters, fournisseur: v === 'all' ? null : v })}
+            <Select
+              value={filters.fournisseur || 'all'}
+              onValueChange={(v) => setFilters({ ...filters, fournisseur: v === 'all' ? '' : v })}
             >
               <SelectTrigger className="border-slate-200">
                 <SelectValue placeholder="Tous" />
@@ -86,9 +84,9 @@ export default function Filtres({ filters, setFilters, depenses }) {
 
           <div>
             <label className="text-xs font-medium text-slate-600 mb-1 block">Catégorie</label>
-            <Select 
-              value={filters.categorie || 'all'} 
-              onValueChange={(v) => setFilters({ ...filters, categorie: v === 'all' ? null : v })}
+            <Select
+              value={filters.categorie || 'all'}
+              onValueChange={(v) => setFilters({ ...filters, categorie: v === 'all' ? '' : v })}
             >
               <SelectTrigger className="border-slate-200">
                 <SelectValue placeholder="Toutes" />
@@ -97,24 +95,6 @@ export default function Filtres({ filters, setFilters, depenses }) {
                 <SelectItem value="all">Toutes</SelectItem>
                 {options.categories.map(c => (
                   <SelectItem key={c} value={c}>{c}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div>
-            <label className="text-xs font-medium text-slate-600 mb-1 block">Département</label>
-            <Select 
-              value={filters.departement || 'all'} 
-              onValueChange={(v) => setFilters({ ...filters, departement: v === 'all' ? null : v })}
-            >
-              <SelectTrigger className="border-slate-200">
-                <SelectValue placeholder="Tous" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Tous</SelectItem>
-                {options.departements.map(d => (
-                  <SelectItem key={d} value={d}>{d}</SelectItem>
                 ))}
               </SelectContent>
             </Select>

@@ -19,6 +19,11 @@ export async function GET(request: NextRequest) {
     const data = await prisma.depense.findMany({
       where,
       orderBy: { created_date: 'desc' },
+      include: {
+        paiements: {
+          orderBy: { date_paiement: 'desc' }
+        }
+      }
     });
 
     return NextResponse.json(data);
