@@ -17,9 +17,12 @@ export default function Echeancier({ emprunt, paiements, formatMontant }) {
     const nbMois = emprunt.duree_mois;
 
     // Calcul de la mensualité avec formule d'amortissement
-    const mensualite = tauxMensuel > 0
+    const mensualiteCalculee = tauxMensuel > 0
       ? (montantInitial * tauxMensuel) / (1 - Math.pow(1 + tauxMensuel, -nbMois))
       : montantInitial / nbMois;
+
+    // Arrondir la mensualité à l'entier le plus proche pour avoir un chiffre rond
+    const mensualiteArrondie = Math.round(mensualiteCalculee);
 
     // Calculer le montant total remboursé
     const montantRembourse = emprunt.montant_rembourse || 0;
@@ -30,8 +33,21 @@ export default function Echeancier({ emprunt, paiements, formatMontant }) {
     const dateDebut = new Date(emprunt.date_debut);
 
     for (let mois = 1; mois <= nbMois; mois++) {
-      const interets = capitalRestant * tauxMensuel;
-      const remboursementCapital = mensualite - interets;
+      const interets = Math.round(capitalRestant * tauxMensuel);
+
+      // Pour le dernier mois, ajuster la mensualité pour rembourser exactement le capital restant
+      let mensualite;
+      let remboursementCapital;
+
+      if (mois === nbMois) {
+        // Dernière mensualité = capital restant + intérêts du dernier mois
+        mensualite = Math.round(capitalRestant + interets);
+        remboursementCapital = capitalRestant;
+      } else {
+        mensualite = mensualiteArrondie;
+        remboursementCapital = mensualite - interets;
+      }
+
       capitalRestant = Math.max(0, capitalRestant - remboursementCapital);
 
       const dateEcheance = addMonths(dateDebut, mois);
