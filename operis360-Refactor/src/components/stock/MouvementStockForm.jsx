@@ -8,8 +8,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { X, Save } from 'lucide-react';
 import { format } from 'date-fns';
 
-const TYPES_MOUVEMENT = ["Entrée", "Sortie", "Ajustement", "Inventaire"];
-const ORIGINES = ["Achat", "Vente", "Ajustement manuel", "Inventaire", "Retour client", "Perte"];
+const TYPES_MOUVEMENT = ["Entrée", "Sortie"];
+
+// Origines adaptées selon le type de mouvement
+const ORIGINES_ENTREE = ["Achat", "Retour client"];
+const ORIGINES_SORTIE = ["Vente", "Perte"];
 
 export default function MouvementStockForm({ produits, onSubmit, onCancel, isProcessing }) {
   const [formData, setFormData] = useState({
@@ -17,10 +20,15 @@ export default function MouvementStockForm({ produits, onSubmit, onCancel, isPro
     type_mouvement: 'Entrée',
     quantite: 0,
     date_mouvement: format(new Date(), 'yyyy-MM-dd'),
-    origine: 'Ajustement manuel',
+    origine: 'Achat', // Origine par défaut pour Entrée
     prix_unitaire: 0,
     notes: ''
   });
+
+  // Obtenir les origines disponibles selon le type de mouvement
+  const getOriginesDisponibles = () => {
+    return formData.type_mouvement === 'Entrée' ? ORIGINES_ENTREE : ORIGINES_SORTIE;
+  };
 
   const selectedProduit = produits.find(p => p.id === formData.produit_id);
 
@@ -96,7 +104,15 @@ export default function MouvementStockForm({ produits, onSubmit, onCancel, isPro
               <Label>Type de mouvement *</Label>
               <Select
                 value={formData.type_mouvement}
-                onValueChange={(value) => setFormData({ ...formData, type_mouvement: value })}
+                onValueChange={(value) => {
+                  // Mettre à jour le type ET l'origine par défaut
+                  const origineParDefaut = value === 'Entrée' ? 'Achat' : 'Vente';
+                  setFormData({
+                    ...formData,
+                    type_mouvement: value,
+                    origine: origineParDefaut
+                  });
+                }}
               >
                 <SelectTrigger>
                   <SelectValue />
@@ -161,11 +177,16 @@ export default function MouvementStockForm({ produits, onSubmit, onCancel, isPro
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {ORIGINES.map(origine => (
+                {getOriginesDisponibles().map(origine => (
                   <SelectItem key={origine} value={origine}>{origine}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
+            <p className="text-xs text-slate-500 mt-1">
+              {formData.type_mouvement === 'Entrée'
+                ? '→ Augmente le stock'
+                : '→ Diminue le stock'}
+            </p>
           </div>
 
           <div>

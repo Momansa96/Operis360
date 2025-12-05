@@ -253,8 +253,13 @@ export default function Tresorerie() {
 
     const aPayer = aPayerAchats + aPayerDepenses;
 
-    // Solde trésorerie = Entrées - Sorties
-    const soldeTresorerie = totalEntrees - totalSorties;
+    // Solde initial de tous les comptes bancaires actifs
+    const soldeInitialComptes = comptesBancaires.reduce((sum, c) =>
+      c.actif ? sum + (c.solde_initial || 0) : sum, 0
+    );
+
+    // Solde trésorerie = Solde initial + Entrées - Sorties
+    const soldeTresorerie = soldeInitialComptes + totalEntrees - totalSorties;
 
     // Solde prévisionnel = Solde actuel + À recevoir - À payer
     const soldePrevisionnel = soldeTresorerie + aRecevoir - aPayer;

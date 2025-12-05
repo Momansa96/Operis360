@@ -160,12 +160,25 @@ export default function TableauBordGeneral() {
 
     // Dettes & Créances détaillées
     const montant_creances = factures
-      .filter(f => f.statut === 'Non payée' || f.statut === 'Partielle')
+      .filter(f => f.statut !== 'Payée' && f.statut !== 'payee')
       .reduce((sum, f) => sum + ((f.montant_total || 0) - (f.montant_paye || 0)), 0);
 
-    const montant_dettes = achats
-      .filter(a => a.statut === 'Non payé' || a.statut === 'Partiel')
-      .reduce((sum, a) => sum + ((a.montant_total || 0) - (a.montant_paye || 0)), 0);
+    // Dettes = Achats fournisseurs + Dépenses non payées
+    const montant_dettes_achats = achats
+      .filter(a => a.statut !== 'Payé' && a.statut !== 'payé')
+      .reduce((sum, a) => {
+        const montantPaye = (a.paiements || []).reduce((s, p) => s + (p.montant || 0), 0);
+        return sum + ((a.montant_total || 0) - montantPaye);
+      }, 0);
+
+    const montant_dettes_depenses = depenses
+      .reduce((sum, d) => {
+        const montantPaye = (d.paiements || []).reduce((s, p) => s + (p.montant || 0), 0);
+        const reste = (d.montant || 0) - montantPaye;
+        return sum + (reste > 0 ? reste : 0);
+      }, 0);
+
+    const montant_dettes = montant_dettes_achats + montant_dettes_depenses;
 
     return {
       ca_total,
@@ -459,36 +472,6 @@ export default function TableauBordGeneral() {
           </CardContent>
         </Card>
 
-        {/* Performance ce mois */}
-        <Card className="border-none shadow-lg bg-gradient-to-br from-blue-50 to-white">
-          <CardHeader>
-            <CardTitle className="text-slate-900">Performance du mois en cours</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid md:grid-cols-3 gap-6">
-              <div>
-                <p className="text-sm text-slate-600 mb-2">Ventes</p>
-                <p className="text-3xl font-bold text-emerald-600">
-                  {formatMontant(stats.ca_mois)}
-                </p>
-              </div>
-              <div>
-                <p className="text-sm text-slate-600 mb-2">Dépenses</p>
-                <p className="text-3xl font-bold text-orange-600">
-                  {formatMontant(stats.depenses_mois)}
-                </p>
-              </div>
-              <div>
-                <p className="text-sm text-slate-600 mb-2">Résultat</p>
-                <p className={`text-3xl font-bold ${
-                  (stats.ca_mois - stats.depenses_mois) >= 0 ? 'text-purple-600' : 'text-red-600'
-                }`}>
-                  {formatMontant(stats.ca_mois - stats.depenses_mois)}
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
 
         {/* Graphiques */}
         <div className="grid lg:grid-cols-2 gap-6">
