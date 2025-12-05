@@ -142,6 +142,11 @@ const ADMIN_ITEMS = [
         url: createPageUrl("GestionUtilisateurs"),
         icon: Shield,
       },
+      {
+        title: "Historique Paiements",
+        url: "/historique-paiements",
+        icon: CreditCard,
+      },
     ]
   }
 ];
@@ -182,9 +187,7 @@ export default function Layout({ children, currentPageName }) {
     );
   }
 
-  // Pages sans layout (affichage plein écran)
-  const pagesWithoutLayout = ["HomePage", "Login", "PendingActivation", "Checkout", "PaymentSuccess", "PaymentCallback"];
-  if (pagesWithoutLayout.includes(currentPageName)) {
+  if (currentPageName === "HomePage" || currentPageName === "Login" || currentPageName === "PendingActivation" || currentPageName === "Checkout" || currentPageName === "PaymentSuccess") {
     return children;
   }
 
