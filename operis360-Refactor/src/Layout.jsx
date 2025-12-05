@@ -182,7 +182,9 @@ export default function Layout({ children, currentPageName }) {
     );
   }
 
-  if (currentPageName === "HomePage" || currentPageName === "Login" || currentPageName === "PendingActivation" || currentPageName === "Checkout" || currentPageName === "PaymentSuccess") {
+  // Pages sans layout (affichage plein écran)
+  const pagesWithoutLayout = ["HomePage", "Login", "PendingActivation", "Checkout", "PaymentSuccess", "PaymentCallback"];
+  if (pagesWithoutLayout.includes(currentPageName)) {
     return children;
   }
 

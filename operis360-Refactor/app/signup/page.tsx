@@ -103,7 +103,8 @@ export default function SignupPage() {
           router.push('/login');
         }, 2000);
       } else {
-        router.push('/tableau-bord-general');
+        // Rediriger vers la page de checkout pour choisir un abonnement
+        router.push('/checkout');
         router.refresh();
       }
     } catch (error) {
