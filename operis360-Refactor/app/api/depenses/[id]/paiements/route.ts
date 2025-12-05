@@ -113,9 +113,9 @@ export async function POST(
       );
     }
 
-    // Créer le paiement et mettre à jour le statut dans une transaction
+    // Créer le paiement et mettre à jour le solde bancaire dans une transaction
     const result = await prisma.$transaction(async (tx) => {
-      // Créer le paiement
+      // 1. Créer le paiement
       const paiement = await tx.paiementDepense.create({
         data: {
           depense_id: id,
@@ -128,10 +128,51 @@ export async function POST(
         }
       });
 
-      // Recalculer et mettre à jour le statut
+      // 2. Récupérer le compte bancaire (principal ou spécifié)
+      const compteBancaire = body.compte_id
+        ? await tx.compteBancaire.findUnique({ where: { id: body.compte_id } })
+        : await tx.compteBancaire.findFirst({
+            where: {
+              created_by: session.user.id,
+              est_principal: true,
+              actif: true
+            }
+          });
+
+      if (!compteBancaire) {
+        console.warn('⚠️ Aucun compte bancaire trouvé pour mettre à jour le solde. Paiement dépense enregistré sans impact sur le compte bancaire.');
+      } else {
+        // 3. Mettre à jour le solde du compte (DÉBIT - sortie d'argent)
+        await tx.compteBancaire.update({
+          where: { id: compteBancaire.id },
+          data: {
+            solde_actuel: compteBancaire.solde_actuel - parseFloat(body.montant)
+          }
+        });
+
+        // 4. Créer la transaction bancaire
+        await tx.transactionBancaire.create({
+          data: {
+            compte_id: compteBancaire.id,
+            date_operation: body.date_paiement ? new Date(body.date_paiement) : new Date(),
+            date_valeur: body.date_paiement ? new Date(body.date_paiement) : new Date(),
+            libelle: `Paiement dépense - ${depense.designation}`,
+            montant: parseFloat(body.montant),
+            type: 'Débit',
+            categorie: depense.categorie || 'Dépense',
+            reference: body.reference || null,
+            notes: body.notes || null,
+            created_by: session.user.id,
+          }
+        });
+
+        console.log(`✅ Solde compte bancaire mis à jour après paiement dépense: ${compteBancaire.nom} - Nouveau solde: ${compteBancaire.solde_actuel - parseFloat(body.montant)} FCFA`);
+      }
+
+      // 5. Recalculer et mettre à jour le statut
       await updateStatutPaiement(id);
 
-      // Récupérer la dépense mise à jour
+      // 6. Récupérer la dépense mise à jour
       const depenseUpdated = await tx.depense.findUnique({
         where: { id },
         include: {

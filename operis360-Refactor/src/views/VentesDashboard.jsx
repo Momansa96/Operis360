@@ -125,9 +125,9 @@ export default function VentesDashboard() {
         : (ca_periode > 0 ? 100 : 0);
     }
 
-    // Devis en cours
+    // Devis en cours (tous les statuts sauf "Converti" et "Refusé")
     const devisEnCours = devis.filter((d) =>
-      d.statut === 'Envoyé' || d.statut === 'Brouillon' || d.statut === 'Accepté'
+      d.statut !== 'Converti' && d.statut !== 'Refusé' && d.statut !== 'Annulé'
     ).length;
 
     return {

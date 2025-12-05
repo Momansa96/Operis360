@@ -124,42 +124,91 @@ export const POST = withCsrfProtection(async (
       );
     }
 
-    // Créer le paiement
-    const paiement = await prisma.paiement.create({
-      data: {
-        facture_id: id,
-        montant: montantPaiement,
-        date_paiement: new Date(body.date_paiement),
-        mode_paiement: body.mode_paiement,
-        reference: body.reference || null,
-        notes: body.notes || null,
-        created_by: session.user.id,
-      },
-    });
-
-    // Mettre à jour le montant payé de la facture
-    const nouveauMontantPaye = (facture.montant_paye || 0) + montantPaiement;
-
-    // Calculer le nouveau statut
-    const nouveauStatut = calculateFactureStatut({
-      montant_total: facture.montant_total,
-      montant_paye: nouveauMontantPaye,
-      date_echeance: facture.date_echeance,
-    });
-
-    // Mettre à jour la facture
-    const factureUpdated = await prisma.facture.update({
-      where: { id },
-      data: {
-        montant_paye: nouveauMontantPaye,
-        statut: nouveauStatut,
-      },
-      include: {
-        paiements: {
-          orderBy: { date_paiement: 'desc' },
+    // Utiliser une transaction pour garantir la cohérence
+    const result = await prisma.$transaction(async (tx) => {
+      // 1. Créer le paiement
+      const paiement = await tx.paiement.create({
+        data: {
+          facture_id: id,
+          montant: montantPaiement,
+          date_paiement: new Date(body.date_paiement),
+          mode_paiement: body.mode_paiement,
+          reference: body.reference || null,
+          notes: body.notes || null,
+          created_by: session.user.id,
         },
-      },
+      });
+
+      // 2. Mettre à jour le montant payé de la facture
+      const nouveauMontantPaye = (facture.montant_paye || 0) + montantPaiement;
+
+      // 3. Calculer le nouveau statut
+      const nouveauStatut = calculateFactureStatut({
+        montant_total: facture.montant_total,
+        montant_paye: nouveauMontantPaye,
+        date_echeance: facture.date_echeance,
+      });
+
+      // 4. Mettre à jour la facture
+      const factureUpdated = await tx.facture.update({
+        where: { id },
+        data: {
+          montant_paye: nouveauMontantPaye,
+          statut: nouveauStatut,
+        },
+        include: {
+          paiements: {
+            orderBy: { date_paiement: 'desc' },
+          },
+        },
+      });
+
+      // 5. Récupérer le compte bancaire (principal ou spécifié)
+      const compteBancaire = body.compte_id
+        ? await tx.compteBancaire.findUnique({ where: { id: body.compte_id } })
+        : await tx.compteBancaire.findFirst({
+            where: {
+              created_by: session.user.id,
+              est_principal: true,
+              actif: true
+            }
+          });
+
+      if (!compteBancaire) {
+        console.warn('⚠️ Aucun compte bancaire trouvé pour mettre à jour le solde. Paiement enregistré sans impact sur le compte bancaire.');
+      } else {
+        // 6. Mettre à jour le solde du compte (CRÉDIT - entrée d'argent)
+        await tx.compteBancaire.update({
+          where: { id: compteBancaire.id },
+          data: {
+            solde_actuel: compteBancaire.solde_actuel + montantPaiement
+          }
+        });
+
+        // 7. Créer la transaction bancaire
+        await tx.transactionBancaire.create({
+          data: {
+            compte_id: compteBancaire.id,
+            date_operation: new Date(body.date_paiement),
+            date_valeur: new Date(body.date_paiement),
+            libelle: `Encaissement client - Facture ${facture.numero}`,
+            montant: montantPaiement,
+            type: 'Crédit',
+            categorie: 'Encaissement client',
+            reference: body.reference || facture.numero,
+            notes: body.notes || null,
+            created_by: session.user.id,
+          }
+        });
+
+        console.log(`✅ Solde compte bancaire mis à jour: ${compteBancaire.nom} - Nouveau solde: ${compteBancaire.solde_actuel + montantPaiement} FCFA`);
+      }
+
+      return { paiement, factureUpdated };
     });
+
+    const { paiement, factureUpdated } = result;
+    const nouveauMontantPaye = (facture.montant_paye || 0) + montantPaiement;
 
     return NextResponse.json({
       success: true,
