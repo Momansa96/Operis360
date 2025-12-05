@@ -1,98 +1,51 @@
 'use client';
 
-import React, { useState, useEffect } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
-import { CreditCard, Shield, CheckCircle2, ArrowLeft, Loader2 } from "lucide-react";
+import { CreditCard, Shield, CheckCircle2, ArrowLeft, Loader2, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 
-// Plans disponibles
-const PLANS = {
-  monthly: {
-    id: 'monthly',
-    name: 'Mensuel',
-    price: 5000,
-    duration: '1 mois',
-    features: [
-      "Accès complet à toutes les fonctionnalités",
-      "Gestion des clients illimitée",
-      "Devis et factures illimités",
-      "Gestion du stock en temps réel",
-      "Rapports et statistiques",
-      "Support technique prioritaire",
-    ]
-  },
-  annual: {
-    id: 'annual',
-    name: 'Annuel',
-    price: 50000,
-    duration: '12 mois',
-    savings: '2 mois offerts',
-    monthlyEquivalent: 4167,
-    features: [
-      "Accès complet à toutes les fonctionnalités",
-      "Gestion des clients illimitée",
-      "Devis et factures illimités",
-      "Gestion du stock en temps réel",
-      "Rapports et statistiques",
-      "Support technique prioritaire",
-      "💰 Économisez 17% sur l'année",
-      "🎁 2 mois offerts",
-    ]
-  }
-};
+const PLAN_PRICE = 24000; // Prix unique de 24000 FCFA pour 12 mois
 
 export default function Checkout() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const [processing, setProcessing] = useState(false);
   const { data: session } = useSession();
   const user = session?.user;
-  
-  // Récupérer le plan depuis l'URL (par défaut: annual)
-  const planParam = searchParams.get('plan');
-  const [selectedPlan, setSelectedPlan] = useState(planParam || 'annual');
-  
-  // Mettre à jour le plan si le paramètre change
-  useEffect(() => {
-    if (planParam && PLANS[planParam]) {
-      setSelectedPlan(planParam);
-    }
-  }, [planParam]);
-  
-  const plan = PLANS[selectedPlan] || PLANS.annual;
 
   const handlePayment = async () => {
     setProcessing(true);
 
     try {
-      // Appeler l'API pour créer une session de checkout FedaPay
+      // Appeler l'API pour créer une session de paiement FedaPay
       const response = await fetch('/api/payment/create-checkout', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          plan: selectedPlan,
+          plan: 'annual', // Plan annuel de 24 000 FCFA
         }),
       });
 
-      const data = await response.json();
-
       if (!response.ok) {
-        throw new Error(data.error || 'Erreur lors de la création du checkout');
+        const error = await response.json();
+        throw new Error(error.error || 'Erreur lors de la création du paiement');
       }
 
-      // Rediriger vers FedaPay
+      const data = await response.json();
+
+      // Rediriger vers l'URL de checkout FedaPay
       if (data.checkoutUrl) {
         window.location.href = data.checkoutUrl;
       } else {
-        throw new Error('URL de checkout non reçue');
+        throw new Error('URL de paiement non disponible');
       }
 
     } catch (error) {
@@ -146,24 +99,19 @@ export default function Checkout() {
           </Button>
         </Link>
 
-        {/* Sélection du plan */}
-        <div className="flex justify-center gap-4 mb-6">
-          <Button
-            variant={selectedPlan === 'monthly' ? 'default' : 'outline'}
-            onClick={() => setSelectedPlan('monthly')}
-            className="px-8"
-          >
-            Mensuel - 5 000 FCFA
-          </Button>
-          <Button
-            variant={selectedPlan === 'annual' ? 'default' : 'outline'}
-            onClick={() => setSelectedPlan('annual')}
-            className="px-8"
-          >
-            Annuel - 50 000 FCFA
-            <Badge className="ml-2 bg-green-500">-17%</Badge>
-          </Button>
-        </div>
+        {/* Alerte module de paiement - Maintenant actif */}
+        <Card className="mb-6 border-green-200 bg-green-50">
+          <CardContent className="p-4 flex items-start gap-3">
+            <CheckCircle2 className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />
+            <div className="flex-1">
+              <p className="font-semibold text-green-900 mb-1">Paiement sécurisé avec FedaPay</p>
+              <p className="text-sm text-green-700">
+                Votre compte sera automatiquement activé après validation de votre paiement.
+                Vous serez redirigé vers la plateforme de paiement sécurisée.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
 
         <div className="grid lg:grid-cols-2 gap-8">
           {/* Récapitulatif de la commande */}
@@ -175,14 +123,14 @@ export default function Checkout() {
                     <CreditCard className="w-6 h-6" />
                     Abonnement Operis360
                   </CardTitle>
-                  <Badge className="bg-white/20 text-white">{plan.name}</Badge>
+                  <Badge className="bg-white/20 text-white">Annuel</Badge>
                 </div>
               </CardHeader>
               <CardContent className="p-6 space-y-4">
                 <div className="flex justify-between items-baseline">
-                  <span className="text-slate-600">Prix {plan.name.toLowerCase()}</span>
+                  <span className="text-slate-600">Prix annuel</span>
                   <span className="text-3xl font-bold text-slate-900">
-                    {plan.price.toLocaleString('fr-FR')} FCFA
+                    {PLAN_PRICE.toLocaleString('fr-FR')} FCFA
                   </span>
                 </div>
 
@@ -191,7 +139,16 @@ export default function Checkout() {
                 <div>
                   <p className="font-medium text-slate-900 mb-3">Fonctionnalités incluses :</p>
                   <div className="space-y-2">
-                    {plan.features.map((feat, idx) => (
+                    {[
+                      "Accès illimité à toutes les fonctionnalités",
+                      "Factures et devis illimités",
+                      "Gestion complète des stocks",
+                      "Module de production",
+                      "Analyses et rapports avancés",
+                      "Multi-utilisateurs",
+                      "Support prioritaire",
+                      "Mises à jour automatiques"
+                    ].map((feat, idx) => (
                       <div key={idx} className="flex items-center gap-2 text-slate-700">
                         <CheckCircle2 className="w-4 h-4 text-green-600" />
                         <span className="text-sm">{feat}</span>
@@ -204,22 +161,11 @@ export default function Checkout() {
 
                 <div className="bg-blue-50 rounded-lg p-4">
                   <p className="text-sm text-blue-900 font-medium mb-1">
-                    {selectedPlan === 'annual' ? (
-                      <>💰 Soit {plan.monthlyEquivalent.toLocaleString('fr-FR')} FCFA par mois</>
-                    ) : (
-                      <>📅 Engagement de {plan.duration}</>
-                    )}
+                    💰 Soit 2 000 FCFA par mois
                   </p>
                   <p className="text-xs text-blue-700">
-                    {selectedPlan === 'annual' 
-                      ? `Un abonnement annuel pour un accès complet pendant 12 mois`
-                      : `Renouvelable chaque mois`}
+                    Un abonnement annuel pour un accès complet pendant 12 mois
                   </p>
-                  {plan.savings && (
-                    <p className="text-xs text-green-700 font-semibold mt-1">
-                      🎁 {plan.savings}
-                    </p>
-                  )}
                 </div>
               </CardContent>
             </Card>
@@ -264,13 +210,13 @@ export default function Checkout() {
 
                 <div className="bg-slate-50 rounded-lg p-4 space-y-2">
                   <div className="flex justify-between text-sm">
-                    <span className="text-slate-600">Abonnement ({plan.duration})</span>
-                    <span className="font-medium">{plan.price.toLocaleString('fr-FR')} FCFA</span>
+                    <span className="text-slate-600">Abonnement (12 mois)</span>
+                    <span className="font-medium">{PLAN_PRICE.toLocaleString('fr-FR')} FCFA</span>
                   </div>
                   <Separator />
                   <div className="flex justify-between text-lg font-bold">
                     <span>Total</span>
-                    <span>{plan.price.toLocaleString('fr-FR')} FCFA</span>
+                    <span>{PLAN_PRICE.toLocaleString('fr-FR')} FCFA</span>
                   </div>
                 </div>
 
@@ -283,7 +229,7 @@ export default function Checkout() {
                   {processing ? (
                     <div className="flex items-center gap-2">
                       <Loader2 className="w-5 h-5 animate-spin" />
-                      Redirection vers FedaPay...
+                      Traitement en cours...
                     </div>
                   ) : (
                     <>
@@ -293,15 +239,14 @@ export default function Checkout() {
                   )}
                 </Button>
 
+
                 <div className="space-y-2">
                   <p className="text-xs text-center text-slate-500">
-                    Moyens de paiement acceptés via FedaPay :
+                    Moyens de paiement acceptés :
                   </p>
                   <div className="flex flex-wrap justify-center gap-2 text-xs text-slate-600">
                     <span className="bg-slate-100 px-2 py-1 rounded">📱 MTN Mobile Money</span>
                     <span className="bg-slate-100 px-2 py-1 rounded">📱 Moov Money</span>
-                    <span className="bg-slate-100 px-2 py-1 rounded">📱 TMoney</span>
-                    <span className="bg-slate-100 px-2 py-1 rounded">💳 Cartes bancaires</span>
                   </div>
                 </div>
 

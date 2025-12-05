@@ -57,7 +57,7 @@ export const SUBSCRIPTION_PLANS = {
   annual: {
     id: 'annual',
     name: 'Abonnement Annuel',
-    amount: 50000, // 50 000 FCFA
+    amount: 24000, // 24 000 FCFA
     currency: 'XOF',
     duration: 12,
     durationUnit: 'month' as const,
