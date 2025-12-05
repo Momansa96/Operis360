@@ -1,20 +1,34 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/lib/auth';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import type { TransactionHistory } from '@/types/payment';
 
 export async function GET(req: NextRequest) {
   try {
     // Vérifier l'authentification
-    const session = await auth();
-    if (!session?.user?.id) {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.email) {
       return NextResponse.json(
         { error: 'Non authentifié' },
         { status: 401 }
       );
     }
 
-    const userId = session.user.id;
+    // Récupérer l'ID utilisateur depuis l'email
+    const userFromEmail = await prisma.user.findUnique({
+      where: { email: session.user.email },
+      select: { id: true },
+    });
+
+    if (!userFromEmail) {
+      return NextResponse.json(
+        { error: 'Utilisateur non trouvé' },
+        { status: 404 }
+      );
+    }
+
+    const userId = userFromEmail.id;
     const { searchParams } = new URL(req.url);
     
     // Pagination
