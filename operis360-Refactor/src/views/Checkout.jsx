@@ -23,30 +23,23 @@ export default function Checkout() {
     setProcessing(true);
 
     try {
-      // Appeler l'API pour créer une session de paiement FedaPay
+      // Appeler l'API FedaPay pour créer une session de paiement
       const response = await fetch('/api/payment/create-checkout', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          plan: 'annual', // Plan annuel de 24 000 FCFA
-        }),
+        body: JSON.stringify({ plan: 'fixed' }), // Plan fixe à 24000 FCFA
       });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Erreur lors de la création du paiement');
-      }
 
       const data = await response.json();
 
-      // Rediriger vers l'URL de checkout FedaPay
-      if (data.checkoutUrl) {
-        window.location.href = data.checkoutUrl;
-      } else {
-        throw new Error('URL de paiement non disponible');
+      if (!response.ok) {
+        throw new Error(data.error || 'Erreur lors de la création du paiement');
       }
+
+      // Rediriger vers FedaPay
+      window.location.href = data.checkoutUrl;
 
     } catch (error) {
       console.error("Erreur paiement:", error);
@@ -99,19 +92,6 @@ export default function Checkout() {
           </Button>
         </Link>
 
-        {/* Alerte module de paiement - Maintenant actif */}
-        <Card className="mb-6 border-green-200 bg-green-50">
-          <CardContent className="p-4 flex items-start gap-3">
-            <CheckCircle2 className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />
-            <div className="flex-1">
-              <p className="font-semibold text-green-900 mb-1">Paiement sécurisé avec FedaPay</p>
-              <p className="text-sm text-green-700">
-                Votre compte sera automatiquement activé après validation de votre paiement.
-                Vous serez redirigé vers la plateforme de paiement sécurisée.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
 
         <div className="grid lg:grid-cols-2 gap-8">
           {/* Récapitulatif de la commande */}
@@ -229,7 +209,7 @@ export default function Checkout() {
                   {processing ? (
                     <div className="flex items-center gap-2">
                       <Loader2 className="w-5 h-5 animate-spin" />
-                      Traitement en cours...
+                      Redirection vers FedaPay...
                     </div>
                   ) : (
                     <>
@@ -239,14 +219,18 @@ export default function Checkout() {
                   )}
                 </Button>
 
-
                 <div className="space-y-2">
+                  <p className="text-xs text-center text-slate-500">
+                    🔒 Paiement sécurisé par FedaPay
+                  </p>
                   <p className="text-xs text-center text-slate-500">
                     Moyens de paiement acceptés :
                   </p>
                   <div className="flex flex-wrap justify-center gap-2 text-xs text-slate-600">
                     <span className="bg-slate-100 px-2 py-1 rounded">📱 MTN Mobile Money</span>
                     <span className="bg-slate-100 px-2 py-1 rounded">📱 Moov Money</span>
+                    <span className="bg-slate-100 px-2 py-1 rounded">📱 TMoney</span>
+                    <span className="bg-slate-100 px-2 py-1 rounded">💳 Cartes bancaires</span>
                   </div>
                 </div>
 
