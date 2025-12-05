@@ -4,17 +4,20 @@ import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Users, Copy, Share2, CheckCircle2, TrendingUp } from "lucide-react";
+import { Users, Copy, Share2, CheckCircle2, TrendingUp, Lock } from "lucide-react";
 
 export default function Affiliation() {
   const [copied, setCopied] = useState(false);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['referral-code'],
     queryFn: async () => {
       const response = await fetch('/api/affiliation/code');
-      if (!response.ok) throw new Error('Erreur chargement');
-      return response.json();
+      const result = await response.json();
+      if (!response.ok) {
+        throw { status: response.status, ...result };
+      }
+      return result;
     },
   });
 
@@ -30,6 +33,49 @@ export default function Affiliation() {
     return (
       <div className="flex items-center justify-center h-screen">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-900"></div>
+      </div>
+    );
+  }
+
+  // Si l'utilisateur n'est pas autorisé (pas affilié)
+  if (error && (error as any).status === 403) {
+    return (
+      <div className="p-4 md:p-8 bg-gradient-to-br from-slate-50 to-slate-100 min-h-screen">
+        <div className="max-w-2xl mx-auto">
+          <Card className="border-2 border-amber-200 shadow-lg">
+            <CardHeader className="bg-gradient-to-r from-amber-500 to-amber-600 text-white">
+              <div className="flex items-center gap-3">
+                <Lock className="h-8 w-8" />
+                <div>
+                  <CardTitle className="text-2xl">Accès Restreint</CardTitle>
+                  <CardDescription className="text-amber-100">
+                    Programme d'affiliation
+                  </CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-6">
+              <div className="space-y-4">
+                <p className="text-slate-700">
+                  Le programme d'affiliation est réservé aux utilisateurs autorisés (commerciaux, partenaires, etc.).
+                </p>
+                <p className="text-slate-600">
+                  Si vous souhaitez devenir affilié et bénéficier d'un code de parrainage, veuillez contacter un administrateur.
+                </p>
+                <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                  <p className="text-sm text-blue-800 font-medium">
+                    💡 Avantages du programme :
+                  </p>
+                  <ul className="mt-2 space-y-1 text-sm text-blue-700">
+                    <li>• Parrainez de nouveaux utilisateurs</li>
+                    <li>• Suivez vos conversions en temps réel</li>
+                    <li>• Bénéficiez de récompenses pour chaque conversion</li>
+                  </ul>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       </div>
     );
   }

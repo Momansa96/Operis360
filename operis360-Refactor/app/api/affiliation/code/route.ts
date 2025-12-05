@@ -23,6 +23,7 @@ export async function GET() {
     let user = await prisma.user.findUnique({
       where: { id: userId },
       select: {
+        isAffiliate: true,
         referralCode: true,
         referredById: true,
         _count: { select: { referrals: true } },
@@ -31,6 +32,17 @@ export async function GET() {
 
     if (!user) {
       return NextResponse.json({ error: 'Utilisateur non trouvé' }, { status: 404 });
+    }
+
+    // Vérifier si l'utilisateur a le droit de parrainer
+    if (!user.isAffiliate) {
+      return NextResponse.json(
+        { 
+          error: 'Accès refusé',
+          message: 'Vous n\'avez pas accès au programme d\'affiliation. Contactez un administrateur pour devenir affilié.'
+        },
+        { status: 403 }
+      );
     }
 
     if (!user.referralCode) {

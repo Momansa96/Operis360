@@ -186,9 +186,21 @@ export default function Layout({ children, currentPageName }) {
     return children;
   }
 
+  // Filtrer les items de navigation en fonction du rôle et du statut d'affilié
+  let filteredNavigationItems = NAVIGATION_ITEMS.map(section => ({
+    ...section,
+    items: section.items.filter(item => {
+      // Masquer le menu Affiliation si l'utilisateur n'est pas affilié
+      if (item.title === "Affiliation" && !user?.isAffiliate) {
+        return false;
+      }
+      return true;
+    })
+  })).filter(section => section.items.length > 0); // Supprimer les sections vides
+
   const allNavigationItems = user?.role === 'admin'
-    ? [...NAVIGATION_ITEMS, ...ADMIN_ITEMS]
-    : NAVIGATION_ITEMS;
+    ? [...filteredNavigationItems, ...ADMIN_ITEMS]
+    : filteredNavigationItems;
 
   const subscriptionStatus = user?.subscriptionStatus;
   const isActive = subscriptionStatus === 'active' || user?.role === 'admin';

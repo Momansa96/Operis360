@@ -26,6 +26,7 @@ model User {
   sessions           Session[]
   
   // Système d'affiliation
+  isAffiliate        Boolean   @default(false) // Indique si l'utilisateur peut parrainer (commercial, etc.)
   referralCode       String?   @unique
   referredById       String?
   referredBy         User?     @relation("Referrals", fields: [referredById], references: [id])
@@ -33,6 +34,7 @@ model User {
 
   @@index([subscriptionStatus])
   @@index([referralCode])
+  @@index([isAffiliate])
 }
 
 model Account {

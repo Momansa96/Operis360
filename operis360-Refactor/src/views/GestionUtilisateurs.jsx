@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Users, CheckCircle2, Clock, XCircle, Search, Calendar, AlertTriangle } from "lucide-react";
+import { Users, CheckCircle2, Clock, XCircle, Search, Calendar, AlertTriangle, Share2 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { format, addMonths } from "date-fns";
@@ -112,6 +112,34 @@ export default function GestionUtilisateurs() {
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['all_users'] });
       toast.success(data.message || "Tous les comptes ont été activés");
+    }
+  });
+
+  const toggleAffiliateMutation = useMutation({
+    mutationFn: async (userId) => {
+      const response = await fetch('/api/admin/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'toggleAffiliate',
+          userId,
+          data: {}
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error('Erreur lors du changement de statut affilié');
+      }
+
+      return response.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['all_users'] });
+      toast.success(data.message);
+    },
+    onError: (error) => {
+      toast.error("Erreur lors du changement de statut affilié");
+      console.error(error);
     }
   });
 
@@ -313,6 +341,12 @@ export default function GestionUtilisateurs() {
                         {user.role === 'admin' && (
                           <Badge variant="outline" className="text-blue-600 border-blue-600">Admin</Badge>
                         )}
+                        {user.isAffiliate && (
+                          <Badge variant="outline" className="text-purple-600 border-purple-600">
+                            <Share2 className="w-3 h-3 mr-1" />
+                            Affilié
+                          </Badge>
+                        )}
                       </div>
                       <p className="text-sm text-slate-600">{user.email}</p>
                       {user.subscriptionExpiry && (
@@ -321,9 +355,40 @@ export default function GestionUtilisateurs() {
                           Fin d'abonnement: {format(new Date(user.subscriptionExpiry), 'dd/MM/yyyy')}
                         </p>
                       )}
+                      {user.isAffiliate && user.affiliateStats && (
+                        <div className="flex items-center gap-4 mt-2">
+                          <div className="text-xs">
+                            <span className="text-slate-500">Filleuls inscrits: </span>
+                            <span className="font-semibold text-purple-600">{user.affiliateStats.totalReferrals}</span>
+                          </div>
+                          <div className="text-xs">
+                            <span className="text-slate-500">Filleuls actifs: </span>
+                            <span className="font-semibold text-green-600">{user.affiliateStats.activeReferrals}</span>
+                          </div>
+                          {user.affiliateStats.pendingReferrals > 0 && (
+                            <div className="text-xs">
+                              <span className="text-slate-500">En attente: </span>
+                              <span className="font-semibold text-amber-600">{user.affiliateStats.pendingReferrals}</span>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className={user.isAffiliate 
+                          ? "border-purple-600 text-purple-600 hover:bg-purple-50" 
+                          : "border-slate-300 text-slate-600 hover:bg-slate-50"}
+                        onClick={() => toggleAffiliateMutation.mutate(user.id)}
+                        disabled={toggleAffiliateMutation.isPending}
+                        title={user.isAffiliate ? "Retirer le statut affilié" : "Activer comme affilié"}
+                      >
+                        <Share2 className="w-4 h-4" />
+                      </Button>
+
                       {(userStatus === 'pending' || !user.subscriptionStatus) && (
                         <Dialog open={dialogOpen && selectedUser?.id === user.id} onOpenChange={(open) => {
                           setDialogOpen(open);
