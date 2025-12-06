@@ -11,6 +11,13 @@ if (FEDAPAY_API_KEY) {
   FedaPay.setEnvironment(FEDAPAY_MODE as 'sandbox' | 'live');
 }
 
+/**
+ * Vérifier si FedaPay est configuré
+ */
+export function isFedaPayConfigured(): boolean {
+  return !!FEDAPAY_API_KEY;
+}
+
 // Types
 export interface CreateTransactionParams {
   amount: number;
@@ -83,6 +90,14 @@ export type SubscriptionPlanId = keyof typeof SUBSCRIPTION_PLANS;
 export async function createTransaction(
   params: CreateTransactionParams
 ): Promise<{ transaction: FedaPayTransaction; token: string; url: string }> {
+  // Vérifier que FedaPay est configuré
+  if (!FEDAPAY_API_KEY) {
+    throw new Error(
+      'Les clés API FedaPay ne sont pas configurées. ' +
+      'Veuillez définir FEDAPAY_API_KEY dans votre fichier .env'
+    );
+  }
+
   try {
     const transaction = await FedaPay.Transaction.create({
       amount: params.amount,

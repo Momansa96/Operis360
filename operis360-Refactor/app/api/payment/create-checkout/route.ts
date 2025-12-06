@@ -7,6 +7,7 @@ import {
   getPlanAmount,
   getPlanDetails,
   calculateExpiryDate,
+  isFedaPayConfigured,
 } from '@/lib/fedapay';
 import type { CreateCheckoutRequest, CreateCheckoutResponse } from '@/types/payment';
 
@@ -24,6 +25,17 @@ export async function POST(req: NextRequest) {
     const userId = session.user.id;
     const body: CreateCheckoutRequest = await req.json();
     const { plan } = body;
+
+    // Vérifier que FedaPay est configuré
+    if (!isFedaPayConfigured()) {
+      return NextResponse.json(
+        { 
+          error: 'Service de paiement non configuré',
+          details: 'Les clés API FedaPay ne sont pas configurées. Veuillez contacter l\'administrateur.'
+        },
+        { status: 503 }
+      );
+    }
 
     // Valider le plan
     if (!plan || !isValidPlan(plan)) {
