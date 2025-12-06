@@ -3,6 +3,7 @@
   "/admin/affiliates/page": "app/admin/affiliates/page.js",
   "/api/achats-fournisseur/route": "app/api/achats-fournisseur/route.js",
   "/api/admin/affiliates/route": "app/api/admin/affiliates/route.js",
+  "/api/admin/users/route": "app/api/admin/users/route.js",
   "/api/auth/[...nextauth]/route": "app/api/auth/[...nextauth]/route.js",
   "/api/clients/route": "app/api/clients/route.js",
   "/api/configuration/route": "app/api/configuration/route.js",
@@ -10,6 +11,7 @@
   "/api/factures/route": "app/api/factures/route.js",
   "/api/fournisseurs/route": "app/api/fournisseurs/route.js",
   "/api/produits/route": "app/api/produits/route.js",
+  "/gestion-utilisateurs/page": "app/gestion-utilisateurs/page.js",
   "/login/page": "app/login/page.js",
   "/page": "app/page.js",
   "/tableau-bord-general/page": "app/tableau-bord-general/page.js"

@@ -36,11 +36,6 @@ export async function GET(req: NextRequest) {
         subscriptionExpiry: true,
         createdAt: true,
         updatedAt: true,
-        _count: {
-          select: {
-            referrals: true, // Total des filleuls
-          }
-        }
       },
       orderBy: {
         createdAt: 'desc',
@@ -56,6 +51,13 @@ export async function GET(req: NextRequest) {
             affiliateStats: null
           };
         }
+
+        // Compter le total des filleuls
+        const totalCount = await prisma.referral.count({
+          where: {
+            referrerId: user.id,
+          }
+        });
 
         // Compter les filleuls convertis (actifs)
         const convertedCount = await prisma.referral.count({
@@ -76,7 +78,7 @@ export async function GET(req: NextRequest) {
         return {
           ...user,
           affiliateStats: {
-            totalReferrals: user._count.referrals,
+            totalReferrals: totalCount,
             activeReferrals: convertedCount,
             pendingReferrals: pendingCount
           }
