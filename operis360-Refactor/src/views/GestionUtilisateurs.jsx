@@ -341,7 +341,12 @@ export default function GestionUtilisateurs() {
                         {user.role === 'admin' && (
                           <Badge variant="outline" className="text-blue-600 border-blue-600">Admin</Badge>
                         )}
-                        {user.isAffiliate && (
+                        {user.role === 'commercial' && (
+                          <Badge variant="outline" className="text-orange-600 border-orange-600 font-semibold">
+                            Commercial
+                          </Badge>
+                        )}
+                        {user.isAffiliate && user.role !== 'commercial' && (
                           <Badge variant="outline" className="text-purple-600 border-purple-600">
                             <Share2 className="w-3 h-3 mr-1" />
                             Affilié
