@@ -34,6 +34,8 @@ const PLANS = [
 ];
 
 export default function HomePage() {
+  const { data: session } = useSession();
+  
   // SEO: Gestion des balises meta
   useEffect(() => {
     document.title = "Operis360 - Logiciel de Gestion d'Entreprise en Afrique";
