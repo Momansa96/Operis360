@@ -5,7 +5,7 @@ import * as React from "react"
 import type { ToastActionElement, ToastProps } from "@/components/ui/toast"
 
 const TOAST_LIMIT = 20
-const TOAST_REMOVE_DELAY = 1000000
+const TOAST_REMOVE_DELAY = 1000 // 1 seconde après la fermeture
 
 type ToasterToast = ToastProps & {
   id: string
@@ -157,6 +157,11 @@ function toast({ ...props }: Toast) {
       },
     },
   })
+
+  // Auto-fermer après 3 secondes
+  setTimeout(() => {
+    dismiss()
+  }, 3000)
 
   return {
     id: id,
