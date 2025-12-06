@@ -61,36 +61,48 @@ export default function Checkout() {
 
       console.log('✅ FedaPay est chargé !');
       console.log('🚀 Initialisation de la modal FedaPay...');
+      
+      // Vérifier les méthodes disponibles de FedaPay
+      console.log('📚 Méthodes FedaPay disponibles:', Object.keys(window.FedaPay));
 
-      // Ouvrir la modal de paiement FedaPay
-      window.FedaPay.init({
-        public_key: data.publicKey,
-        transaction: {
-          amount: data.amount,
-          description: `Abonnement Operis360 - 12 mois`,
-        },
-        customer: {
-          firstname: user?.name || 'Utilisateur',
-          lastname: '',
-          email: user?.email,
-        },
-        onComplete(transaction) {
-          console.log('✅ Paiement complété:', transaction);
-          toast.success('Paiement réussi ! Redirection...');
-          
-          // Rediriger vers la page de succès
-          setTimeout(() => {
-            router.push(`/payment-success?transaction_id=${data.transactionId}`);
-          }, 1500);
-        },
-        onError(error) {
-          console.error('❌ Erreur paiement:', error);
-          toast.error('Erreur lors du paiement. Veuillez réessayer.');
-          setProcessing(false);
-        },
-      });
-
-      console.log('✅ FedaPay.init() appelé avec succès !');
+      try {
+        // Ouvrir la modal de paiement FedaPay
+        const fedapayConfig = {
+          public_key: data.publicKey,
+          transaction: {
+            amount: data.amount,
+            description: `Abonnement Operis360 - 12 mois`,
+          },
+          customer: {
+            firstname: user?.name || 'Utilisateur',
+            lastname: '',
+            email: user?.email,
+          },
+          onComplete(transaction) {
+            console.log('✅ Paiement complété:', transaction);
+            toast.success('Paiement réussi ! Redirection...');
+            
+            // Rediriger vers la page de succès
+            setTimeout(() => {
+              router.push(`/payment-success?transaction_id=${data.transactionId}`);
+            }, 1500);
+          },
+          onError(error) {
+            console.error('❌ Erreur paiement:', error);
+            toast.error('Erreur lors du paiement. Veuillez réessayer.');
+            setProcessing(false);
+          },
+        };
+        
+        console.log('📦 Configuration FedaPay:', fedapayConfig);
+        
+        window.FedaPay.init(fedapayConfig);
+        
+        console.log('✅ FedaPay.init() appelé avec succès !');
+      } catch (initError) {
+        console.error('❌ Erreur lors de l\'appel à FedaPay.init():', initError);
+        throw initError;
+      }
 
       // Réactiver le bouton après un délai (au cas où l'utilisateur ferme la modal)
       setTimeout(() => {
