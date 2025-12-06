@@ -2,12 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import {
-  createTransaction,
   isValidPlan,
   getPlanAmount,
   getPlanDetails,
   calculateExpiryDate,
-  isFedaPayConfigured,
 } from '@/lib/fedapay';
 import type { CreateCheckoutRequest, CreateCheckoutResponse } from '@/types/payment';
 
@@ -26,21 +24,10 @@ export async function POST(req: NextRequest) {
     const body: CreateCheckoutRequest = await req.json();
     const { plan } = body;
 
-    // Vérifier que FedaPay est configuré
-    if (!isFedaPayConfigured()) {
-      return NextResponse.json(
-        { 
-          error: 'Service de paiement non configuré',
-          details: 'Les clés API FedaPay ne sont pas configurées. Veuillez contacter l\'administrateur.'
-        },
-        { status: 503 }
-      );
-    }
-
     // Valider le plan
     if (!plan || !isValidPlan(plan)) {
       return NextResponse.json(
-        { error: 'Plan invalide. Choisissez "monthly" ou "annual".' },
+        { error: 'Plan invalide. Choisissez "monthly", "annual" ou "fixed".' },
         { status: 400 }
       );
     }
@@ -72,12 +59,12 @@ export async function POST(req: NextRequest) {
     });
 
     if (pendingTransaction) {
-      // Retourner la transaction en cours si elle existe toujours
+      // Retourner la transaction en cours
       return NextResponse.json({
-        checkoutUrl: pendingTransaction.fedapayCheckoutUrl || '',
         transactionId: pendingTransaction.id,
         amount: pendingTransaction.amount,
         currency: pendingTransaction.currency,
+        publicKey: process.env.NEXT_PUBLIC_FEDAPAY_PUBLIC_KEY || '',
         message: 'Vous avez déjà un paiement en cours',
       } as CreateCheckoutResponse);
     }
@@ -100,37 +87,12 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // Créer la transaction FedaPay
-    const callbackUrl = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/payment-success?transaction_id=${dbTransaction.id}`;
-    
-    const fedapayTransaction = await createTransaction({
-      amount,
-      currency: 'XOF',
-      description: `Abonnement ${planDetails.name} - Operis360`,
-      customer: {
-        firstname: user.name || 'Utilisateur',
-        email: user.email,
-      },
-      callback_url: callbackUrl,
-    });
-
-    // Mettre à jour la transaction avec les informations FedaPay
-    await prisma.transaction.update({
-      where: { id: dbTransaction.id },
-      data: {
-        fedapayTransactionId: fedapayTransaction.transaction.id.toString(),
-        fedapayReference: fedapayTransaction.transaction.reference,
-        fedapayCheckoutUrl: fedapayTransaction.url,
-        fedapayCustomerId: fedapayTransaction.transaction.customer_id?.toString(),
-      },
-    });
-
-    // Retourner l'URL de checkout
+    // Retourner les infos pour initialiser FedaPay côté client
     const response: CreateCheckoutResponse = {
-      checkoutUrl: fedapayTransaction.url,
       transactionId: dbTransaction.id,
       amount,
       currency: 'XOF',
+      publicKey: process.env.NEXT_PUBLIC_FEDAPAY_PUBLIC_KEY || '',
     };
 
     return NextResponse.json(response);

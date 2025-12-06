@@ -227,6 +227,15 @@ type RouteHandlerConfig<Route extends AppRouteHandlerRoutes = AppRouteHandlerRou
   type __Unused = __Check
 }
 
+// Validate ../../../app/payment/callback/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/payment/callback">> = Specific
+  const handler = {} as typeof import("../../../app/payment/callback/page.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
 // Validate ../../../app/pending-activation/page.tsx
 {
   type __IsExpected<Specific extends AppPageConfig<"/pending-activation">> = Specific
@@ -645,6 +654,42 @@ type RouteHandlerConfig<Route extends AppRouteHandlerRoutes = AppRouteHandlerRou
 {
   type __IsExpected<Specific extends RouteHandlerConfig<"/api/paiements">> = Specific
   const handler = {} as typeof import("../../../app/api/paiements/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../../app/api/payment/create-checkout/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/payment/create-checkout">> = Specific
+  const handler = {} as typeof import("../../../app/api/payment/create-checkout/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../../app/api/payment/history/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/payment/history">> = Specific
+  const handler = {} as typeof import("../../../app/api/payment/history/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../../app/api/payment/transaction/[id]/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/payment/transaction/[id]">> = Specific
+  const handler = {} as typeof import("../../../app/api/payment/transaction/[id]/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../../app/api/payment/webhook/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/payment/webhook">> = Specific
+  const handler = {} as typeof import("../../../app/api/payment/webhook/route.js")
   type __Check = __IsExpected<typeof handler>
   // @ts-ignore
   type __Unused = __Check

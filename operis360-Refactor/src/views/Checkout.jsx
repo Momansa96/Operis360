@@ -23,7 +23,7 @@ export default function Checkout() {
     setProcessing(true);
 
     try {
-      // Appeler l'API FedaPay pour créer une session de paiement
+      // Créer la transaction en base de données
       const response = await fetch('/api/payment/create-checkout', {
         method: 'POST',
         headers: {
@@ -38,8 +38,43 @@ export default function Checkout() {
         throw new Error(data.error || 'Erreur lors de la création du paiement');
       }
 
-      // Rediriger vers FedaPay
-      window.location.href = data.checkoutUrl;
+      // Initialiser FedaPay avec le CDN
+      if (typeof window.FedaPay === 'undefined') {
+        throw new Error('FedaPay n\'est pas chargé. Veuillez rafraîchir la page.');
+      }
+
+      // Ouvrir la modal de paiement FedaPay
+      window.FedaPay.init({
+        public_key: process.env.NEXT_PUBLIC_FEDAPAY_PUBLIC_KEY || data.publicKey,
+        transaction: {
+          amount: data.amount,
+          description: `Abonnement Operis360 - 12 mois`,
+        },
+        customer: {
+          firstname: user?.name || 'Utilisateur',
+          lastname: '',
+          email: user?.email,
+        },
+        onComplete(transaction) {
+          console.log('Paiement complété:', transaction);
+          toast.success('Paiement réussi ! Redirection...');
+          
+          // Rediriger vers la page de succès
+          setTimeout(() => {
+            router.push(`/payment-success?transaction_id=${data.transactionId}`);
+          }, 1500);
+        },
+        onError(error) {
+          console.error('Erreur paiement:', error);
+          toast.error('Erreur lors du paiement. Veuillez réessayer.');
+          setProcessing(false);
+        },
+      });
+
+      // Réactiver le bouton après un délai (au cas où l'utilisateur ferme la modal)
+      setTimeout(() => {
+        setProcessing(false);
+      }, 2000);
 
     } catch (error) {
       console.error("Erreur paiement:", error);
