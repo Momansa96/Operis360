@@ -89,7 +89,7 @@ export async function POST(req: NextRequest) {
     });
 
     // Créer la transaction FedaPay
-    const callbackUrl = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/payment/callback?transaction_id=${dbTransaction.id}`;
+    const callbackUrl = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/payment-success?transaction_id=${dbTransaction.id}`;
     
     const fedapayTransaction = await createTransaction({
       amount,

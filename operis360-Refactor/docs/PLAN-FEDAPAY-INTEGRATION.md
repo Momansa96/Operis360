@@ -6,14 +6,18 @@ Permettre aux utilisateurs de souscrire automatiquement à un abonnement payant 
 
 ## 📋 Vue d'ensemble
 
-### Flux utilisateur cible
+### Flux utilisateur implémenté
 
 1. **Inscription** → Utilisateur crée son compte (statut: `pending`)
-2. **Redirection** → Accès à la page de choix d'abonnement (`/pricing`)
-3. **Sélection** → Choix du plan (Mensuel / Annuel)
-4. **Paiement** → Redirection vers FedaPay pour le paiement
-5. **Confirmation** → Webhook FedaPay notifie le paiement
-6. **Activation** → Compte automatiquement activé (statut: `active`)
+2. **Redirection automatique** → Vers `/checkout` (24 000 FCFA / 12 mois)
+3. **Affichage** → Récapitulatif de l'abonnement avec fonctionnalités
+4. **Paiement** → Clic sur "Procéder au paiement" → Création session FedaPay
+5. **Redirection** → Vers la page de paiement FedaPay (Mobile Money ou Carte)
+6. **Transaction** → Utilisateur paie via MTN, Moov, TMoney ou Carte bancaire
+7. **Webhook** → FedaPay notifie le serveur du paiement réussi
+8. **Activation automatique** → Compte activé + Email de confirmation
+9. **Retour** → Redirection vers `/payment-success` avec détails
+10. **Accès** → L'utilisateur peut accéder à toutes les fonctionnalités
 
 ### Technologies
 
@@ -37,10 +41,11 @@ FEDAPAY_WEBHOOK_SECRET=whsec_xxx
 FEDAPAY_MODE=sandbox  # ou production
 ```
 
-#### Plans tarifaires
+#### Plans tarifaires implémentés
 
-- **Plan Mensuel** : 5 000 FCFA / mois
-- **Plan Annuel** : 50 000 FCFA / an (économie de ~17%)
+- **Plan Fixe (actuel)** : 24 000 FCFA / an (utilisé dans /checkout)
+- **Plan Mensuel** : 5 000 FCFA / mois (pour future évolution)
+- **Plan Annuel** : 50 000 FCFA / an (pour future évolution)
 
 ---
 
