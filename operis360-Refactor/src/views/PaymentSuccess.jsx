@@ -19,10 +19,19 @@ export default function PaymentSuccess() {
   const transactionId = searchParams.get('transaction_id') || searchParams.get('id');
 
   useEffect(() => {
+    console.log('🎬 [PaymentSuccess] useEffect démarré');
+    console.log('📝 [PaymentSuccess] Transaction ID:', transactionId);
+    console.log('🔒 [PaymentSuccess] hasPolled.current:', hasPolled.current);
+    
     // Ne lancer le polling qu'une seule fois
-    if (hasPolled.current) return;
+    if (hasPolled.current) {
+      console.log('⚠️ [PaymentSuccess] Polling déjà effectué, skip');
+      return;
+    }
     hasPolled.current = true;
+    
     if (!transactionId) {
+      console.log('❌ [PaymentSuccess] Pas de transaction ID');
       setError('ID de transaction manquant');
       setChecking(false);
       return;
@@ -37,6 +46,7 @@ export default function PaymentSuccess() {
       if (!isMounted) return;
 
       try {
+        console.log('🔍 [PaymentSuccess] Vérification du statut...');
         const response = await fetch(`/api/payment/transaction/${transactionId}`);
         const data = await response.json();
 
@@ -46,17 +56,24 @@ export default function PaymentSuccess() {
 
         if (!isMounted) return;
 
+        console.log('📊 [PaymentSuccess] Statut de la transaction:', data.status);
         setTransaction(data);
 
         // Si la transaction est complétée, arrêter le polling immédiatement
         if (data.status === 'completed') {
+          console.log('✅ [PaymentSuccess] Transaction complétée détectée !');
+          console.log('🛑 [PaymentSuccess] Arrêt du polling...');
           setChecking(false);
           if (interval) clearInterval(interval);
-          // Rafraîchir la session en arrière-plan (ne pas bloquer)
-          update().catch(err => console.error('Erreur refresh session:', err));
           
+          console.log('🔄 [PaymentSuccess] Rafraîchissement de la session...');
+          // Rafraîchir la session en arrière-plan (ne pas bloquer)
+          update().catch(err => console.error('❌ Erreur refresh session:', err));
+          
+          console.log('⏱️ [PaymentSuccess] Redirection programmée dans 3 secondes...');
           // Redirection automatique vers le dashboard après 3 secondes
           setTimeout(() => {
+            console.log('🚀 [PaymentSuccess] REDIRECTION MAINTENANT vers /tableau-bord-general');
             router.push('/tableau-bord-general');
           }, 3000);
           
@@ -87,19 +104,24 @@ export default function PaymentSuccess() {
     };
 
     // Vérifier immédiatement
+    console.log('🚀 [PaymentSuccess] Démarrage de la vérification immédiate');
     checkTransactionStatus();
 
     // Puis vérifier toutes les 5 secondes pendant 100 secondes max
+    console.log('⏰ [PaymentSuccess] Configuration de l\'intervalle de polling (5s)');
     interval = setInterval(() => {
       if (currentPollingCount < 20) {
+        console.log(`🔄 [PaymentSuccess] Polling ${currentPollingCount + 1}/20`);
         checkTransactionStatus();
       } else {
+        console.log('⏰ [PaymentSuccess] Délai max atteint (100s)');
         clearInterval(interval);
       }
     }, 5000);
 
     // Cleanup à la destruction du composant
     return () => {
+      console.log('🧹 [PaymentSuccess] Cleanup du composant');
       isMounted = false;
       if (interval) clearInterval(interval);
     };
