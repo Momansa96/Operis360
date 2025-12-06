@@ -686,6 +686,15 @@ type RouteHandlerConfig<Route extends AppRouteHandlerRoutes = AppRouteHandlerRou
   type __Unused = __Check
 }
 
+// Validate ../../../app/api/payment/update-transaction/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/payment/update-transaction">> = Specific
+  const handler = {} as typeof import("../../../app/api/payment/update-transaction/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
 // Validate ../../../app/api/payment/webhook/route.ts
 {
   type __IsExpected<Specific extends RouteHandlerConfig<"/api/payment/webhook">> = Specific

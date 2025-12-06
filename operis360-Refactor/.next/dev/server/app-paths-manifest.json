@@ -1,6 +1,8 @@
 {
   "/api/auth/[...nextauth]/route": "app/api/auth/[...nextauth]/route.js",
   "/api/payment/create-checkout/route": "app/api/payment/create-checkout/route.js",
+  "/api/payment/transaction/[id]/route": "app/api/payment/transaction/[id]/route.js",
+  "/api/payment/update-transaction/route": "app/api/payment/update-transaction/route.js",
   "/checkout/page": "app/checkout/page.js",
   "/payment-success/page": "app/payment-success/page.js"
 }
