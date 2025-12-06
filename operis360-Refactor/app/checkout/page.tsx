@@ -1,3 +1,10 @@
+import Checkout from '@/views/Checkout';
+
+export default function CheckoutPage() {
+  return <Checkout />;
+}
+
+/* ANCIEN CODE - MAINTENANT DANS src/views/Checkout.jsx
 'use client';
 
 import React, { useState } from "react";
@@ -13,7 +20,7 @@ import { toast } from "sonner";
 
 const PLAN_PRICE = 24000; // Prix unique de 24000 FCFA pour 12 mois
 
-export default function Checkout() {
+function CheckoutOld() {
   const router = useRouter();
   const [processing, setProcessing] = useState(false);
   const { data: session } = useSession();
@@ -262,3 +269,4 @@ export default function Checkout() {
     </div>
   );
 }
+*/
