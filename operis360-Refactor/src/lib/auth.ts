@@ -81,7 +81,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     }),
   ],
   callbacks: {
-    async jwt({ token, user, trigger }) {
+    async jwt({ token, user, trigger, session }) {
       if (user) {
         token.id = user.id;
         token.role = user.role;
@@ -91,10 +91,13 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         token.lastChecked = Date.now();
       }
 
+      // Si trigger === 'update', rafraîchir immédiatement depuis la DB
+      const forceRefresh = trigger === 'update';
+
       // Rafraîchir les données d'abonnement depuis la DB toutes les 1 minute
       // Cela permet de synchroniser le statut si l'admin l'a changé, sans surcharger la DB
       const REFRESH_INTERVAL = 1 * 60 * 1000; // 1 minute en millisecondes
-      const shouldRefresh = !token.lastChecked || (Date.now() - (token.lastChecked as number)) > REFRESH_INTERVAL;
+      const shouldRefresh = forceRefresh || !token.lastChecked || (Date.now() - (token.lastChecked as number)) > REFRESH_INTERVAL;
 
       if (token.id && shouldRefresh) {
         try {

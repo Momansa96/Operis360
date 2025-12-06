@@ -65,8 +65,13 @@ export default function PaymentSuccess() {
           if (intervalRef.current) clearInterval(intervalRef.current);
           
           console.log('🔄 [PaymentSuccess] Rafraîchissement de la session...');
-          // Rafraîchir la session en arrière-plan (ne pas bloquer)
-          update().catch(err => console.error('❌ Erreur refresh session:', err));
+          // Rafraîchir la session AVANT la redirection
+          try {
+            await update();
+            console.log('✅ [PaymentSuccess] Session rafraîchie avec succès');
+          } catch (err) {
+            console.error('❌ Erreur refresh session:', err);
+          }
           
           console.log('⏱️ [PaymentSuccess] Redirection programmée dans 3 secondes...');
           // Redirection automatique vers le dashboard après 3 secondes

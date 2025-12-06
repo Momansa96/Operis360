@@ -164,9 +164,29 @@ const ADMIN_ITEMS = [
 export default function Layout({ children, currentPageName }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { data: session, status } = useSession();
+  const { data: session, status, update } = useSession();
   const loading = status === "loading";
   const user = session?.user;
+  const [sessionRefreshed, setSessionRefreshed] = useState(false);
+
+  // Rafraîchir la session une seule fois au montage si nécessaire
+  useEffect(() => {
+    const refreshSession = async () => {
+      if (!sessionRefreshed && user && user.subscriptionStatus !== 'active' && user.role !== 'admin') {
+        setSessionRefreshed(true);
+        try {
+          console.log('🔄 [Layout] Rafraîchissement de la session...');
+          await update();
+        } catch (err) {
+          console.error('❌ [Layout] Erreur lors du rafraîchissement de la session:', err);
+        }
+      }
+    };
+
+    if (!loading) {
+      refreshSession();
+    }
+  }, [loading, user, update, sessionRefreshed]);
 
   useEffect(() => {
     // Redirect to login page if not authenticated and trying to access protected pages
