@@ -25,8 +25,14 @@ export default function PaymentSuccess() {
       return;
     }
 
+    let isMounted = true;
+    let interval = null;
+    let currentPollingCount = 0;
+
     // Fonction pour vérifier le statut de la transaction
     const checkTransactionStatus = async () => {
+      if (!isMounted) return;
+
       try {
         const response = await fetch(`/api/payment/transaction/${transactionId}`);
         const data = await response.json();
@@ -35,22 +41,38 @@ export default function PaymentSuccess() {
           throw new Error(data.error || 'Erreur lors de la récupération de la transaction');
         }
 
+        if (!isMounted) return;
+
         setTransaction(data);
 
-        // Si la transaction est complétée, rafraîchir la session
+        // Si la transaction est complétée, rafraîchir la session et arrêter le polling
         if (data.status === 'completed') {
           await update();
           setChecking(false);
-        } else if (data.status === 'failed') {
+          if (interval) clearInterval(interval);
+          return;
+        } 
+        
+        // Si la transaction a échoué, arrêter le polling
+        if (data.status === 'failed') {
           setChecking(false);
-        } else if (pollingCount >= 20) {
-          // Arrêter après 20 tentatives (100 secondes)
+          if (interval) clearInterval(interval);
+          return;
+        }
+
+        // Si on a atteint le nombre max de tentatives, arrêter
+        currentPollingCount++;
+        if (currentPollingCount >= 20) {
           setChecking(false);
+          if (interval) clearInterval(interval);
         }
       } catch (error) {
         console.error('Erreur vérification transaction:', error);
-        setError(error.message);
-        setChecking(false);
+        if (isMounted) {
+          setError(error.message);
+          setChecking(false);
+        }
+        if (interval) clearInterval(interval);
       }
     };
 
@@ -58,20 +80,20 @@ export default function PaymentSuccess() {
     checkTransactionStatus();
 
     // Puis vérifier toutes les 5 secondes pendant 100 secondes max
-    const interval = setInterval(() => {
-      setPollingCount(prev => {
-        const newCount = prev + 1;
-        if (newCount < 20) {
-          checkTransactionStatus();
-        } else {
-          clearInterval(interval);
-        }
-        return newCount;
-      });
+    interval = setInterval(() => {
+      if (currentPollingCount < 20) {
+        checkTransactionStatus();
+      } else {
+        clearInterval(interval);
+      }
     }, 5000);
 
-    return () => clearInterval(interval);
-  }, [transactionId, update]);
+    // Cleanup à la destruction du composant
+    return () => {
+      isMounted = false;
+      if (interval) clearInterval(interval);
+    };
+  }, [transactionId]); // Enlever 'update' des dépendances
 
   if (error) {
     return (
