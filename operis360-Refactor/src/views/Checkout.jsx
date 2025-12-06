@@ -23,7 +23,9 @@ export default function Checkout() {
     setProcessing(true);
 
     try {
-      // Créer la transaction en base de données
+      console.log('🚀 Création de la transaction de paiement...');
+      
+      // Créer la transaction et obtenir l'URL de paiement FedaPay
       const response = await fetch('/api/payment/create-checkout', {
         method: 'POST',
         headers: {
@@ -38,79 +40,27 @@ export default function Checkout() {
         throw new Error(data.error || 'Erreur lors de la création du paiement');
       }
 
-      // Vérifier que la clé publique est disponible
-      if (!data.publicKey) {
-        throw new Error('Clé publique FedaPay non configurée. Veuillez contacter l\'administrateur.');
-      }
-
-      console.log('✅ Données reçues de l\'API:', {
-        publicKey: data.publicKey.substring(0, 20) + '...',
-        amount: data.amount,
+      console.log('✅ Transaction créée:', {
         transactionId: data.transactionId,
+        amount: data.amount,
+        hasCheckoutUrl: !!data.checkoutUrl,
       });
 
-      // Vérifier que le script FedaPay est chargé
-      console.log('🔍 Vérification du script FedaPay...');
-      console.log('  - window.FedaPay existe ?', typeof window.FedaPay !== 'undefined' ? '✅ OUI' : '❌ NON');
-      
-      if (typeof window.FedaPay === 'undefined') {
-        console.error('❌ Le script FedaPay n\'est pas chargé !');
-        console.log('💡 Solution: Le script devrait être dans <head> de app/layout.tsx');
-        throw new Error('FedaPay n\'est pas chargé. Veuillez rafraîchir la page.');
+      // Vérifier que l'URL de paiement est disponible
+      if (!data.checkoutUrl) {
+        throw new Error('URL de paiement non disponible. Veuillez réessayer.');
       }
 
-      console.log('✅ FedaPay est chargé !');
-      console.log('🚀 Initialisation de la modal FedaPay...');
+      // Afficher un message et rediriger vers FedaPay
+      toast.info('Redirection vers la page de paiement sécurisée...');
       
-      // Vérifier les méthodes disponibles de FedaPay
-      console.log('📚 Méthodes FedaPay disponibles:', Object.keys(window.FedaPay));
-
-      try {
-        // Ouvrir la modal de paiement FedaPay
-        const fedapayConfig = {
-          public_key: data.publicKey,
-          transaction: {
-            amount: data.amount,
-            description: `Abonnement Operis360 - 12 mois`,
-          },
-          customer: {
-            firstname: user?.name || 'Utilisateur',
-            lastname: '',
-            email: user?.email,
-          },
-          onComplete(transaction) {
-            console.log('✅ Paiement complété:', transaction);
-            toast.success('Paiement réussi ! Redirection...');
-            
-            // Rediriger vers la page de succès
-            setTimeout(() => {
-              router.push(`/payment-success?transaction_id=${data.transactionId}`);
-            }, 1500);
-          },
-          onError(error) {
-            console.error('❌ Erreur paiement:', error);
-            toast.error('Erreur lors du paiement. Veuillez réessayer.');
-            setProcessing(false);
-          },
-        };
-        
-        console.log('📦 Configuration FedaPay:', fedapayConfig);
-        
-        window.FedaPay.init(fedapayConfig);
-        
-        console.log('✅ FedaPay.init() appelé avec succès !');
-      } catch (initError) {
-        console.error('❌ Erreur lors de l\'appel à FedaPay.init():', initError);
-        throw initError;
-      }
-
-      // Réactiver le bouton après un délai (au cas où l'utilisateur ferme la modal)
-      setTimeout(() => {
-        setProcessing(false);
-      }, 2000);
+      console.log('🌐 Redirection vers FedaPay...');
+      
+      // Redirection vers la page de paiement FedaPay hébergée
+      window.location.href = data.checkoutUrl;
 
     } catch (error) {
-      console.error("Erreur paiement:", error);
+      console.error("❌ Erreur paiement:", error);
       toast.error(error.message || "Erreur lors de l'initialisation du paiement. Veuillez réessayer.");
       setProcessing(false);
     }

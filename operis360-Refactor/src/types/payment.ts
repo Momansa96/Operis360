@@ -13,7 +13,7 @@ export interface CreateCheckoutResponse {
   transactionId: string;
   amount: number;
   currency: string;
-  publicKey: string;
+  checkoutUrl: string;
   message?: string;
 }
 
