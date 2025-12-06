@@ -46,6 +46,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           return null;
         }
 
+        // Empêcher la connexion des comptes commerciaux (affiliés sans email vérifié)
+        if (user.isAffiliate && !user.emailVerified) {
+          return null;
+        }
+
         const isPasswordValid = await bcrypt.compare(
           credentials.password as string,
           user.password

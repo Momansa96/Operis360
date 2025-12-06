@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createPageUrl } from "@/utils";
 import { useSession, signOut } from "next-auth/react";
-import { LayoutDashboard, FileText, ShoppingCart, Users as UsersIcon, Package, FileText as FileTextIcon, CreditCard, Truck, ShoppingBag, DollarSign, PieChart, Settings, TrendingDown, LogOut, User, Shield, Landmark, Upload, Share2 } from "lucide-react";
+import { LayoutDashboard, FileText, ShoppingCart, Users as UsersIcon, Package, FileText as FileTextIcon, CreditCard, Truck, ShoppingBag, DollarSign, PieChart, Settings, TrendingDown, LogOut, User, Shield, Landmark, Upload, Share2, UserCog } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -141,6 +141,11 @@ const ADMIN_ITEMS = [
         title: "Gestion Utilisateurs",
         url: createPageUrl("GestionUtilisateurs"),
         icon: Shield,
+      },
+      {
+        title: "Comptes Commerciaux",
+        url: "/admin/affiliates",
+        icon: UserCog,
       },
     ]
   }
