@@ -17,19 +17,29 @@ export default function PaymentSuccess() {
   const hasPolled = React.useRef(false);
   const isMountedRef = React.useRef(true);
   const intervalRef = React.useRef(null);
+  const lastTransactionId = React.useRef(null);
 
   const transactionId = searchParams.get('transaction_id') || searchParams.get('id');
+  
+  // Réinitialiser hasPolled si le transactionId change
+  if (transactionId !== lastTransactionId.current) {
+    console.log('🔄 [PaymentSuccess] Nouvelle transaction détectée, reset hasPolled');
+    hasPolled.current = false;
+    lastTransactionId.current = transactionId;
+  }
 
   useEffect(() => {
     console.log('🎬 [PaymentSuccess] useEffect démarré');
     console.log('📝 [PaymentSuccess] Transaction ID:', transactionId);
     console.log('🔒 [PaymentSuccess] hasPolled.current:', hasPolled.current);
     
-    // Ne lancer le polling qu'une seule fois
+    // Réinitialiser hasPolled si le transactionId change (nouveau paiement)
     if (hasPolled.current) {
       console.log('⚠️ [PaymentSuccess] Polling déjà effectué, skip');
       return;
     }
+    
+    console.log('✅ [PaymentSuccess] Premier polling pour cette transaction');
     hasPolled.current = true;
     
     if (!transactionId) {
@@ -101,9 +111,15 @@ export default function PaymentSuccess() {
           if (intervalRef.current) clearInterval(intervalRef.current);
         }
       } catch (error) {
-        console.error('Erreur vérification transaction:', error);
+        console.error('❌ [PaymentSuccess] Erreur vérification transaction:', error);
+        console.error('❌ [PaymentSuccess] Détails:', error.message);
         if (isMountedRef.current) {
-          setError(error.message);
+          // Si erreur 403, c'est un problème d'authentification
+          if (error.message === 'Accès refusé') {
+            setError('Session expirée. Veuillez vous reconnecter.');
+          } else {
+            setError(error.message);
+          }
           setChecking(false);
         }
         if (intervalRef.current) clearInterval(intervalRef.current);
