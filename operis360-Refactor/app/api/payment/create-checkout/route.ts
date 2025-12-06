@@ -11,6 +11,13 @@ import type { CreateCheckoutRequest, CreateCheckoutResponse } from '@/types/paym
 
 export async function POST(req: NextRequest) {
   try {
+    // LOG: Vérifier les variables d'environnement
+    console.log('🔍 Variables FedaPay disponibles:');
+    console.log('  - NEXT_PUBLIC_FEDAPAY_PUBLIC_KEY:', process.env.NEXT_PUBLIC_FEDAPAY_PUBLIC_KEY ? '✅ Définie (' + process.env.NEXT_PUBLIC_FEDAPAY_PUBLIC_KEY.substring(0, 20) + '...)' : '❌ Non définie');
+    console.log('  - FEDAPAY_WEBHOOK_SECRET:', process.env.FEDAPAY_WEBHOOK_SECRET ? '✅ Définie' : '❌ Non définie');
+    console.log('  - FEDAPAY_MODE:', process.env.FEDAPAY_MODE || 'sandbox (par défaut)');
+    console.log('  - NEXT_PUBLIC_APP_URL:', process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000 (par défaut)');
+    
     // Vérifier l'authentification
     const session = await auth();
     if (!session?.user?.id) {
