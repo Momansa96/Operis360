@@ -23,15 +23,15 @@ export default function Checkout() {
     setProcessing(true);
 
     try {
-      console.log('🚀 Création de la transaction de paiement...');
+      console.log('🚀 Enregistrement de la transaction en base de données...');
       
-      // Créer la transaction et obtenir l'URL de paiement FedaPay
+      // Créer une transaction en DB pour le suivi
       const response = await fetch('/api/payment/create-checkout', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ plan: 'fixed' }), // Plan fixe à 24000 FCFA
+        body: JSON.stringify({ plan: 'fixed' }),
       });
 
       const data = await response.json();
@@ -40,24 +40,50 @@ export default function Checkout() {
         throw new Error(data.error || 'Erreur lors de la création du paiement');
       }
 
-      console.log('✅ Transaction créée:', {
-        transactionId: data.transactionId,
-        amount: data.amount,
-        hasCheckoutUrl: !!data.checkoutUrl,
-      });
+      console.log('✅ Transaction enregistrée:', data.transactionId);
 
-      // Vérifier que l'URL de paiement est disponible
-      if (!data.checkoutUrl) {
-        throw new Error('URL de paiement non disponible. Veuillez réessayer.');
+      // Vérifier que FedaPay Checkout.js est chargé
+      if (typeof window.FedaPay === 'undefined') {
+        throw new Error('FedaPay Checkout.js n\'est pas chargé. Veuillez rafraîchir la page.');
       }
 
-      // Afficher un message et rediriger vers FedaPay
-      toast.info('Redirection vers la page de paiement sécurisée...');
+      console.log('🚀 Ouverture de FedaPay Checkout...');
+
+      // Utiliser la méthode Checkout.js officielle (voir doc: https://docs.fedapay.com/introduction/fr/checkoutjs-fr)
+      const widget = window.FedaPay.init({
+        public_key: data.publicKey,
+        transaction: {
+          amount: data.amount,
+          description: 'Abonnement Operis360 - 12 mois',
+        },
+        customer: {
+          email: user?.email,
+          firstname: user?.name?.split(' ')[0] || 'Utilisateur',
+          lastname: user?.name?.split(' ').slice(1).join(' ') || '',
+        },
+        onComplete: function(resp) {
+          console.log('✅ Paiement terminé:', resp);
+          
+          // resp.reason peut être:
+          // - FedaPay.CHECKOUT_COMPLETED (paiement réussi)
+          // - FedaPay.DIALOG_DISMISSED (modal fermée par l'utilisateur)
+          
+          if (resp.reason === window.FedaPay.CHECKOUT_COMPLETED) {
+            toast.success('Paiement réussi ! Redirection...');
+            setTimeout(() => {
+              router.push(`/payment-success?transaction_id=${data.transactionId}`);
+            }, 1500);
+          } else {
+            toast.info('Paiement annulé');
+            setProcessing(false);
+          }
+        }
+      });
+
+      // Ouvrir la modal de paiement
+      widget.open();
       
-      console.log('🌐 Redirection vers FedaPay...');
-      
-      // Redirection vers la page de paiement FedaPay hébergée
-      window.location.href = data.checkoutUrl;
+      console.log('✅ Modal FedaPay ouverte avec succès !');
 
     } catch (error) {
       console.error("❌ Erreur paiement:", error);
