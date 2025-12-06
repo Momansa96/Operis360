@@ -11,11 +11,6 @@ import type { CreateCheckoutRequest, CreateCheckoutResponse } from '@/types/paym
 
 export async function POST(req: NextRequest) {
   try {
-    console.log('🔍 Variables FedaPay disponibles:');
-    console.log('  - NEXT_PUBLIC_FEDAPAY_PUBLIC_KEY:', process.env.NEXT_PUBLIC_FEDAPAY_PUBLIC_KEY ? '✅ Définie' : '❌ Non définie');
-    console.log('  - FEDAPAY_WEBHOOK_SECRET:', process.env.FEDAPAY_WEBHOOK_SECRET ? '✅ Définie' : '❌ Non définie');
-    console.log('  - FEDAPAY_MODE:', process.env.FEDAPAY_MODE || 'sandbox (par défaut)');
-    
     // Vérifier l'authentification
     const session = await auth();
     if (!session?.user?.id) {
@@ -90,8 +85,6 @@ export async function POST(req: NextRequest) {
         provider: 'fedapay',
       },
     });
-
-    console.log('✅ Transaction créée en DB:', dbTransaction.id);
 
     // Retourner les infos pour Checkout.js côté client
     const response: CreateCheckoutResponse = {

@@ -17,13 +17,6 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { transactionId, fedapayTransactionId, fedapayReference, status } = body;
 
-    console.log('💾 Mise à jour transaction:', {
-      transactionId,
-      fedapayTransactionId,
-      fedapayReference,
-      status,
-    });
-
     // Vérifier que la transaction appartient à l'utilisateur
     const transaction = await prisma.transaction.findUnique({
       where: { id: transactionId },
@@ -67,8 +60,6 @@ export async function POST(req: NextRequest) {
           subscriptionExpiry: transaction.subscriptionEnd,
         },
       });
-
-      console.log('✅ Abonnement activé pour l\'utilisateur:', userId);
     }
 
     // Mettre à jour la transaction
@@ -77,14 +68,12 @@ export async function POST(req: NextRequest) {
       data: updateData,
     });
 
-    console.log('✅ Transaction mise à jour:', updatedTransaction.id);
-
     return NextResponse.json({
       success: true,
       transaction: updatedTransaction,
     });
   } catch (error: any) {
-    console.error('❌ Erreur mise à jour transaction:', error);
+    console.error('Erreur mise à jour transaction:', error);
     return NextResponse.json(
       { error: 'Erreur serveur', details: error.message },
       { status: 500 }

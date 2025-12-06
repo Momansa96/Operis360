@@ -28,8 +28,6 @@ export default function PaymentSuccess() {
     // Fonction pour vérifier le statut de la transaction
     const checkTransactionStatus = async () => {
       try {
-        console.log(`🔍 Vérification du statut de la transaction ${transactionId}... (tentative ${pollingCount + 1})`);
-        
         const response = await fetch(`/api/payment/transaction/${transactionId}`);
         const data = await response.json();
 
@@ -37,24 +35,20 @@ export default function PaymentSuccess() {
           throw new Error(data.error || 'Erreur lors de la récupération de la transaction');
         }
 
-        console.log('📊 Statut de la transaction:', data.status);
         setTransaction(data);
 
         // Si la transaction est complétée, rafraîchir la session
         if (data.status === 'completed') {
-          console.log('✅ Transaction complétée ! Rafraîchissement de la session...');
           await update();
           setChecking(false);
         } else if (data.status === 'failed') {
-          console.log('❌ Transaction échouée');
           setChecking(false);
         } else if (pollingCount >= 20) {
           // Arrêter après 20 tentatives (100 secondes)
-          console.log('⏰ Délai d\'attente dépassé');
           setChecking(false);
         }
       } catch (error) {
-        console.error('❌ Erreur vérification transaction:', error);
+        console.error('Erreur vérification transaction:', error);
         setError(error.message);
         setChecking(false);
       }

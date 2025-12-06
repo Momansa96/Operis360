@@ -23,8 +23,6 @@ export default function Checkout() {
     setProcessing(true);
 
     try {
-      console.log('🚀 Enregistrement de la transaction en base de données...');
-      
       // Créer une transaction en DB pour le suivi
       const response = await fetch('/api/payment/create-checkout', {
         method: 'POST',
@@ -40,14 +38,10 @@ export default function Checkout() {
         throw new Error(data.error || 'Erreur lors de la création du paiement');
       }
 
-      console.log('✅ Transaction enregistrée:', data.transactionId);
-
       // Vérifier que FedaPay Checkout.js est chargé
       if (typeof window.FedaPay === 'undefined') {
         throw new Error('FedaPay Checkout.js n\'est pas chargé. Veuillez rafraîchir la page.');
       }
-
-      console.log('🚀 Ouverture de FedaPay Checkout...');
 
       // Utiliser la méthode Checkout.js officielle (voir doc: https://docs.fedapay.com/introduction/fr/checkoutjs-fr)
       const widget = window.FedaPay.init({
@@ -62,10 +56,6 @@ export default function Checkout() {
           lastname: user?.name?.split(' ').slice(1).join(' ') || '',
         },
         onComplete: async function(resp) {
-          console.log('✅ Callback FedaPay reçu:', resp);
-          console.log('  - Raison:', resp.reason);
-          console.log('  - Transaction FedaPay:', resp.transaction);
-          
           // resp.reason peut être:
           // - FedaPay.CHECKOUT_COMPLETED (paiement réussi)
           // - FedaPay.DIALOG_DISMISSED (modal fermée par l'utilisateur)
@@ -73,7 +63,6 @@ export default function Checkout() {
           if (resp.reason === window.FedaPay.CHECKOUT_COMPLETED && resp.transaction) {
             // Sauvegarder les infos FedaPay dans notre transaction
             try {
-              console.log('💾 Sauvegarde des infos FedaPay...');
               await fetch(`/api/payment/update-transaction`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -84,9 +73,8 @@ export default function Checkout() {
                   status: resp.transaction.status,
                 }),
               });
-              console.log('✅ Infos FedaPay sauvegardées');
             } catch (error) {
-              console.error('❌ Erreur sauvegarde:', error);
+              console.error('Erreur sauvegarde transaction:', error);
             }
 
             toast.success('Paiement réussi ! Redirection...');
@@ -102,11 +90,9 @@ export default function Checkout() {
 
       // Ouvrir la modal de paiement
       widget.open();
-      
-      console.log('✅ Modal FedaPay ouverte avec succès !');
 
     } catch (error) {
-      console.error("❌ Erreur paiement:", error);
+      console.error("Erreur paiement:", error);
       toast.error(error.message || "Erreur lors de l'initialisation du paiement. Veuillez réessayer.");
       setProcessing(false);
     }

@@ -1,8 +1,22 @@
 {
+  "/achats-depenses/page": "app/achats-depenses/page.js",
+  "/api/achats-fournisseur/route": "app/api/achats-fournisseur/route.js",
   "/api/auth/[...nextauth]/route": "app/api/auth/[...nextauth]/route.js",
+  "/api/auth/signup/route": "app/api/auth/signup/route.js",
+  "/api/clients/route": "app/api/clients/route.js",
+  "/api/configuration/route": "app/api/configuration/route.js",
+  "/api/depenses/route": "app/api/depenses/route.js",
+  "/api/factures/route": "app/api/factures/route.js",
+  "/api/fournisseurs/route": "app/api/fournisseurs/route.js",
   "/api/payment/create-checkout/route": "app/api/payment/create-checkout/route.js",
   "/api/payment/transaction/[id]/route": "app/api/payment/transaction/[id]/route.js",
   "/api/payment/update-transaction/route": "app/api/payment/update-transaction/route.js",
+  "/api/produits/route": "app/api/produits/route.js",
   "/checkout/page": "app/checkout/page.js",
-  "/payment-success/page": "app/payment-success/page.js"
+  "/configuration/page": "app/configuration/page.js",
+  "/login/page": "app/login/page.js",
+  "/payment-success/page": "app/payment-success/page.js",
+  "/produits/page": "app/produits/page.js",
+  "/signup/page": "app/signup/page.js",
+  "/tableau-bord-general/page": "app/tableau-bord-general/page.js"
 }
