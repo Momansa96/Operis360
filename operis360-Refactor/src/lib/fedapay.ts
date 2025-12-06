@@ -1,5 +1,5 @@
-// Import dynamique pour éviter les problèmes avec CommonJS
-const fedapay = require('fedapay');
+// Import du SDK FedaPay (CommonJS)
+const { FedaPay } = require('fedapay');
 
 // Configuration FedaPay
 const FEDAPAY_API_KEY = process.env.FEDAPAY_API_KEY || '';
@@ -7,8 +7,8 @@ const FEDAPAY_MODE = process.env.FEDAPAY_MODE || 'sandbox';
 
 // Initialiser FedaPay
 if (FEDAPAY_API_KEY) {
-  fedapay.setApiKey(FEDAPAY_API_KEY);
-  fedapay.setEnvironment(FEDAPAY_MODE as 'sandbox' | 'live');
+  FedaPay.setApiKey(FEDAPAY_API_KEY);
+  FedaPay.setEnvironment(FEDAPAY_MODE as 'sandbox' | 'live');
 }
 
 // Types
@@ -84,7 +84,7 @@ export async function createTransaction(
   params: CreateTransactionParams
 ): Promise<{ transaction: FedaPayTransaction; token: string; url: string }> {
   try {
-    const transaction = await fedapay.Transaction.create({
+    const transaction = await FedaPay.Transaction.create({
       amount: params.amount,
       currency: params.currency || 'XOF',
       description: params.description,
@@ -110,7 +110,7 @@ export async function createTransaction(
  */
 export async function getTransaction(transactionId: string): Promise<FedaPayTransaction> {
   try {
-    const transaction = await fedapay.Transaction.retrieve(transactionId);
+    const transaction = await FedaPay.Transaction.retrieve(transactionId);
     return transaction as any;
   } catch (error: any) {
     console.error('Erreur récupération transaction FedaPay:', error);
@@ -169,4 +169,4 @@ export function verifyWebhookSignature(
   return signature === calculatedSignature;
 }
 
-export default fedapay;
+export default FedaPay;
