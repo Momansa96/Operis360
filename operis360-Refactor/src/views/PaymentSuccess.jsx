@@ -14,10 +14,14 @@ export default function PaymentSuccess() {
   const [checking, setChecking] = useState(true);
   const [transaction, setTransaction] = useState(null);
   const [error, setError] = useState(null);
+  const hasPolled = React.useRef(false);
 
   const transactionId = searchParams.get('transaction_id') || searchParams.get('id');
 
   useEffect(() => {
+    // Ne lancer le polling qu'une seule fois
+    if (hasPolled.current) return;
+    hasPolled.current = true;
     if (!transactionId) {
       setError('ID de transaction manquant');
       setChecking(false);
@@ -44,11 +48,11 @@ export default function PaymentSuccess() {
 
         setTransaction(data);
 
-        // Si la transaction est complétée, rafraîchir la session et arrêter le polling
+        // Si la transaction est complétée, arrêter le polling immédiatement
         if (data.status === 'completed') {
-          if (interval) clearInterval(interval);
           setChecking(false);
-          // Rafraîchir la session en arrière-plan (non-bloquant)
+          if (interval) clearInterval(interval);
+          // Rafraîchir la session en arrière-plan (ne pas bloquer)
           update().catch(err => console.error('Erreur refresh session:', err));
           return;
         } 
