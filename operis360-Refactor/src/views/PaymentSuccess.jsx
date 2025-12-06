@@ -14,11 +14,14 @@ export default function PaymentSuccess() {
   const [checking, setChecking] = useState(true);
   const [transaction, setTransaction] = useState(null);
   const [error, setError] = useState(null);
-  const [pollingCount, setPollingCount] = useState(0);
+  const hasPolled = React.useRef(false);
 
   const transactionId = searchParams.get('transaction_id') || searchParams.get('id');
 
   useEffect(() => {
+    // Ne lancer le polling qu'une seule fois
+    if (hasPolled.current) return;
+    hasPolled.current = true;
     if (!transactionId) {
       setError('ID de transaction manquant');
       setChecking(false);
