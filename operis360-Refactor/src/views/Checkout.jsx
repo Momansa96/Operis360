@@ -23,20 +23,78 @@ export default function Checkout() {
     setProcessing(true);
 
     try {
-      // TODO: Intégrer le module de paiement (FedaPay, Stripe, etc.)
-      // Pour le moment, afficher un message
-      toast.info("Module de paiement en cours d'intégration. Votre compte sera activé manuellement.");
+      // Créer une transaction en DB pour le suivi
+      const response = await fetch('/api/payment/create-checkout', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ plan: 'fixed' }),
+      });
 
-      // Simuler un délai
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      const data = await response.json();
 
-      // Rediriger vers la page de confirmation
-      router.push('/payment-success');
+      if (!response.ok) {
+        throw new Error(data.error || 'Erreur lors de la création du paiement');
+      }
+
+      // Vérifier que FedaPay Checkout.js est chargé
+      if (typeof window.FedaPay === 'undefined') {
+        throw new Error('FedaPay Checkout.js n\'est pas chargé. Veuillez rafraîchir la page.');
+      }
+
+      // Utiliser la méthode Checkout.js officielle (voir doc: https://docs.fedapay.com/introduction/fr/checkoutjs-fr)
+      const widget = window.FedaPay.init({
+        public_key: data.publicKey,
+        transaction: {
+          amount: data.amount,
+          description: 'Abonnement Operis360 - 12 mois',
+        },
+        customer: {
+          email: user?.email,
+          firstname: user?.name?.split(' ')[0] || 'Utilisateur',
+          lastname: user?.name?.split(' ').slice(1).join(' ') || '',
+        },
+        onComplete: async function(resp) {
+          console.log('resp', resp);
+          // resp.reason peut être:
+          // - FedaPay.CHECKOUT_COMPLETED (paiement réussi)
+          // - FedaPay.DIALOG_DISMISSED (modal fermée par l'utilisateur)
+          
+          if (resp.reason === window.FedaPay.CHECKOUT_COMPLETED && resp.transaction) {
+            // Sauvegarder les infos FedaPay dans notre transaction
+            try {
+              await fetch(`/api/payment/update-transaction`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  transactionId: data.transactionId,
+                  fedapayTransactionId: resp.transaction.id,
+                  fedapayReference: resp.transaction.reference,
+                  status: resp.transaction.status,
+                }),
+              });
+            } catch (error) {
+              console.error('Erreur sauvegarde transaction:', error);
+            }
+
+            toast.success('Paiement réussi ! Redirection...');
+            setTimeout(() => {
+              router.push(`/payment-success?transaction_id=${data.transactionId}`);
+            }, 1500);
+          } else {
+            toast.info('Paiement annulé');
+            setProcessing(false);
+          }
+        }
+      });
+
+      // Ouvrir la modal de paiement
+      widget.open();
 
     } catch (error) {
       console.error("Erreur paiement:", error);
-      toast.error("Erreur lors de l'initialisation du paiement. Veuillez réessayer.");
-    } finally {
+      toast.error(error.message || "Erreur lors de l'initialisation du paiement. Veuillez réessayer.");
       setProcessing(false);
     }
   };
@@ -85,19 +143,6 @@ export default function Checkout() {
           </Button>
         </Link>
 
-        {/* Alerte module de paiement */}
-        <Card className="mb-6 border-amber-200 bg-amber-50">
-          <CardContent className="p-4 flex items-start gap-3">
-            <AlertCircle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
-            <div className="flex-1">
-              <p className="font-semibold text-amber-900 mb-1">Module de paiement en cours d'intégration</p>
-              <p className="text-sm text-amber-700">
-                Le système de paiement automatique sera bientôt disponible. Pour activer votre compte immédiatement,
-                veuillez contacter notre support après avoir effectué le paiement.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
 
         <div className="grid lg:grid-cols-2 gap-8">
           {/* Récapitulatif de la commande */}
@@ -215,7 +260,7 @@ export default function Checkout() {
                   {processing ? (
                     <div className="flex items-center gap-2">
                       <Loader2 className="w-5 h-5 animate-spin" />
-                      Traitement en cours...
+                      Redirection vers FedaPay...
                     </div>
                   ) : (
                     <>
@@ -225,25 +270,18 @@ export default function Checkout() {
                   )}
                 </Button>
 
-                {/* Bouton temporaire pour test - À SUPPRIMER en production */}
-                <div className="border-t pt-4">
-                  <p className="text-xs text-center text-slate-500 mb-2">Mode développement uniquement</p>
-                  <Button
-                    onClick={() => router.push('/payment-success?dev=true')}
-                    variant="outline"
-                    className="w-full text-xs"
-                  >
-                    Simuler paiement réussi (DEV)
-                  </Button>
-                </div>
-
                 <div className="space-y-2">
+                  <p className="text-xs text-center text-slate-500">
+                    🔒 Paiement sécurisé par FedaPay
+                  </p>
                   <p className="text-xs text-center text-slate-500">
                     Moyens de paiement acceptés :
                   </p>
                   <div className="flex flex-wrap justify-center gap-2 text-xs text-slate-600">
                     <span className="bg-slate-100 px-2 py-1 rounded">📱 MTN Mobile Money</span>
                     <span className="bg-slate-100 px-2 py-1 rounded">📱 Moov Money</span>
+                    <span className="bg-slate-100 px-2 py-1 rounded">📱 TMoney</span>
+                    <span className="bg-slate-100 px-2 py-1 rounded">💳 Cartes bancaires</span>
                   </div>
                 </div>
 

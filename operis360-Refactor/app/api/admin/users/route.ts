@@ -28,19 +28,63 @@ export async function GET(req: NextRequest) {
         name: true,
         email: true,
         role: true,
+        isAffiliate: true,
+        referralCode: true,
         subscriptionStatus: true,
         subscriptionPlan: true,
         subscriptionDate: true,
         subscriptionExpiry: true,
         createdAt: true,
         updatedAt: true,
+        _count: {
+          select: {
+            referrals: true, // Total des filleuls
+          }
+        }
       },
       orderBy: {
         createdAt: 'desc',
       },
     });
 
-    return NextResponse.json({ users });
+    // Récupérer les statistiques d'affiliation pour chaque utilisateur
+    const usersWithStats = await Promise.all(
+      users.map(async (user) => {
+        if (!user.isAffiliate) {
+          return {
+            ...user,
+            affiliateStats: null
+          };
+        }
+
+        // Compter les filleuls convertis (actifs)
+        const convertedCount = await prisma.referral.count({
+          where: {
+            referrerId: user.id,
+            status: { in: ['converted', 'credited'] }
+          }
+        });
+
+        // Compter les filleuls en attente
+        const pendingCount = await prisma.referral.count({
+          where: {
+            referrerId: user.id,
+            status: 'pending'
+          }
+        });
+
+        return {
+          ...user,
+          affiliateStats: {
+            totalReferrals: user._count.referrals,
+            activeReferrals: convertedCount,
+            pendingReferrals: pendingCount
+          }
+        };
+      })
+    );
+
+    return NextResponse.json({ users: usersWithStats });
   } catch (error) {
     console.error("Erreur lors de la récupération des utilisateurs:", error);
     return NextResponse.json(
@@ -127,6 +171,34 @@ export async function POST(req: NextRequest) {
           success: true,
           user: deactivatedUser,
           message: "Compte désactivé avec succès"
+        });
+
+      case 'toggleAffiliate':
+        const user = await prisma.user.findUnique({
+          where: { id: userId },
+          select: { isAffiliate: true },
+        });
+
+        if (!user) {
+          return NextResponse.json(
+            { error: "Utilisateur non trouvé" },
+            { status: 404 }
+          );
+        }
+
+        const toggledUser = await prisma.user.update({
+          where: { id: userId },
+          data: {
+            isAffiliate: !user.isAffiliate,
+          },
+        });
+
+        return NextResponse.json({
+          success: true,
+          user: toggledUser,
+          message: toggledUser.isAffiliate 
+            ? "Utilisateur activé comme affilié" 
+            : "Statut affilié retiré"
         });
 
       case 'migrateAll':

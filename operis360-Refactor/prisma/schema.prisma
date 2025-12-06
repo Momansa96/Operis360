@@ -24,8 +24,18 @@ model User {
   subscriptionExpiry DateTime?
   accounts           Account[]
   sessions           Session[]
+  transactions       Transaction[]
+
+  // Système d'affiliation
+  isAffiliate        Boolean   @default(false) // Indique si l'utilisateur peut parrainer (commercial, etc.)
+  referralCode       String?   @unique
+  referredById       String?
+  referredBy         User?     @relation("Referrals", fields: [referredById], references: [id])
+  referrals          User[]    @relation("Referrals")
 
   @@index([subscriptionStatus])
+  @@index([referralCode])
+  @@index([isAffiliate])
 }
 
 model Account {
@@ -548,4 +558,47 @@ model CategorieProduit {
   @@index([created_by])
   @@index([actif])
   @@index([ordre])
+}
+
+// ============================================
+// Système de paiement (FedaPay)
+// ============================================
+
+model Transaction {
+  id                    String    @id @default(cuid())
+  userId                String
+  amount                Float
+  currency              String    @default("XOF")  // Franc CFA
+  status                String    @default("pending")  // pending, completed, failed, refunded, expired
+  paymentMethod         String?   // mobile_money, card
+  provider              String    @default("fedapay")
+  
+  // FedaPay
+  fedapayTransactionId  String?   @unique
+  fedapayReference      String?   @unique
+  fedapayCustomerId     String?
+  fedapayCheckoutUrl    String?
+  
+  // Abonnement
+  subscriptionPlan      String    // monthly, annual
+  subscriptionStart     DateTime?
+  subscriptionEnd       DateTime?
+  
+  // Metadata
+  metadata              String?   // JSON: infos supplémentaires
+  failureReason         String?
+  
+  // Timestamps
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  completedAt           DateTime?
+  
+  // Relations
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+  @@index([fedapayTransactionId])
+  @@index([fedapayReference])
+  @@index([createdAt])
 }

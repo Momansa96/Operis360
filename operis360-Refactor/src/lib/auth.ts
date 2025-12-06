@@ -67,6 +67,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           email: user.email,
           name: user.name,
           role: user.role,
+          isAffiliate: user.isAffiliate,
           subscriptionStatus: user.subscriptionStatus,
           subscriptionPlan: user.subscriptionPlan,
           subscriptionExpiry: user.subscriptionExpiry,
@@ -79,6 +80,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       if (user) {
         token.id = user.id;
         token.role = user.role;
+        token.isAffiliate = user.isAffiliate;
         token.subscriptionStatus = user.subscriptionStatus;
         token.subscriptionPlan = user.subscriptionPlan;
         token.lastChecked = Date.now();
@@ -98,6 +100,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
               subscriptionPlan: true,
               subscriptionExpiry: true,
               role: true,
+              isAffiliate: true,
             },
           });
           if (dbUser) {
@@ -105,6 +108,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             token.subscriptionPlan = dbUser.subscriptionPlan;
             token.subscriptionExpiry = dbUser.subscriptionExpiry;
             token.role = dbUser.role;
+            token.isAffiliate = dbUser.isAffiliate;
             token.lastChecked = Date.now();
           }
         } catch (error) {
@@ -119,6 +123,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       if (session.user) {
         session.user.id = token.id as string;
         session.user.role = token.role as string;
+        session.user.isAffiliate = token.isAffiliate as boolean;
         session.user.subscriptionStatus = token.subscriptionStatus as string;
         session.user.subscriptionPlan = token.subscriptionPlan as string | null;
         session.user.subscriptionExpiry = token.subscriptionExpiry as Date | null;
