@@ -10,10 +10,11 @@ export interface CreateCheckoutRequest {
 }
 
 export interface CreateCheckoutResponse {
-  checkoutUrl: string;
   transactionId: string;
   amount: number;
   currency: string;
+  publicKey: string;
+  message?: string;
 }
 
 export interface Transaction {
