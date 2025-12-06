@@ -29,9 +29,10 @@ export async function GET(req: NextRequest) {
     const search = searchParams.get('search');
     const skip = (page - 1) * limit;
 
-    // Construire la requête
+    // Construire la requête - Seulement les comptes commerciaux
     const where: any = {
       isAffiliate: true,
+      isCommercial: true, // Filtrer uniquement les comptes commerciaux
     };
 
     if (search) {
@@ -174,6 +175,7 @@ export async function POST(req: NextRequest) {
         name,
         email,
         isAffiliate: true,
+        isCommercial: true, // Marquer comme compte commercial
         referralCode,
         role: 'user', // Rôle user normal mais ne peut pas se connecter
         subscriptionStatus: 'inactive', // Compte inactif pour la connexion

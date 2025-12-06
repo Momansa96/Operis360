@@ -27,6 +27,7 @@ model User {
   
   // Système d'affiliation
   isAffiliate        Boolean   @default(false) // Indique si l'utilisateur peut parrainer (commercial, etc.)
+  isCommercial       Boolean   @default(false) // Compte commercial (ne peut pas se connecter, uniquement pour parrainage)
   referralCode       String?   @unique
   referredById       String?
   referredBy         User?     @relation("Referrals", fields: [referredById], references: [id])
@@ -35,6 +36,7 @@ model User {
   @@index([subscriptionStatus])
   @@index([referralCode])
   @@index([isAffiliate])
+  @@index([isCommercial])
 }
 
 model Account {
