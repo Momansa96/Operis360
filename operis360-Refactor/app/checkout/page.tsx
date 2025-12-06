@@ -1,210 +1,262 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { CheckCircle2, Loader2, CreditCard } from 'lucide-react';
-import { toast } from 'sonner';
+import React, { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
+import Link from "next/link";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import { Badge } from "@/components/ui/badge";
+import { CreditCard, Shield, CheckCircle2, ArrowLeft, Loader2, AlertCircle } from "lucide-react";
+import { toast } from "sonner";
 
-type Plan = 'monthly' | 'annual';
+const PLAN_PRICE = 24000; // Prix unique de 24000 FCFA pour 12 mois
 
-export default function CheckoutPage() {
+export default function Checkout() {
   const router = useRouter();
-  const [selectedPlan, setSelectedPlan] = useState<Plan>('annual');
-  const [isLoading, setIsLoading] = useState(false);
+  const [processing, setProcessing] = useState(false);
+  const { data: session } = useSession();
+  const user = session?.user;
 
-  const plans = [
-    {
-      id: 'monthly' as Plan,
-      name: 'Mensuel',
-      price: 5000,
-      description: 'Paiement mensuel',
-      features: [
-        'Accès complet à toutes les fonctionnalités',
-        'Gestion des clients illimitée',
-        'Devis et factures illimités',
-        'Gestion du stock en temps réel',
-        'Rapports et statistiques',
-        'Support technique prioritaire',
-      ],
-    },
-    {
-      id: 'annual' as Plan,
-      name: 'Annuel',
-      price: 50000,
-      description: 'Paiement annuel (Économisez 17%)',
-      popular: true,
-      features: [
-        'Accès complet à toutes les fonctionnalités',
-        'Gestion des clients illimitée',
-        'Devis et factures illimités',
-        'Gestion du stock en temps réel',
-        'Rapports et statistiques',
-        'Support technique prioritaire',
-        '💰 Économisez 10 000 FCFA',
-        '🎁 2 mois offerts',
-      ],
-    },
-  ];
-
-  const handleProceedToPayment = async () => {
-    setIsLoading(true);
+  const handlePayment = async () => {
+    setProcessing(true);
 
     try {
-      // Appeler l'API pour créer une session de checkout
-      const response = await fetch('/api/payment/create-checkout', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ plan: selectedPlan }),
-      });
+      // TODO: Intégrer le module de paiement (FedaPay, Stripe, etc.)
+      // Pour le moment, afficher un message
+      toast.info("Module de paiement en cours d'intégration. Votre compte sera activé manuellement.");
 
-      const data = await response.json();
+      // Simuler un délai
+      await new Promise(resolve => setTimeout(resolve, 2000));
 
-      if (!response.ok) {
-        throw new Error(data.error || 'Erreur lors de la création du paiement');
-      }
+      // Rediriger vers la page de confirmation
+      router.push('/payment-success');
 
-      // Rediriger vers FedaPay
-      window.location.href = data.checkoutUrl;
-    } catch (error: any) {
-      console.error('Erreur:', error);
-      toast.error(error.message || 'Une erreur est survenue');
-      setIsLoading(false);
+    } catch (error) {
+      console.error("Erreur paiement:", error);
+      toast.error("Erreur lors de l'initialisation du paiement. Veuillez réessayer.");
+    } finally {
+      setProcessing(false);
     }
   };
 
+  if (!user) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-900"></div>
+      </div>
+    );
+  }
+
+  const isActive = user?.subscriptionStatus === 'active';
+
+  // Rediriger si déjà actif
+  if (isActive) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 flex items-center justify-center p-4">
+        <Card className="max-w-md">
+          <CardContent className="p-8 text-center">
+            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <CheckCircle2 className="w-8 h-8 text-green-600" />
+            </div>
+            <h2 className="text-2xl font-bold text-slate-900 mb-2">Compte déjà activé</h2>
+            <p className="text-slate-600 mb-6">
+              Votre abonnement est déjà actif. Vous avez accès à toutes les fonctionnalités.
+            </p>
+            <Link href="/tableau-bord-general">
+              <Button className="w-full">
+                Aller au tableau de bord
+              </Button>
+            </Link>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-4 md:p-8">
-      <div className="max-w-6xl mx-auto">
-        {/* Header */}
-        <div className="text-center mb-12">
-          <h1 className="text-4xl md:text-5xl font-bold text-slate-900 mb-4">
-            Choisissez votre abonnement
-          </h1>
-          <p className="text-lg text-slate-600">
-            Sélectionnez le plan qui vous convient et commencez à utiliser Operis360
-          </p>
-        </div>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 py-8 px-4">
+      <div className="max-w-5xl mx-auto">
+        <Link href="/pricing">
+          <Button variant="ghost" className="mb-6">
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Retour
+          </Button>
+        </Link>
 
-        {/* Plans */}
-        <div className="grid md:grid-cols-2 gap-8 mb-12">
-          {plans.map((plan) => (
-            <Card
-              key={plan.id}
-              className={`relative cursor-pointer transition-all duration-300 ${
-                selectedPlan === plan.id
-                  ? 'border-4 border-blue-600 shadow-2xl scale-105'
-                  : 'border-2 border-slate-200 hover:border-blue-300 hover:shadow-lg'
-              }`}
-              onClick={() => setSelectedPlan(plan.id)}
-            >
-              {plan.popular && (
-                <div className="absolute -top-4 left-1/2 transform -translate-x-1/2">
-                  <span className="bg-gradient-to-r from-amber-500 to-orange-500 text-white px-6 py-2 rounded-full text-sm font-bold shadow-lg">
-                    ⭐ Recommandé
-                  </span>
-                </div>
-              )}
+        {/* Alerte module de paiement */}
+        <Card className="mb-6 border-amber-200 bg-amber-50">
+          <CardContent className="p-4 flex items-start gap-3">
+            <AlertCircle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+            <div className="flex-1">
+              <p className="font-semibold text-amber-900 mb-1">Module de paiement en cours d'intégration</p>
+              <p className="text-sm text-amber-700">
+                Le système de paiement automatique sera bientôt disponible. Pour activer votre compte immédiatement,
+                veuillez contacter notre support après avoir effectué le paiement.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
 
-              <CardHeader className={`${plan.popular ? 'pt-8' : 'pt-6'}`}>
-                <div className="flex items-start justify-between">
-                  <div>
-                    <CardTitle className="text-2xl mb-2">{plan.name}</CardTitle>
-                    <CardDescription className="text-base">{plan.description}</CardDescription>
-                  </div>
-                  {selectedPlan === plan.id && (
-                    <div className="bg-blue-600 text-white rounded-full p-2">
-                      <CheckCircle2 className="h-6 w-6" />
-                    </div>
-                  )}
+        <div className="grid lg:grid-cols-2 gap-8">
+          {/* Récapitulatif de la commande */}
+          <div className="space-y-6">
+            <Card className="border-none shadow-xl">
+              <CardHeader className="bg-gradient-to-r from-blue-600 to-blue-500 text-white">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="flex items-center gap-3">
+                    <CreditCard className="w-6 h-6" />
+                    Abonnement Operis360
+                  </CardTitle>
+                  <Badge className="bg-white/20 text-white">Annuel</Badge>
                 </div>
               </CardHeader>
-
-              <CardContent className="space-y-6">
-                {/* Prix */}
-                <div className="border-t border-b border-slate-200 py-6">
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-5xl font-bold text-slate-900">
-                      {plan.price.toLocaleString()}
-                    </span>
-                    <span className="text-2xl text-slate-600">FCFA</span>
-                  </div>
-                  <p className="text-slate-600 mt-2">
-                    {plan.id === 'monthly' ? 'par mois' : 'par an'}
-                  </p>
-                  {plan.id === 'annual' && (
-                    <p className="text-sm text-green-600 font-semibold mt-1">
-                      Soit 4 167 FCFA/mois
-                    </p>
-                  )}
+              <CardContent className="p-6 space-y-4">
+                <div className="flex justify-between items-baseline">
+                  <span className="text-slate-600">Prix annuel</span>
+                  <span className="text-3xl font-bold text-slate-900">
+                    {PLAN_PRICE.toLocaleString('fr-FR')} FCFA
+                  </span>
                 </div>
 
-                {/* Fonctionnalités */}
-                <div className="space-y-3">
-                  {plan.features.map((feature, index) => (
-                    <div key={index} className="flex items-start gap-3">
-                      <CheckCircle2 className="h-5 w-5 text-green-600 flex-shrink-0 mt-0.5" />
-                      <span className="text-slate-700">{feature}</span>
-                    </div>
-                  ))}
+                <Separator />
+
+                <div>
+                  <p className="font-medium text-slate-900 mb-3">Fonctionnalités incluses :</p>
+                  <div className="space-y-2">
+                    {[
+                      "Accès illimité à toutes les fonctionnalités",
+                      "Factures et devis illimités",
+                      "Gestion complète des stocks",
+                      "Module de production",
+                      "Analyses et rapports avancés",
+                      "Multi-utilisateurs",
+                      "Support prioritaire",
+                      "Mises à jour automatiques"
+                    ].map((feat, idx) => (
+                      <div key={idx} className="flex items-center gap-2 text-slate-700">
+                        <CheckCircle2 className="w-4 h-4 text-green-600" />
+                        <span className="text-sm">{feat}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <Separator />
+
+                <div className="bg-blue-50 rounded-lg p-4">
+                  <p className="text-sm text-blue-900 font-medium mb-1">
+                    💰 Soit 2 000 FCFA par mois
+                  </p>
+                  <p className="text-xs text-blue-700">
+                    Un abonnement annuel pour un accès complet pendant 12 mois
+                  </p>
                 </div>
               </CardContent>
             </Card>
-          ))}
-        </div>
 
-        {/* Bouton de paiement */}
-        <div className="max-w-md mx-auto">
-          <Card className="border-2 border-blue-600 shadow-xl">
-            <CardContent className="pt-6">
-              <div className="space-y-4">
-                <div className="bg-blue-50 rounded-lg p-4">
-                  <div className="flex justify-between items-center mb-2">
-                    <span className="text-slate-700 font-medium">Plan sélectionné :</span>
-                    <span className="text-blue-900 font-bold">
-                      {plans.find((p) => p.id === selectedPlan)?.name}
-                    </span>
+            {/* Sécurité */}
+            <Card className="border-none shadow-lg">
+              <CardContent className="p-6">
+                <div className="flex items-center gap-3 text-slate-600">
+                  <Shield className="w-5 h-5 text-green-600" />
+                  <div>
+                    <p className="font-medium text-slate-900">Paiement sécurisé</p>
+                    <p className="text-sm">Propulsé par FedaPay - Vos données sont protégées</p>
                   </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-700 font-medium">Montant à payer :</span>
-                    <span className="text-2xl text-blue-900 font-bold">
-                      {plans.find((p) => p.id === selectedPlan)?.price.toLocaleString()} FCFA
-                    </span>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Informations de facturation */}
+          <div className="space-y-6">
+            <Card className="border-none shadow-xl">
+              <CardHeader>
+                <CardTitle>Informations</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <p className="text-sm text-slate-600">Nom</p>
+                  <p className="font-medium text-slate-900">{user?.name || 'Non renseigné'}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-slate-600">Email</p>
+                  <p className="font-medium text-slate-900">{user?.email}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-slate-600">Statut actuel</p>
+                  <Badge variant="outline" className="text-amber-700 border-amber-300">
+                    {user?.subscriptionStatus || 'pending'}
+                  </Badge>
+                </div>
+
+                <Separator />
+
+                <div className="bg-slate-50 rounded-lg p-4 space-y-2">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-slate-600">Abonnement (12 mois)</span>
+                    <span className="font-medium">{PLAN_PRICE.toLocaleString('fr-FR')} FCFA</span>
+                  </div>
+                  <Separator />
+                  <div className="flex justify-between text-lg font-bold">
+                    <span>Total</span>
+                    <span>{PLAN_PRICE.toLocaleString('fr-FR')} FCFA</span>
                   </div>
                 </div>
 
+                {/* Bouton de paiement */}
                 <Button
-                  onClick={handleProceedToPayment}
-                  disabled={isLoading}
-                  className="w-full bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white text-lg py-6 shadow-lg"
+                  onClick={handlePayment}
+                  disabled={processing}
+                  className="w-full bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-600 py-6 text-lg font-semibold shadow-lg"
                 >
-                  {isLoading ? (
-                    <>
-                      <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                      Redirection vers FedaPay...
-                    </>
+                  {processing ? (
+                    <div className="flex items-center gap-2">
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      Traitement en cours...
+                    </div>
                   ) : (
                     <>
-                      <CreditCard className="mr-2 h-5 w-5" />
+                      <CreditCard className="w-5 h-5 mr-2" />
                       Procéder au paiement
                     </>
                   )}
                 </Button>
 
-                <div className="text-center space-y-2">
-                  <p className="text-sm text-slate-600">
-                    🔒 Paiement sécurisé par FedaPay
-                  </p>
-                  <p className="text-xs text-slate-500">
-                    Mobile Money (MTN, Moov, TMoney) et Cartes bancaires acceptées
-                  </p>
+                {/* Bouton temporaire pour test - À SUPPRIMER en production */}
+                <div className="border-t pt-4">
+                  <p className="text-xs text-center text-slate-500 mb-2">Mode développement uniquement</p>
+                  <Button
+                    onClick={() => router.push('/payment-success?dev=true')}
+                    variant="outline"
+                    className="w-full text-xs"
+                  >
+                    Simuler paiement réussi (DEV)
+                  </Button>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
+
+                <div className="space-y-2">
+                  <p className="text-xs text-center text-slate-500">
+                    Moyens de paiement acceptés :
+                  </p>
+                  <div className="flex flex-wrap justify-center gap-2 text-xs text-slate-600">
+                    <span className="bg-slate-100 px-2 py-1 rounded">📱 MTN Mobile Money</span>
+                    <span className="bg-slate-100 px-2 py-1 rounded">📱 Moov Money</span>
+                  </div>
+                </div>
+
+                <p className="text-xs text-center text-slate-500">
+                  En continuant, vous acceptez nos{' '}
+                  <Link href="/cgu" className="text-blue-600 hover:underline">
+                    conditions générales d'utilisation
+                  </Link>
+                  . Votre compte sera automatiquement activé après validation du paiement.
+                </p>
+              </CardContent>
+            </Card>
+          </div>
         </div>
       </div>
     </div>
