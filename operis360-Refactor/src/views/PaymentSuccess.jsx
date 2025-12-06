@@ -12,22 +12,95 @@ export default function PaymentSuccess() {
   const searchParams = useSearchParams();
   const { data: session, update } = useSession();
   const [checking, setChecking] = useState(true);
+  const [transaction, setTransaction] = useState(null);
+  const [error, setError] = useState(null);
+  const [pollingCount, setPollingCount] = useState(0);
 
   const transactionId = searchParams.get('transaction_id') || searchParams.get('id');
-  const isDev = searchParams.get('dev') === 'true';
 
   useEffect(() => {
-    // Rafraîchir la session pour récupérer le nouveau statut
-    const refreshSession = async () => {
-      await update();
+    if (!transactionId) {
+      setError('ID de transaction manquant');
       setChecking(false);
+      return;
+    }
+
+    // Fonction pour vérifier le statut de la transaction
+    const checkTransactionStatus = async () => {
+      try {
+        console.log(`🔍 Vérification du statut de la transaction ${transactionId}... (tentative ${pollingCount + 1})`);
+        
+        const response = await fetch(`/api/payment/transaction/${transactionId}`);
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || 'Erreur lors de la récupération de la transaction');
+        }
+
+        console.log('📊 Statut de la transaction:', data.status);
+        setTransaction(data);
+
+        // Si la transaction est complétée, rafraîchir la session
+        if (data.status === 'completed') {
+          console.log('✅ Transaction complétée ! Rafraîchissement de la session...');
+          await update();
+          setChecking(false);
+        } else if (data.status === 'failed') {
+          console.log('❌ Transaction échouée');
+          setChecking(false);
+        } else if (pollingCount >= 20) {
+          // Arrêter après 20 tentatives (100 secondes)
+          console.log('⏰ Délai d\'attente dépassé');
+          setChecking(false);
+        }
+      } catch (error) {
+        console.error('❌ Erreur vérification transaction:', error);
+        setError(error.message);
+        setChecking(false);
+      }
     };
 
-    // Simuler un délai pour l'animation
-    setTimeout(refreshSession, 2000);
-  }, [update]);
+    // Vérifier immédiatement
+    checkTransactionStatus();
 
-  if (checking) {
+    // Puis vérifier toutes les 5 secondes pendant 100 secondes max
+    const interval = setInterval(() => {
+      setPollingCount(prev => {
+        const newCount = prev + 1;
+        if (newCount < 20) {
+          checkTransactionStatus();
+        } else {
+          clearInterval(interval);
+        }
+        return newCount;
+      });
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, [transactionId, update]);
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-red-50 via-orange-50 to-slate-100 flex items-center justify-center p-4">
+        <Card className="max-w-md w-full border-none shadow-2xl">
+          <CardContent className="p-12 text-center">
+            <AlertCircle className="w-16 h-16 text-red-600 mx-auto mb-4" />
+            <h2 className="text-2xl font-bold text-slate-900 mb-2">
+              Erreur
+            </h2>
+            <p className="text-slate-600 mb-6">
+              {error}
+            </p>
+            <Button onClick={() => router.push('/checkout')} className="w-full">
+              Retour au paiement
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (checking || !transaction) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-slate-100 flex items-center justify-center p-4">
         <Card className="max-w-md w-full border-none shadow-2xl">
@@ -37,10 +110,13 @@ export default function PaymentSuccess() {
               <Sparkles className="w-6 h-6 text-purple-500 absolute top-0 right-1/3 animate-ping" />
             </div>
             <h2 className="text-2xl font-bold text-slate-900 mb-2">
-              Activation de votre compte...
+              Vérification du paiement...
             </h2>
-            <p className="text-slate-600">
-              Veuillez patienter pendant que nous activons votre abonnement.
+            <p className="text-slate-600 mb-2">
+              Veuillez patienter pendant que nous confirmons votre paiement.
+            </p>
+            <p className="text-sm text-slate-500">
+              Cela peut prendre quelques secondes...
             </p>
           </CardContent>
         </Card>
@@ -49,50 +125,71 @@ export default function PaymentSuccess() {
   }
 
   const user = session?.user;
-  const isActive = user?.subscriptionStatus === 'active';
+  const isActive = transaction.status === 'completed' && user?.subscriptionStatus === 'active';
+  const isPending = transaction.status === 'pending';
+  const isFailed = transaction.status === 'failed';
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-blue-50 to-purple-50 flex items-center justify-center p-4">
+    <div className={`min-h-screen flex items-center justify-center p-4 ${
+      isActive ? 'bg-gradient-to-br from-green-50 via-blue-50 to-purple-50' : 
+      isFailed ? 'bg-gradient-to-br from-red-50 via-orange-50 to-slate-100' :
+      'bg-gradient-to-br from-amber-50 via-yellow-50 to-slate-100'
+    }`}>
       <Card className="max-w-2xl w-full border-none shadow-2xl">
         <CardContent className="p-12 text-center">
           <div className="relative mb-6">
-            <div className="w-24 h-24 bg-gradient-to-br from-green-500 to-emerald-400 rounded-full flex items-center justify-center mx-auto shadow-2xl">
-              <CheckCircle2 className="w-14 h-14 text-white" />
+            <div className={`w-24 h-24 rounded-full flex items-center justify-center mx-auto shadow-2xl ${
+              isActive ? 'bg-gradient-to-br from-green-500 to-emerald-400' :
+              isFailed ? 'bg-gradient-to-br from-red-500 to-rose-400' :
+              'bg-gradient-to-br from-amber-500 to-yellow-400'
+            }`}>
+              {isActive && <CheckCircle2 className="w-14 h-14 text-white" />}
+              {isFailed && <AlertCircle className="w-14 h-14 text-white" />}
+              {isPending && <Loader2 className="w-14 h-14 text-white animate-spin" />}
             </div>
-            <Sparkles className="w-8 h-8 text-yellow-400 absolute top-0 right-1/3 animate-bounce" />
-            <Sparkles className="w-6 h-6 text-purple-400 absolute bottom-0 left-1/3 animate-pulse" />
+            {isActive && (
+              <>
+                <Sparkles className="w-8 h-8 text-yellow-400 absolute top-0 right-1/3 animate-bounce" />
+                <Sparkles className="w-6 h-6 text-purple-400 absolute bottom-0 left-1/3 animate-pulse" />
+              </>
+            )}
           </div>
 
           <h1 className="text-4xl md:text-5xl font-bold text-slate-900 mb-4">
-            {isActive ? '🎉 Compte activé !' : '📧 Demande enregistrée'}
+            {isActive && '🎉 Compte activé !'}
+            {isPending && '⏳ Paiement en cours'}
+            {isFailed && '❌ Paiement échoué'}
           </h1>
 
           <p className="text-lg text-slate-600 mb-8">
-            {isActive ? (
+            {isActive && (
               <>
                 Bienvenue sur Operis360 !<br/>
                 Votre abonnement de 12 mois est maintenant actif.
               </>
-            ) : (
+            )}
+            {isPending && (
               <>
-                Votre demande d'activation a été enregistrée.<br/>
-                Notre équipe activera votre compte sous 24h après vérification du paiement.
+                Votre paiement est en cours de traitement.<br/>
+                Vous recevrez une confirmation par email une fois le paiement validé.
+              </>
+            )}
+            {isFailed && (
+              <>
+                Votre paiement n'a pas pu être traité.<br/>
+                {transaction.failureReason && `Raison : ${transaction.failureReason}`}
               </>
             )}
           </p>
 
-          {isDev && (
-            <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 mb-6">
-              <p className="text-xs text-amber-800">
-                <strong>Mode développement :</strong> Pour activer le compte en base de données, exécutez la commande SQL fournie.
-              </p>
-            </div>
-          )}
-
-          <div className="bg-gradient-to-r from-blue-50 to-green-50 rounded-2xl p-6 mb-8">
+          <div className={`rounded-2xl p-6 mb-8 ${
+            isActive ? 'bg-gradient-to-r from-blue-50 to-green-50' :
+            isFailed ? 'bg-gradient-to-r from-red-50 to-orange-50' :
+            'bg-gradient-to-r from-amber-50 to-yellow-50'
+          }`}>
             <div className="text-left space-y-2">
               <p className="text-sm text-slate-600">
-                <strong>Montant :</strong> 24 000 FCFA
+                <strong>Montant :</strong> {transaction.amount} {transaction.currency}
               </p>
               {transactionId && (
                 <p className="text-sm text-slate-600">
@@ -100,16 +197,24 @@ export default function PaymentSuccess() {
                 </p>
               )}
               <p className="text-sm text-slate-600">
-                <strong>Durée :</strong> 12 mois d'accès complet
+                <strong>Plan :</strong> {transaction.subscriptionPlan === 'fixed' ? 'Abonnement 12 mois' : transaction.subscriptionPlan}
               </p>
               <p className="text-sm text-slate-600">
-                <strong>Statut :</strong> <span className={isActive ? 'text-green-600 font-semibold' : 'text-amber-600'}>{isActive ? 'Actif' : 'En attente'}</span>
+                <strong>Statut :</strong> <span className={
+                  isActive ? 'text-green-600 font-semibold' : 
+                  isFailed ? 'text-red-600 font-semibold' :
+                  'text-amber-600 font-semibold'
+                }>{
+                  isActive ? 'Actif' : 
+                  isFailed ? 'Échoué' :
+                  'En attente'
+                }</span>
               </p>
             </div>
           </div>
 
           <div className="space-y-3">
-            {isActive ? (
+            {isActive && (
               <>
                 <Button
                   onClick={() => router.push('/tableau-bord-general')}
@@ -127,24 +232,42 @@ export default function PaymentSuccess() {
                   Configurer mon compte
                 </Button>
               </>
-            ) : (
+            )}
+            {isPending && (
               <>
                 <Button
                   onClick={() => router.push('/pending-activation')}
-                  className="w-full bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-600 py-6 text-lg font-semibold"
+                  className="w-full bg-gradient-to-r from-amber-600 to-yellow-500 hover:from-amber-700 hover:to-yellow-600 py-6 text-lg font-semibold"
                 >
                   Retour à mon espace
                   <ArrowRight className="w-5 h-5 ml-2" />
                 </Button>
               </>
             )}
+            {isFailed && (
+              <>
+                <Button
+                  onClick={() => router.push('/checkout')}
+                  className="w-full bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-600 py-6 text-lg font-semibold"
+                >
+                  Réessayer le paiement
+                  <ArrowRight className="w-5 h-5 ml-2" />
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => router.push('/pending-activation')}
+                  className="w-full"
+                >
+                  Retour à mon espace
+                </Button>
+              </>
+            )}
           </div>
 
           <p className="text-sm text-slate-500 mt-6">
-            {isActive
-              ? "Un email de confirmation a été envoyé à votre adresse."
-              : "Vous recevrez un email de confirmation une fois votre compte activé."
-            }
+            {isActive && "Un email de confirmation a été envoyé à votre adresse."}
+            {isPending && "Vous recevrez un email de confirmation une fois votre paiement validé."}
+            {isFailed && "Si vous rencontrez des difficultés, contactez notre support."}
           </p>
         </CardContent>
       </Card>
