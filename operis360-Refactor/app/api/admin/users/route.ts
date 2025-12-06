@@ -52,26 +52,26 @@ export async function GET(req: NextRequest) {
           };
         }
 
-        // Compter le total des filleuls
-        const totalCount = await prisma.referral.count({
+        // Compter le total des filleuls (utilisateurs parrainés par cet utilisateur)
+        const totalCount = await prisma.user.count({
           where: {
-            referrerId: user.id,
+            referredById: user.id,
           }
         });
 
         // Compter les filleuls convertis (actifs)
-        const convertedCount = await prisma.referral.count({
+        const convertedCount = await prisma.user.count({
           where: {
-            referrerId: user.id,
-            status: { in: ['converted', 'credited'] }
+            referredById: user.id,
+            subscriptionStatus: 'active'
           }
         });
 
         // Compter les filleuls en attente
-        const pendingCount = await prisma.referral.count({
+        const pendingCount = await prisma.user.count({
           where: {
-            referrerId: user.id,
-            status: 'pending'
+            referredById: user.id,
+            subscriptionStatus: { in: ['pending', 'inactive'] }
           }
         });
 
@@ -132,19 +132,8 @@ export async function POST(req: NextRequest) {
           },
         });
 
-        // Marquer la conversion de l'affiliation si l'utilisateur a été parrainé
-        await prisma.referral.updateMany({
-          where: {
-            referredId: userId,
-            status: 'pending',
-          },
-          data: {
-            status: 'converted',
-            convertedAt: new Date(),
-          },
-        }).catch((error) => {
-          console.error('Erreur mise à jour referral:', error);
-        });
+        // Note: Le système d'affiliation est maintenant géré via les relations User
+        // Plus besoin de mettre à jour une table Referral séparée
 
         // Envoyer l'email de notification d'activation (asynchrone)
         sendAccountActivationEmail(
