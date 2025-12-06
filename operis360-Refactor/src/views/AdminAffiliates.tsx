@@ -25,7 +25,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Plus, Search, Trash2, Copy, CheckCircle, Users, TrendingUp } from 'lucide-react';
-import { toast } from '@/hooks/use-toast';
+import { useToast } from '@/components/ui/use-toast';
 
 interface Affiliate {
   id: string;
@@ -47,6 +47,7 @@ export default function AdminAffiliates() {
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   // Récupérer la liste des affiliés
   const { data, isLoading } = useQuery({
