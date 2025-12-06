@@ -94,9 +94,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       // Si trigger === 'update', rafraîchir immédiatement depuis la DB
       const forceRefresh = trigger === 'update';
 
-      // Rafraîchir les données d'abonnement depuis la DB toutes les 1 minute
-      // Cela permet de synchroniser le statut si l'admin l'a changé, sans surcharger la DB
-      const REFRESH_INTERVAL = 1 * 60 * 1000; // 1 minute en millisecondes
+      // Rafraîchir les données d'abonnement depuis la DB toutes les 10 secondes
+      // Cela permet de synchroniser le statut rapidement après activation
+      const REFRESH_INTERVAL = 10 * 1000; // 10 secondes en millisecondes
       const shouldRefresh = forceRefresh || !token.lastChecked || (Date.now() - (token.lastChecked as number)) > REFRESH_INTERVAL;
 
       if (token.id && shouldRefresh) {
