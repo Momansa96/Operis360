@@ -145,7 +145,8 @@ export default function PaymentSuccess() {
   }
 
   const user = session?.user;
-  const isActive = transaction.status === 'completed' && user?.subscriptionStatus === 'active';
+  // Se baser uniquement sur le statut de la transaction (pas la session qui peut être en retard)
+  const isActive = transaction.status === 'completed';
   const isPending = transaction.status === 'pending';
   const isFailed = transaction.status === 'failed';
 
