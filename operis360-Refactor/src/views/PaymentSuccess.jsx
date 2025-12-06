@@ -54,6 +54,12 @@ export default function PaymentSuccess() {
           if (interval) clearInterval(interval);
           // Rafraîchir la session en arrière-plan (ne pas bloquer)
           update().catch(err => console.error('Erreur refresh session:', err));
+          
+          // Redirection automatique vers le dashboard après 3 secondes
+          setTimeout(() => {
+            router.push('/tableau-bord-general');
+          }, 3000);
+          
           return;
         } 
         
