@@ -8,6 +8,9 @@ const FEDAPAY_MODE = process.env.FEDAPAY_MODE || 'sandbox';
 console.log('🔧 Initialisation FedaPay SDK...');
 console.log('  - FEDAPAY_API_KEY:', FEDAPAY_API_KEY ? `✅ Définie (${FEDAPAY_API_KEY.substring(0, 15)}...)` : '❌ Non définie');
 console.log('  - FEDAPAY_MODE:', FEDAPAY_MODE);
+console.log('  - FedaPay object:', typeof FedaPay);
+console.log('  - FedaPay.Transaction:', typeof FedaPay?.Transaction);
+console.log('  - Clés de FedaPay:', Object.keys(FedaPay || {}));
 
 // Initialiser FedaPay
 if (FEDAPAY_API_KEY) {
@@ -15,6 +18,7 @@ if (FEDAPAY_API_KEY) {
     FedaPay.setApiKey(FEDAPAY_API_KEY);
     FedaPay.setEnvironment(FEDAPAY_MODE as 'sandbox' | 'live');
     console.log('✅ FedaPay SDK initialisé avec succès');
+    console.log('  - FedaPay.Transaction après init:', typeof FedaPay.Transaction);
   } catch (error) {
     console.error('❌ Erreur lors de l\'initialisation de FedaPay:', error);
   }
@@ -106,6 +110,19 @@ export async function createTransaction(
     throw new Error(
       'Les clés API FedaPay ne sont pas configurées. ' +
       'Veuillez définir FEDAPAY_API_KEY dans votre fichier .env'
+    );
+  }
+
+  console.log('🔍 Debug createTransaction:');
+  console.log('  - FedaPay:', typeof FedaPay);
+  console.log('  - FedaPay.Transaction:', typeof FedaPay?.Transaction);
+  console.log('  - Toutes les clés:', Object.keys(FedaPay || {}));
+
+  if (!FedaPay || !FedaPay.Transaction) {
+    throw new Error(
+      'Le SDK FedaPay n\'est pas correctement chargé. ' +
+      'FedaPay.Transaction est undefined. ' +
+      'Disponible: ' + Object.keys(FedaPay || {}).join(', ')
     );
   }
 
