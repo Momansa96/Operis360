@@ -15,6 +15,8 @@ export default function PaymentSuccess() {
   const [transaction, setTransaction] = useState(null);
   const [error, setError] = useState(null);
   const hasPolled = React.useRef(false);
+  const isMountedRef = React.useRef(true);
+  const intervalRef = React.useRef(null);
 
   const transactionId = searchParams.get('transaction_id') || searchParams.get('id');
 
@@ -37,13 +39,15 @@ export default function PaymentSuccess() {
       return;
     }
 
-    let isMounted = true;
-    let interval = null;
+    isMountedRef.current = true;
     let currentPollingCount = 0;
 
     // Fonction pour vérifier le statut de la transaction
     const checkTransactionStatus = async () => {
-      if (!isMounted) return;
+      if (!isMountedRef.current) {
+        console.log('⚠️ [PaymentSuccess] Composant non monté, skip');
+        return;
+      }
 
       try {
         console.log('🔍 [PaymentSuccess] Vérification du statut...');
@@ -54,7 +58,10 @@ export default function PaymentSuccess() {
           throw new Error(data.error || 'Erreur lors de la récupération de la transaction');
         }
 
-        if (!isMounted) return;
+        if (!isMountedRef.current) {
+          console.log('⚠️ [PaymentSuccess] Composant démonté pendant la requête, skip');
+          return;
+        }
 
         console.log('📊 [PaymentSuccess] Statut de la transaction:', data.status);
         setTransaction(data);
@@ -64,7 +71,7 @@ export default function PaymentSuccess() {
           console.log('✅ [PaymentSuccess] Transaction complétée détectée !');
           console.log('🛑 [PaymentSuccess] Arrêt du polling...');
           setChecking(false);
-          if (interval) clearInterval(interval);
+          if (intervalRef.current) clearInterval(intervalRef.current);
           
           console.log('🔄 [PaymentSuccess] Rafraîchissement de la session...');
           // Rafraîchir la session en arrière-plan (ne pas bloquer)
@@ -83,7 +90,7 @@ export default function PaymentSuccess() {
         // Si la transaction a échoué, arrêter le polling
         if (data.status === 'failed') {
           setChecking(false);
-          if (interval) clearInterval(interval);
+          if (intervalRef.current) clearInterval(intervalRef.current);
           return;
         }
 
@@ -91,15 +98,15 @@ export default function PaymentSuccess() {
         currentPollingCount++;
         if (currentPollingCount >= 20) {
           setChecking(false);
-          if (interval) clearInterval(interval);
+          if (intervalRef.current) clearInterval(intervalRef.current);
         }
       } catch (error) {
         console.error('Erreur vérification transaction:', error);
-        if (isMounted) {
+        if (isMountedRef.current) {
           setError(error.message);
           setChecking(false);
         }
-        if (interval) clearInterval(interval);
+        if (intervalRef.current) clearInterval(intervalRef.current);
       }
     };
 
@@ -109,21 +116,24 @@ export default function PaymentSuccess() {
 
     // Puis vérifier toutes les 5 secondes pendant 100 secondes max
     console.log('⏰ [PaymentSuccess] Configuration de l\'intervalle de polling (5s)');
-    interval = setInterval(() => {
+    intervalRef.current = setInterval(() => {
       if (currentPollingCount < 20) {
         console.log(`🔄 [PaymentSuccess] Polling ${currentPollingCount + 1}/20`);
         checkTransactionStatus();
       } else {
         console.log('⏰ [PaymentSuccess] Délai max atteint (100s)');
-        clearInterval(interval);
+        if (intervalRef.current) clearInterval(intervalRef.current);
       }
     }, 5000);
 
     // Cleanup à la destruction du composant
     return () => {
       console.log('🧹 [PaymentSuccess] Cleanup du composant');
-      isMounted = false;
-      if (interval) clearInterval(interval);
+      isMountedRef.current = false;
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
     };
   }, [transactionId]); // Enlever 'update' des dépendances
 
