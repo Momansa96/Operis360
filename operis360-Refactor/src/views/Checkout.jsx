@@ -38,14 +38,24 @@ export default function Checkout() {
         throw new Error(data.error || 'Erreur lors de la création du paiement');
       }
 
+      // Vérifier que la clé publique est disponible
+      if (!data.publicKey) {
+        throw new Error('Clé publique FedaPay non configurée. Veuillez contacter l\'administrateur.');
+      }
+
       // Initialiser FedaPay avec le CDN
       if (typeof window.FedaPay === 'undefined') {
         throw new Error('FedaPay n\'est pas chargé. Veuillez rafraîchir la page.');
       }
 
+      console.log('Initialisation FedaPay avec:', {
+        publicKey: data.publicKey.substring(0, 15) + '...',
+        amount: data.amount,
+      });
+
       // Ouvrir la modal de paiement FedaPay
       window.FedaPay.init({
-        public_key: process.env.NEXT_PUBLIC_FEDAPAY_PUBLIC_KEY || data.publicKey,
+        public_key: data.publicKey,
         transaction: {
           amount: data.amount,
           description: `Abonnement Operis360 - 12 mois`,
