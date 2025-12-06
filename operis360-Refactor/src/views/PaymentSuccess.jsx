@@ -14,33 +14,14 @@ export default function PaymentSuccess() {
   const [checking, setChecking] = useState(true);
   const [transaction, setTransaction] = useState(null);
   const [error, setError] = useState(null);
-  const hasPolled = React.useRef(false);
   const isMountedRef = React.useRef(true);
   const intervalRef = React.useRef(null);
-  const lastTransactionId = React.useRef(null);
 
   const transactionId = searchParams.get('transaction_id') || searchParams.get('id');
-  
-  // Réinitialiser hasPolled si le transactionId change
-  if (transactionId !== lastTransactionId.current) {
-    console.log('🔄 [PaymentSuccess] Nouvelle transaction détectée, reset hasPolled');
-    hasPolled.current = false;
-    lastTransactionId.current = transactionId;
-  }
 
   useEffect(() => {
     console.log('🎬 [PaymentSuccess] useEffect démarré');
     console.log('📝 [PaymentSuccess] Transaction ID:', transactionId);
-    console.log('🔒 [PaymentSuccess] hasPolled.current:', hasPolled.current);
-    
-    // Réinitialiser hasPolled si le transactionId change (nouveau paiement)
-    if (hasPolled.current) {
-      console.log('⚠️ [PaymentSuccess] Polling déjà effectué, skip');
-      return;
-    }
-    
-    console.log('✅ [PaymentSuccess] Premier polling pour cette transaction');
-    hasPolled.current = true;
     
     if (!transactionId) {
       console.log('❌ [PaymentSuccess] Pas de transaction ID');
