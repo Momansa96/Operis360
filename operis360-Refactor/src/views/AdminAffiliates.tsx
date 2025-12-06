@@ -152,11 +152,12 @@ export default function AdminAffiliates() {
   };
 
   const copyReferralCode = (code: string) => {
-    navigator.clipboard.writeText(code);
+    const referralUrl = `${window.location.origin}/signup?ref=${code}`;
+    navigator.clipboard.writeText(referralUrl);
     setCopiedCode(code);
     toast({
       title: 'Copié !',
-      description: 'Code de parrainage copié dans le presse-papiers',
+      description: 'Lien de parrainage copié dans le presse-papiers',
     });
     setTimeout(() => setCopiedCode(null), 2000);
   };
@@ -343,22 +344,28 @@ export default function AdminAffiliates() {
                     </TableCell>
                     <TableCell>{affiliate.email}</TableCell>
                     <TableCell>
-                      <div className="flex items-center gap-2">
-                        <code className="px-2 py-1 bg-slate-100 rounded text-sm font-mono">
-                          {affiliate.referralCode}
-                        </code>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => copyReferralCode(affiliate.referralCode)}
-                          className="h-7 w-7 p-0"
-                        >
-                          {copiedCode === affiliate.referralCode ? (
-                            <CheckCircle className="w-4 h-4 text-green-600" />
-                          ) : (
-                            <Copy className="w-4 h-4" />
-                          )}
-                        </Button>
+                      <div className="flex flex-col gap-1">
+                        <div className="flex items-center gap-2">
+                          <code className="px-2 py-1 bg-slate-100 rounded text-sm font-mono">
+                            {affiliate.referralCode}
+                          </code>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => copyReferralCode(affiliate.referralCode)}
+                            className="h-7 w-7 p-0"
+                            title="Copier le lien complet"
+                          >
+                            {copiedCode === affiliate.referralCode ? (
+                              <CheckCircle className="w-4 h-4 text-green-600" />
+                            ) : (
+                              <Copy className="w-4 h-4" />
+                            )}
+                          </Button>
+                        </div>
+                        <span className="text-xs text-slate-500">
+                          {window.location.origin}/signup?ref={affiliate.referralCode}
+                        </span>
                       </div>
                     </TableCell>
                     <TableCell className="text-center">
