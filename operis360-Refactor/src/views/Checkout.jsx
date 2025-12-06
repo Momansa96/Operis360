@@ -43,15 +43,24 @@ export default function Checkout() {
         throw new Error('Clé publique FedaPay non configurée. Veuillez contacter l\'administrateur.');
       }
 
-      // Initialiser FedaPay avec le CDN
+      console.log('✅ Données reçues de l\'API:', {
+        publicKey: data.publicKey.substring(0, 20) + '...',
+        amount: data.amount,
+        transactionId: data.transactionId,
+      });
+
+      // Vérifier que le script FedaPay est chargé
+      console.log('🔍 Vérification du script FedaPay...');
+      console.log('  - window.FedaPay existe ?', typeof window.FedaPay !== 'undefined' ? '✅ OUI' : '❌ NON');
+      
       if (typeof window.FedaPay === 'undefined') {
+        console.error('❌ Le script FedaPay n\'est pas chargé !');
+        console.log('💡 Solution: Le script devrait être dans <head> de app/layout.tsx');
         throw new Error('FedaPay n\'est pas chargé. Veuillez rafraîchir la page.');
       }
 
-      console.log('Initialisation FedaPay avec:', {
-        publicKey: data.publicKey.substring(0, 15) + '...',
-        amount: data.amount,
-      });
+      console.log('✅ FedaPay est chargé !');
+      console.log('🚀 Initialisation de la modal FedaPay...');
 
       // Ouvrir la modal de paiement FedaPay
       window.FedaPay.init({
@@ -66,7 +75,7 @@ export default function Checkout() {
           email: user?.email,
         },
         onComplete(transaction) {
-          console.log('Paiement complété:', transaction);
+          console.log('✅ Paiement complété:', transaction);
           toast.success('Paiement réussi ! Redirection...');
           
           // Rediriger vers la page de succès
@@ -75,11 +84,13 @@ export default function Checkout() {
           }, 1500);
         },
         onError(error) {
-          console.error('Erreur paiement:', error);
+          console.error('❌ Erreur paiement:', error);
           toast.error('Erreur lors du paiement. Veuillez réessayer.');
           setProcessing(false);
         },
       });
+
+      console.log('✅ FedaPay.init() appelé avec succès !');
 
       // Réactiver le bouton après un délai (au cas où l'utilisateur ferme la modal)
       setTimeout(() => {
