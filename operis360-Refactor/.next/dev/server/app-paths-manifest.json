@@ -23,6 +23,7 @@
   "/import/page": "app/import/page.js",
   "/login/page": "app/login/page.js",
   "/page": "app/page.js",
+  "/paiements/page": "app/paiements/page.js",
   "/pending-activation/page": "app/pending-activation/page.js",
   "/signup/page": "app/signup/page.js",
   "/tableau-bord-general/page": "app/tableau-bord-general/page.js",

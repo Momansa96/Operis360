@@ -343,7 +343,7 @@ export default function GestionUtilisateurs() {
                         )}
                         {user.role === 'commercial' && (
                           <Badge variant="outline" className="text-orange-600 border-orange-600 font-semibold">
-                            👔 Commercial
+                            Commercial
                           </Badge>
                         )}
                         {user.isAffiliate && user.role !== 'commercial' && (

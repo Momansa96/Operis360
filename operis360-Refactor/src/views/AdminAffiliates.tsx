@@ -43,6 +43,8 @@ export default function AdminAffiliates() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [affiliateToDelete, setAffiliateToDelete] = useState<string | null>(null);
   const [newAffiliate, setNewAffiliate] = useState({ name: '', email: '' });
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
@@ -146,8 +148,15 @@ export default function AdminAffiliates() {
   };
 
   const handleDelete = (id: string) => {
-    if (confirm('Êtes-vous sûr de vouloir supprimer ce compte commercial ?')) {
-      deleteMutation.mutate(id);
+    setAffiliateToDelete(id);
+    setIsDeleteDialogOpen(true);
+  };
+
+  const confirmDelete = () => {
+    if (affiliateToDelete) {
+      deleteMutation.mutate(affiliateToDelete);
+      setIsDeleteDialogOpen(false);
+      setAffiliateToDelete(null);
     }
   };
 
@@ -444,6 +453,42 @@ export default function AdminAffiliates() {
           </Button>
         </div>
       )}
+
+      {/* Modale de confirmation de suppression */}
+      <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Confirmer la suppression</DialogTitle>
+            <DialogDescription>
+              Êtes-vous sûr de vouloir supprimer ce compte commercial ?
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-4 py-4">
+            <p className="text-sm text-slate-600">
+              Cette action est irréversible. Le compte commercial sera définitivement supprimé.
+            </p>
+          </div>
+          <DialogFooter className="flex gap-2">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setIsDeleteDialogOpen(false);
+                setAffiliateToDelete(null);
+              }}
+              disabled={deleteMutation.isPending}
+            >
+              Annuler
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={confirmDelete}
+              disabled={deleteMutation.isPending}
+            >
+              {deleteMutation.isPending ? 'Suppression...' : 'Supprimer'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

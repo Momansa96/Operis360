@@ -43,5 +43,5 @@ Les utilisateurs normaux (avec ou sans affiliation) auront :
 
 ## Distinction visuelle
 Dans l'interface de gestion des utilisateurs (`/gestion-utilisateurs`), vous verrez maintenant :
-- Badge "👔 Commercial" (orange) pour les comptes commerciaux
+- Badge "Commercial" (orange) pour les comptes commerciaux
 - Badge "Affilié" (violet) pour les utilisateurs normaux avec affiliation
