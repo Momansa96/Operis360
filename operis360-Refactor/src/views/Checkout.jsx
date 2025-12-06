@@ -61,14 +61,34 @@ export default function Checkout() {
           firstname: user?.name?.split(' ')[0] || 'Utilisateur',
           lastname: user?.name?.split(' ').slice(1).join(' ') || '',
         },
-        onComplete: function(resp) {
-          console.log('✅ Paiement terminé:', resp);
+        onComplete: async function(resp) {
+          console.log('✅ Callback FedaPay reçu:', resp);
+          console.log('  - Raison:', resp.reason);
+          console.log('  - Transaction FedaPay:', resp.transaction);
           
           // resp.reason peut être:
           // - FedaPay.CHECKOUT_COMPLETED (paiement réussi)
           // - FedaPay.DIALOG_DISMISSED (modal fermée par l'utilisateur)
           
-          if (resp.reason === window.FedaPay.CHECKOUT_COMPLETED) {
+          if (resp.reason === window.FedaPay.CHECKOUT_COMPLETED && resp.transaction) {
+            // Sauvegarder les infos FedaPay dans notre transaction
+            try {
+              console.log('💾 Sauvegarde des infos FedaPay...');
+              await fetch(`/api/payment/update-transaction`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  transactionId: data.transactionId,
+                  fedapayTransactionId: resp.transaction.id,
+                  fedapayReference: resp.transaction.reference,
+                  status: resp.transaction.status,
+                }),
+              });
+              console.log('✅ Infos FedaPay sauvegardées');
+            } catch (error) {
+              console.error('❌ Erreur sauvegarde:', error);
+            }
+
             toast.success('Paiement réussi ! Redirection...');
             setTimeout(() => {
               router.push(`/payment-success?transaction_id=${data.transactionId}`);
