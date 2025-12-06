@@ -46,8 +46,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           return null;
         }
 
-        // Empêcher la connexion des comptes commerciaux (affiliés sans email vérifié)
-        if (user.isAffiliate && !user.emailVerified) {
+        // Empêcher la connexion des comptes commerciaux
+        if (user.role === 'commercial') {
           return null;
         }
 

@@ -29,7 +29,6 @@ export async function GET(req: NextRequest) {
         email: true,
         role: true,
         isAffiliate: true,
-        isCommercial: true,
         referralCode: true,
         subscriptionStatus: true,
         subscriptionPlan: true,
