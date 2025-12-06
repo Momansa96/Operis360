@@ -27,17 +27,12 @@ export async function DELETE(
 
     const { id } = await params;
 
-    // Vérifier si le compte existe et est un affilié
+    // Vérifier si le compte existe et est un commercial
     const affiliate = await prisma.user.findUnique({
       where: { id },
       select: {
         id: true,
-        isAffiliate: true,
-        _count: {
-          select: {
-            referrals: true,
-          },
-        },
+        role: true,
       },
     });
 
@@ -48,14 +43,21 @@ export async function DELETE(
       );
     }
 
-    if (!affiliate.isAffiliate) {
+    if (affiliate.role !== 'commercial') {
       return NextResponse.json(
         { error: 'Ce compte n\'est pas un compte commercial' },
         { status: 400 }
       );
     }
 
-    if (affiliate._count.referrals > 0) {
+    // Vérifier s'il a des parrainages
+    const referralsCount = await prisma.referral.count({
+      where: {
+        referrerId: id,
+      },
+    });
+
+    if (referralsCount > 0) {
       return NextResponse.json(
         {
           error:
@@ -112,6 +114,10 @@ export async function PATCH(
     // Vérifier si le compte existe
     const affiliate = await prisma.user.findUnique({
       where: { id },
+      select: {
+        id: true,
+        role: true,
+      },
     });
 
     if (!affiliate) {
@@ -121,7 +127,7 @@ export async function PATCH(
       );
     }
 
-    if (!affiliate.isAffiliate) {
+    if (affiliate.role !== 'commercial') {
       return NextResponse.json(
         { error: 'Ce compte n\'est pas un compte commercial' },
         { status: 400 }
