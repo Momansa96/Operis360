@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma';
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     // Vérifier l'authentification
@@ -17,7 +17,7 @@ export async function GET(
     }
 
     const userId = session.user.id;
-    const transactionId = params.id;
+    const { id: transactionId } = await params;
 
     // Récupérer la transaction
     const transaction = await prisma.transaction.findUnique({
