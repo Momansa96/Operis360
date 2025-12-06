@@ -2,13 +2,24 @@
 const { FedaPay } = require('fedapay');
 
 // Configuration FedaPay
-const FEDAPAY_API_KEY = process.env.FEDAPAY_API_KEY || '';
+const FEDAPAY_API_KEY = process.env.FEDAPAY_API_KEY || process.env.NEXT_PUBLIC_FEDAPAY_API_KEY || '';
 const FEDAPAY_MODE = process.env.FEDAPAY_MODE || 'sandbox';
+
+console.log('🔧 Initialisation FedaPay SDK...');
+console.log('  - FEDAPAY_API_KEY:', FEDAPAY_API_KEY ? `✅ Définie (${FEDAPAY_API_KEY.substring(0, 15)}...)` : '❌ Non définie');
+console.log('  - FEDAPAY_MODE:', FEDAPAY_MODE);
 
 // Initialiser FedaPay
 if (FEDAPAY_API_KEY) {
-  FedaPay.setApiKey(FEDAPAY_API_KEY);
-  FedaPay.setEnvironment(FEDAPAY_MODE as 'sandbox' | 'live');
+  try {
+    FedaPay.setApiKey(FEDAPAY_API_KEY);
+    FedaPay.setEnvironment(FEDAPAY_MODE as 'sandbox' | 'live');
+    console.log('✅ FedaPay SDK initialisé avec succès');
+  } catch (error) {
+    console.error('❌ Erreur lors de l\'initialisation de FedaPay:', error);
+  }
+} else {
+  console.error('❌ FEDAPAY_API_KEY non définie ! Le SDK ne peut pas fonctionner.');
 }
 
 /**
