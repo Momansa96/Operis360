@@ -1,8 +1,12 @@
 {
+  "/admin/transactions/page": "app/admin/transactions/page.js",
+  "/api/admin/transactions/route": "app/api/admin/transactions/route.js",
   "/api/auth/[...nextauth]/route": "app/api/auth/[...nextauth]/route.js",
   "/api/clients/route": "app/api/clients/route.js",
   "/api/configuration/route": "app/api/configuration/route.js",
   "/api/factures/route": "app/api/factures/route.js",
   "/api/paiements/route": "app/api/paiements/route.js",
-  "/paiements/page": "app/paiements/page.js"
+  "/api/payment/transaction/[id]/route": "app/api/payment/transaction/[id]/route.js",
+  "/paiements/page": "app/paiements/page.js",
+  "/payment-success/page": "app/payment-success/page.js"
 }

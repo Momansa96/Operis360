@@ -192,7 +192,7 @@ export default function Layout({ children, currentPageName }) {
     );
   }
 
-  if (currentPageName === "HomePage" || currentPageName === "Login" || currentPageName === "PendingActivation" || currentPageName === "Checkout" || currentPageName === "PaymentSuccess" || currentPageName === "PaymentHistory" || currentPageName === "AdminTransactions") {
+  if (currentPageName === "HomePage" || currentPageName === "Login" || currentPageName === "PendingActivation" || currentPageName === "Checkout" || currentPageName === "PaymentSuccess") {
     return children;
   }
 
