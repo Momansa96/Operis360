@@ -16,7 +16,7 @@ Connectez-vous à votre base de données PostgreSQL et exécutez le fichier :
 psql -h <votre-host> -U <votre-user> -d <votre-db> -f prisma/migrations/manual_add_isCommercial.sql
 ```
 
-Ou copiez-collez directement le contenu du fichier `prisma/migrations/manual_add_isCommercial.sql` dans votre interface SQL (pgAdmin, Supabase, etc.)
+Ou copiez-collez directement le contenu du fichier `prisma/migrations/manual_add_role_commercial.sql` dans votre interface SQL (pgAdmin, Supabase, etc.)
 
 ### 3. Générer le client Prisma
 ```bash
