@@ -225,20 +225,8 @@ export async function POST(req: NextRequest) {
           },
         });
 
-        // Marquer les conversions d'affiliation pour tous les utilisateurs activés
-        const userIds = usersToActivate.map(u => u.id);
-        await prisma.referral.updateMany({
-          where: {
-            referredId: { in: userIds },
-            status: 'pending',
-          },
-          data: {
-            status: 'converted',
-            convertedAt: new Date(),
-          },
-        }).catch((error) => {
-          console.error('Erreur mise à jour referrals:', error);
-        });
+        // Note: Le système d'affiliation est maintenant géré via les relations User
+        // Plus besoin de mettre à jour une table Referral séparée
 
         // Envoyer les emails d'activation à tous les utilisateurs (asynchrone)
         usersToActivate.forEach((user) => {
