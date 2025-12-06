@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createPageUrl } from "@/utils";
 import { useSession, signOut } from "next-auth/react";
-import { LayoutDashboard, FileText, ShoppingCart, Users as UsersIcon, Package, FileText as FileTextIcon, CreditCard, Truck, ShoppingBag, DollarSign, PieChart, Settings, TrendingDown, LogOut, User, Shield, Landmark, Upload, Share2 } from "lucide-react";
+import { LayoutDashboard, FileText, ShoppingCart, Users as UsersIcon, Package, FileText as FileTextIcon, CreditCard, Truck, ShoppingBag, DollarSign, PieChart, Settings, TrendingDown, LogOut, User, Shield, Landmark, Upload, Share2, Receipt } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -125,6 +125,11 @@ const NAVIGATION_ITEMS = [
         icon: Settings,
       },
       {
+        title: "Historique paiements",
+        url: "/payment/history",
+        icon: Receipt,
+      },
+      {
         title: "Affiliation",
         url: "/affiliation",
         icon: Share2,
@@ -141,6 +146,11 @@ const ADMIN_ITEMS = [
         title: "Gestion Utilisateurs",
         url: createPageUrl("GestionUtilisateurs"),
         icon: Shield,
+      },
+      {
+        title: "Transactions",
+        url: "/admin/transactions",
+        icon: Receipt,
       },
     ]
   }
@@ -162,7 +172,7 @@ export default function Layout({ children, currentPageName }) {
 
     // Redirect to pending-activation if user is authenticated but subscription is not active
     // Exception: admin users and pages in the allowed list
-    const allowedPages = ["HomePage", "Login", "PendingActivation", "Checkout", "PaymentSuccess", "Pricing", "CGU", "Affiliation"];
+    const allowedPages = ["HomePage", "Login", "PendingActivation", "Checkout", "PaymentSuccess", "Pricing", "CGU", "Affiliation", "PaymentHistory"];
     if (!loading && user && user.role !== 'admin' && user.subscriptionStatus !== 'active') {
       if (!allowedPages.includes(currentPageName)) {
         router.push("/pending-activation");
@@ -182,7 +192,7 @@ export default function Layout({ children, currentPageName }) {
     );
   }
 
-  if (currentPageName === "HomePage" || currentPageName === "Login" || currentPageName === "PendingActivation" || currentPageName === "Checkout" || currentPageName === "PaymentSuccess") {
+  if (currentPageName === "HomePage" || currentPageName === "Login" || currentPageName === "PendingActivation" || currentPageName === "Checkout" || currentPageName === "PaymentSuccess" || currentPageName === "PaymentHistory" || currentPageName === "AdminTransactions") {
     return children;
   }
 
