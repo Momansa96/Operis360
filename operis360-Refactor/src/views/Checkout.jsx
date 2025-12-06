@@ -56,6 +56,7 @@ export default function Checkout() {
           lastname: user?.name?.split(' ').slice(1).join(' ') || '',
         },
         onComplete: async function(resp) {
+          console.log('resp', resp);
           // resp.reason peut être:
           // - FedaPay.CHECKOUT_COMPLETED (paiement réussi)
           // - FedaPay.DIALOG_DISMISSED (modal fermée par l'utilisateur)
