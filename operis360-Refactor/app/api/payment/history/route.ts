@@ -7,14 +7,14 @@ export async function GET(req: NextRequest) {
   try {
     // Vérifier l'authentification
     const session = await auth();
-    if (!session?.user) {
+    if (!session?.user?.id) {
       return NextResponse.json(
         { error: 'Non authentifié' },
         { status: 401 }
       );
     }
 
-    const userId = session.user.id as string;
+    const userId = session.user.id;
     const { searchParams } = new URL(req.url);
     
     // Pagination
