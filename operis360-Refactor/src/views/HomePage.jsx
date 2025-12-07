@@ -107,7 +107,7 @@ export default function HomePage() {
     if (session) {
       window.location.href = '/tableau-bord-general';
     } else {
-      window.location.href = '/login';
+    window.location.href = '/login';
     }
   };
 
@@ -115,7 +115,7 @@ export default function HomePage() {
     if (session) {
       window.location.href = '/tableau-bord-general';
     } else {
-      window.location.href = '/signup';
+    window.location.href = '/signup';
     }
   };
 
@@ -139,12 +139,12 @@ export default function HomePage() {
                 Aller au Dashboard
               </Button>
             ) : (
-              <Button
-                onClick={handleLogin}
-                className="bg-white text-blue-900 hover:bg-slate-100 font-semibold shadow-lg"
-                aria-label="Se connecter à votre compte Operis360">
-                Se connecter
-              </Button>
+            <Button
+              onClick={handleLogin}
+              className="bg-white text-blue-900 hover:bg-slate-100 font-semibold shadow-lg"
+              aria-label="Se connecter à votre compte Operis360">
+              Se connecter
+            </Button>
             )}
           </div>
         </nav>
@@ -172,20 +172,20 @@ export default function HomePage() {
               </Button>
             ) : (
               <>
-                <Button
-                  onClick={handleSignup}
-                  size="lg"
-                  className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white px-8 py-6 text-lg rounded-xl shadow-2xl"
-                  aria-label="Créer un compte">
-                  Commencer maintenant
-                </Button>
-                <Button
-                  onClick={handleLogin}
-                  size="lg"
-                  className="bg-white text-blue-900 hover:bg-slate-100 px-8 py-6 text-lg rounded-xl shadow-lg font-semibold"
-                  aria-label="Découvrir les fonctionnalités d'Operis360">
-                  Découvrir les fonctionnalités
-                </Button>
+            <Button
+              onClick={handleSignup}
+              size="lg"
+              className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white px-8 py-6 text-lg rounded-xl shadow-2xl"
+              aria-label="Créer un compte">
+              Commencer maintenant
+            </Button>
+            <Button
+              onClick={handleLogin}
+              size="lg"
+              className="bg-white text-blue-900 hover:bg-slate-100 px-8 py-6 text-lg rounded-xl shadow-lg font-semibold"
+              aria-label="Découvrir les fonctionnalités d'Operis360">
+              Découvrir les fonctionnalités
+            </Button>
               </>
             )}
           </div>
