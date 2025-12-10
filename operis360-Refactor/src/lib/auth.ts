@@ -1,6 +1,7 @@
 import NextAuth from "next-auth";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import CredentialsProvider from "next-auth/providers/credentials";
+import GoogleProvider from "next-auth/providers/google";
 import { prisma } from "./prisma";
 import bcrypt from "bcryptjs";
 
@@ -79,8 +80,56 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         };
       },
     }),
+    GoogleProvider({
+      clientId: process.env.GOOGLE_CLIENT_ID || "",
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET || "",
+      authorization: {
+        params: {
+          prompt: "consent",
+          access_type: "offline",
+          response_type: "code"
+        }
+      }
+    }),
   ],
   callbacks: {
+    async signIn({ user, account, profile }) {
+      // Si connexion via Google OAuth
+      if (account?.provider === "google") {
+        try {
+          // Vérifier si l'utilisateur existe déjà
+          const existingUser = await prisma.user.findUnique({
+            where: { email: user.email! },
+          });
+
+          // Si l'utilisateur n'existe pas, le créer avec un statut pending
+          if (!existingUser) {
+            await prisma.user.create({
+              data: {
+                email: user.email!,
+                name: user.name || null,
+                image: user.image || null,
+                emailVerified: new Date(),
+                subscriptionStatus: 'pending',
+                role: 'user',
+              },
+            });
+            console.log('✅ Nouvel utilisateur créé via Google:', user.email);
+          } else {
+            console.log('🔐 Connexion Google pour utilisateur existant:', user.email);
+          }
+
+          // Autoriser la connexion
+          return true;
+        } catch (error) {
+          console.error('❌ Erreur lors de la connexion Google:', error);
+          return false;
+        }
+      }
+
+      // Pour les autres providers (credentials), autoriser par défaut
+      return true;
+    },
     async jwt({ token, user, trigger, session }) {
       if (user) {
         token.id = user.id;
