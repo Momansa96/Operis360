@@ -21,7 +21,7 @@ export default function RootLayout({
         {/* FedaPay CDN pour le paiement côté client */}
         <script src="https://cdn.fedapay.com/checkout.js?v=1.1.7" async></script>
       </head>
-      <body>
+      <body suppressHydrationWarning>
         <Providers>
           {children}
           <Toaster />
