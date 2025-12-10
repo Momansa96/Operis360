@@ -128,14 +128,14 @@ Créer/Modifier le fichier `.env.local` à la racine du projet :
 ```bash
 # Configuration NextAuth
 NEXTAUTH_URL=http://localhost:3000
-NEXTAUTH_SECRET=votre-secret-nextauth-genere
+AUTH_SECRET=votre-secret-nextauth-genere
 
 # Google OAuth
 GOOGLE_CLIENT_ID=votre-client-id-ici.apps.googleusercontent.com
 GOOGLE_CLIENT_SECRET=votre-client-secret-ici
 ```
 
-#### Générer NEXTAUTH_SECRET
+#### Générer AUTH_SECRET
 
 Exécuter cette commande pour générer un secret aléatoire :
 
@@ -153,7 +153,7 @@ Dans votre plateforme de déploiement (Vercel, Railway, etc.), ajouter les même
 
 ```bash
 NEXTAUTH_URL=https://operis360.com
-NEXTAUTH_SECRET=votre-secret-production
+AUTH_SECRET=votre-secret-production
 GOOGLE_CLIENT_ID=votre-client-id
 GOOGLE_CLIENT_SECRET=votre-client-secret
 ```

@@ -22,7 +22,7 @@ DIRECT_URL="postgresql://user:password@localhost:5432/operis360"
 NEXTAUTH_URL="http://localhost:3000"
 
 # Secret pour signer les tokens JWT (générer avec: openssl rand -base64 32)
-NEXTAUTH_SECRET="your-nextauth-secret-here-generate-with-openssl-rand-base64-32"
+AUTH_SECRET="your-nextauth-secret-here-generate-with-openssl-rand-base64-32"
 
 # ===========================================
 # GOOGLE OAUTH (Authentification Google)
@@ -183,7 +183,7 @@ Créer `.env.local` :
 ```bash
 DATABASE_URL="postgresql://localhost/operis360"
 NEXTAUTH_URL="http://localhost:3000"
-NEXTAUTH_SECRET="dev-secret-change-in-production"
+AUTH_SECRET="dev-secret-change-in-production"
 GOOGLE_CLIENT_ID="your-dev-google-client-id"
 GOOGLE_CLIENT_SECRET="your-dev-google-client-secret"
 FEDAPAY_ENVIRONMENT="sandbox"
@@ -200,7 +200,7 @@ Dans **Vercel Dashboard** > **Settings** > **Environment Variables** :
 |----------|-------|-------------|
 | `DATABASE_URL` | `postgresql://...` | Production |
 | `NEXTAUTH_URL` | `https://operis360.com` | Production |
-| `NEXTAUTH_SECRET` | `[secret généré]` | Production |
+| `AUTH_SECRET` | `[secret généré]` | Production |
 | `GOOGLE_CLIENT_ID` | `[prod client id]` | Production |
 | `GOOGLE_CLIENT_SECRET` | `[prod secret]` | Production |
 | `FEDAPAY_ENVIRONMENT` | `live` | Production |
@@ -255,7 +255,7 @@ Avant de démarrer l'application, vérifier que TOUTES ces variables sont défin
 - [ ] `DATABASE_URL`
 - [ ] `DIRECT_URL`
 - [ ] `NEXTAUTH_URL`
-- [ ] `NEXTAUTH_SECRET`
+- [ ] `AUTH_SECRET`
 - [ ] `GOOGLE_CLIENT_ID`
 - [ ] `GOOGLE_CLIENT_SECRET`
 - [ ] `FEDAPAY_PUBLIC_KEY`

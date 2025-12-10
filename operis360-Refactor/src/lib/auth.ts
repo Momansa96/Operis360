@@ -102,8 +102,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             where: { email: user.email! },
           });
 
-          // Si l'utilisateur n'existe pas, le créer avec un statut pending
           if (!existingUser) {
+            // Nouvel utilisateur : le créer avec un statut pending
             await prisma.user.create({
               data: {
                 email: user.email!,
@@ -116,7 +116,43 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             });
             console.log('✅ Nouvel utilisateur créé via Google:', user.email);
           } else {
+            // Utilisateur existant : mettre à jour avec les infos Google
+            await prisma.user.update({
+              where: { email: user.email! },
+              data: {
+                name: user.name || existingUser.name,
+                image: user.image || existingUser.image,
+                emailVerified: existingUser.emailVerified || new Date(),
+              },
+            });
             console.log('🔐 Connexion Google pour utilisateur existant:', user.email);
+          }
+
+          // Vérifier si un compte OAuth existe déjà pour cet utilisateur
+          const existingAccount = await prisma.account.findFirst({
+            where: {
+              provider: account.provider,
+              providerAccountId: account.providerAccountId,
+            },
+          });
+
+          // Si le compte OAuth n'existe pas, le créer (liaison automatique)
+          if (!existingAccount && existingUser) {
+            await prisma.account.create({
+              data: {
+                userId: existingUser.id,
+                type: account.type,
+                provider: account.provider,
+                providerAccountId: account.providerAccountId,
+                access_token: account.access_token,
+                expires_at: account.expires_at,
+                token_type: account.token_type,
+                scope: account.scope,
+                id_token: account.id_token,
+                refresh_token: account.refresh_token,
+              },
+            });
+            console.log('🔗 Compte Google lié à l\'utilisateur existant:', user.email);
           }
 
           // Autoriser la connexion
