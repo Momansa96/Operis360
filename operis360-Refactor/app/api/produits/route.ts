@@ -12,11 +12,13 @@ export async function GET(request: NextRequest) {
     }
 
     const searchParams = request.nextUrl.searchParams;
-    const created_by = searchParams.get('created_by');
-
+    // Sécurité : seuls les admins peuvent filtrer par created_by
+    const requestedUserId = searchParams.get('created_by');
+    
     const where: any = {};
-    if (created_by) {
-      where.created_by = created_by;
+    if (session.user.role === 'admin' && requestedUserId) {
+      // Admin peut filtrer par created_by spécifique
+      where.created_by = requestedUserId;
     } else {
       // Support both ID and Email for backward compatibility with data created during dev
       where.created_by = { in: [session.user.id, session.user.email] };

@@ -11,7 +11,11 @@ export async function GET(request: NextRequest) {
     }
 
     const searchParams = request.nextUrl.searchParams;
-    const created_by = searchParams.get('created_by') || session.user.id;
+    // Sécurité : seuls les admins peuvent filtrer par created_by
+    const requestedUserId = searchParams.get('created_by');
+    const created_by = (session.user.role === 'admin' && requestedUserId) 
+      ? requestedUserId 
+      : session.user.id;
     const type = searchParams.get('type'); // "Entrée" ou "Sortie"
     const canal = searchParams.get('canal'); // "Banque", "Caisse", "Mobile Money"
 
