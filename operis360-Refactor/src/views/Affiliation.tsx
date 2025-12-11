@@ -33,11 +33,7 @@ export default function Affiliation() {
 
   if (isLoading) {
     return (
-      <div className={`flex items-center justify-center h-screen transition-colors duration-300 ${
-        isDarkMode 
-          ? 'bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950' 
-          : 'bg-gradient-to-br from-slate-50 to-slate-100'
-      }`}>
+      <div className="flex items-center justify-center min-h-[60vh]">
         <div className={`animate-spin rounded-full h-12 w-12 border-b-2 transition-colors duration-300 ${
           isDarkMode ? 'border-blue-500' : 'border-blue-900'
         }`}></div>
@@ -48,11 +44,7 @@ export default function Affiliation() {
   // Si l'utilisateur n'est pas autorisé (pas affilié)
   if (error && (error as any).status === 403) {
     return (
-      <div className={`p-4 md:p-8 min-h-screen transition-colors duration-300 ${
-        isDarkMode 
-          ? 'bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950' 
-          : 'bg-gradient-to-br from-slate-50 to-slate-100'
-      }`}>
+      <div className="p-4 md:p-8">
         <div className="max-w-2xl mx-auto">
           <Card className={`border-2 shadow-lg transition-colors duration-300 ${
             isDarkMode 
@@ -109,11 +101,7 @@ export default function Affiliation() {
   }
 
   return (
-    <div className={`p-4 md:p-8 min-h-screen transition-colors duration-300 ${
-      isDarkMode 
-        ? 'bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950' 
-        : 'bg-gradient-to-br from-slate-50 to-slate-100'
-    }`}>
+    <div className="p-4 md:p-8">
       <div className="max-w-4xl mx-auto space-y-6">
         <div className="mb-8">
           <h1 className={`text-3xl md:text-4xl font-bold mb-2 transition-colors duration-300 ${
