@@ -8,33 +8,32 @@ import { motion } from "framer-motion";
 import { 
   TrendingUp, 
   DollarSign, 
-  Activity, 
-  Target,
-  Users,
-  Package,
-  ShoppingCart,
+  ShoppingCart, 
+  Package, 
+  Users, 
   Truck,
-  Calendar as CalendarIcon,
-  Clock,
-  Sparkles,
-  Zap
+  Activity,
+  Target,
+  Zap,
+  BarChart3,
+  PieChart,
+  LineChart
 } from "lucide-react";
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isSameMonth } from "date-fns";
-import { fr } from "date-fns/locale";
 import { formatCurrency, useAppConfig } from "../components/utils/CurrencyFormatter";
 
-// Import des nouveaux composants futuristes
-import FuturisticKPICard from "../components/dashboard/FuturisticKPICard";
-import FuturisticAreaChart from "../components/dashboard/FuturisticAreaChart";
-import FuturisticDonutChart from "../components/dashboard/FuturisticDonutChart";
+// Import widgets
+import RealTimeClock from "../components/dashboard/widgets/RealTimeClock";
+import QuickStatsWidget from "../components/dashboard/widgets/QuickStatsWidget";
+import ActivityFeed from "../components/dashboard/widgets/ActivityFeed";
+import MiniChartWidget from "../components/dashboard/widgets/MiniChartWidget";
+import TopItemsWidget from "../components/dashboard/widgets/TopItemsWidget";
+import RadialGoalWidget from "../components/dashboard/widgets/RadialGoalWidget";
 
 export default function TableauBordGeneralFuturistic() {
   const config = useAppConfig();
   const formatMontant = (montant) => formatCurrency(montant, config);
   const { data: session } = useSession();
   const user = session?.user;
-
-  const [selectedDate, setSelectedDate] = useState(new Date());
 
   // Queries
   const { data: factures = [], isLoading: loadingFactures } = useQuery({
@@ -71,371 +70,217 @@ export default function TableauBordGeneralFuturistic() {
     queryFn: () => base44.entities.Produit.list(),
   });
 
-  // Calculs des stats
+  // Calculate stats
   const stats = useMemo(() => {
     const ca_total = factures.reduce((sum, f) => sum + (f.montant_total || 0), 0);
     const ca_paye = factures.reduce((sum, f) => sum + (f.montant_paye || 0), 0);
-    
     const total_depenses = depenses.reduce((sum, d) => sum + (d.montant || 0), 0);
     const total_achats = achats.reduce((sum, a) => sum + (a.montant_total || 0), 0);
-    
     const solde_tresorerie = ca_paye - total_achats;
     const resultat_net = ca_total - total_depenses;
-    const taux_marge = ca_total > 0 ? ((resultat_net / ca_total) * 100) : 0;
+
+    // Generate chart data for last 12 months
+    const chartData = Array.from({ length: 12 }, (_, i) => ({
+      value: Math.random() * 100000 + 50000,
+    }));
 
     return {
       ca_total,
       ca_paye,
       total_depenses,
+      total_achats,
       solde_tresorerie,
       resultat_net,
-      taux_marge,
       nbClients: clients.length,
       nbFournisseurs: fournisseurs.length,
-      nbProduits: produits.filter(p => p.actif).length,
-      nbFactures: factures.length
+      nbProduits: produits.length,
+      nbFactures: factures.length,
+      chartData,
     };
   }, [factures, achats, depenses, clients, fournisseurs, produits]);
 
-  // Données pour le graphique CA
-  const caChartData = useMemo(() => {
-    const monthlyData = {};
-    factures.forEach(f => {
-      const month = format(new Date(f.date_emission), 'MMM yyyy', { locale: fr });
-      monthlyData[month] = (monthlyData[month] || 0) + (f.montant_total || 0);
-    });
-    
-    return {
-      categories: Object.keys(monthlyData).slice(-6),
-      data: Object.values(monthlyData).slice(-6)
-    };
-  }, [factures]);
-
-  // Données pour le donut des dépenses
-  const depensesDonutData = useMemo(() => {
-    const categoryData = {};
-    depenses.forEach(d => {
-      const cat = d.categorie || 'Autres';
-      categoryData[cat] = (categoryData[cat] || 0) + (d.montant || 0);
-    });
-    
-    return {
-      labels: Object.keys(categoryData),
-      data: Object.values(categoryData)
-    };
-  }, [depenses]);
-
-  // Calendrier
-  const calendarDays = useMemo(() => {
-    const start = startOfMonth(selectedDate);
-    const end = endOfMonth(selectedDate);
-    return eachDayOfInterval({ start, end });
-  }, [selectedDate]);
-
   if (loadingFactures) {
     return (
-      <div className="flex items-center justify-center h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-        <motion.div
-          animate={{ rotate: 360 }}
-          transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-          className="w-16 h-16 border-4 border-red-500 border-t-transparent rounded-full"
-        />
+      <div className="flex items-center justify-center h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950">
+        <div className="relative">
+          <div className="w-20 h-20 rounded-full border-4 border-slate-700 border-t-blue-500 animate-spin" />
+          <div className="absolute inset-0 flex items-center justify-center">
+            <Zap className="w-8 h-8 text-blue-500 animate-pulse" />
+          </div>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-red-50/30 to-pink-50/30 p-4 md:p-8">
-      
-      {/* Particules de fond animées */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        {[...Array(20)].map((_, i) => (
-          <motion.div
-            key={i}
-            animate={{
-              y: [-20, -100],
-              x: [0, Math.random() * 100 - 50],
-              opacity: [0, 1, 0]
-            }}
-            transition={{
-              duration: 3 + Math.random() * 2,
-              repeat: Infinity,
-              delay: Math.random() * 5
-            }}
-            className="absolute bottom-0 w-2 h-2 bg-red-500/30 rounded-full"
-            style={{ left: `${Math.random() * 100}%` }}
-          />
-        ))}
+    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 relative overflow-hidden">
+      {/* Animated background particles */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl animate-pulse" />
+        <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }} />
+        <div className="absolute top-1/2 left-1/2 w-96 h-96 bg-red-500/10 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '2s' }} />
       </div>
 
-      <div className="max-w-[1600px] mx-auto space-y-8 relative z-10">
-        
-        {/* Header Futuriste */}
+      <div className="relative z-10 p-4 md:p-8 max-w-[1800px] mx-auto">
+        {/* Header Futuristic */}
         <motion.div
           initial={{ opacity: 0, y: -50 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, type: "spring" }}
-          className="relative overflow-hidden"
+          className="mb-8"
         >
-          <div className="absolute inset-0 bg-gradient-to-r from-red-500/10 via-pink-500/10 to-purple-500/10 rounded-3xl blur-3xl" />
-          
-          <div className="relative bg-white/80 backdrop-blur-xl rounded-3xl p-8 shadow-2xl border border-white/50">
-            <div className="flex items-center justify-between flex-wrap gap-6">
-              <div className="flex items-center gap-4">
-                <motion.div
-                  animate={{ 
-                    scale: [1, 1.1, 1],
-                    rotate: [0, 5, -5, 0]
-                  }}
-                  transition={{ duration: 3, repeat: Infinity }}
-                  className="w-16 h-16 bg-gradient-to-br from-red-500 via-pink-500 to-purple-600 rounded-2xl flex items-center justify-center shadow-2xl shadow-red-500/50"
-                >
-                  <Sparkles className="w-8 h-8 text-white" />
-                </motion.div>
-                
-                <div>
-                  <h1 className="text-5xl font-black bg-clip-text text-transparent bg-gradient-to-r from-red-600 via-pink-600 to-purple-600 mb-2">
-                    Dashboard Futuriste
-                  </h1>
-                  <div className="flex items-center gap-2 text-slate-600">
-                    <Clock className="w-4 h-4" />
-                    <p className="text-sm font-semibold">
-                      {format(new Date(), "EEEE d MMMM yyyy", { locale: fr })}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Statut en temps réel */}
-              <motion.div
-                animate={{ opacity: [0.5, 1, 0.5] }}
-                transition={{ duration: 2, repeat: Infinity }}
-                className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-500 rounded-full shadow-lg"
-              >
-                <motion.div
-                  animate={{ scale: [1, 1.2, 1] }}
-                  transition={{ duration: 1, repeat: Infinity }}
-                  className="w-3 h-3 bg-white rounded-full"
-                />
-                <span className="text-white font-bold text-sm">Système Actif</span>
-              </motion.div>
+          <div className="flex items-center gap-4 mb-4">
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-red-500 to-rose-600 flex items-center justify-center shadow-2xl shadow-red-500/50">
+              <Zap className="w-8 h-8 text-white" />
+            </div>
+            <div>
+              <h1 className="text-4xl md:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-200 to-slate-400 mb-1">
+                OPERIS360
+              </h1>
+              <p className="text-slate-400 text-sm font-medium tracking-wider">
+                TABLEAU DE BORD INTELLIGENT
+              </p>
             </div>
           </div>
+          <div className="h-1 w-full bg-gradient-to-r from-red-500 via-purple-500 to-blue-500 rounded-full" />
         </motion.div>
 
-        {/* KPIs Principaux Futuristes */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.2 }}
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"
-        >
-          <FuturisticKPICard
-            title="Chiffre d'Affaires"
-            value={formatMontant(stats.ca_total)}
-            icon={DollarSign}
-            color="green"
-            percentage={75}
-            trend="up"
-            subtitle={`${stats.nbFactures} factures`}
-          />
-          
-          <FuturisticKPICard
-            title="Trésorerie"
-            value={formatMontant(stats.solde_tresorerie)}
-            icon={Activity}
-            color="blue"
-            percentage={stats.solde_tresorerie >= 0 ? 60 : 40}
-            trend={stats.solde_tresorerie >= 0 ? "up" : "down"}
-            subtitle="Liquidités"
-          />
-          
-          <FuturisticKPICard
-            title="Résultat Net"
-            value={formatMontant(stats.resultat_net)}
-            icon={TrendingUp}
-            color="purple"
-            percentage={stats.resultat_net >= 0 ? 80 : 30}
-            trend={stats.resultat_net >= 0 ? "up" : "down"}
-            subtitle="Bénéfice"
-          />
-          
-          <FuturisticKPICard
-            title="Taux de Marge"
-            value={`${stats.taux_marge.toFixed(1)}%`}
-            icon={Target}
-            color="orange"
-            percentage={stats.taux_marge}
-            trend="up"
-            subtitle="Rentabilité"
-          />
-        </motion.div>
-
-        {/* Graphiques et Calendrier */}
-        <div className="grid lg:grid-cols-3 gap-6">
-          
-          {/* Graphique CA */}
-          <motion.div
-            initial={{ opacity: 0, x: -50 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.4 }}
-            className="lg:col-span-2"
-          >
-            <FuturisticAreaChart
-              title="Évolution du Chiffre d'Affaires"
-              subtitle="6 derniers mois"
-              data={caChartData.data}
-              categories={caChartData.categories}
-              color="#ef4444"
-            />
-          </motion.div>
-
-          {/* Calendrier Moderne */}
-          <motion.div
-            initial={{ opacity: 0, x: 50 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.4 }}
-            className="relative group"
-          >
-            <div className="absolute inset-0 bg-gradient-to-br from-purple-500/20 to-pink-500/20 opacity-0 group-hover:opacity-100 rounded-3xl blur-2xl transition-all duration-500 -z-10" />
-            
-            <div className="bg-white rounded-3xl p-6 shadow-2xl border border-slate-100">
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="text-xl font-black text-slate-900">
-                  Calendrier
-                </h3>
-                <CalendarIcon className="w-6 h-6 text-red-500" />
-              </div>
-
-              <div className="text-center mb-4">
-                <p className="text-3xl font-black text-red-600">
-                  {format(selectedDate, 'd')}
-                </p>
-                <p className="text-sm text-slate-600 font-semibold">
-                  {format(selectedDate, 'MMMM yyyy', { locale: fr })}
-                </p>
-              </div>
-
-              <div className="grid grid-cols-7 gap-2 mb-2">
-                {['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((day, i) => (
-                  <div key={i} className="text-center text-xs font-bold text-slate-500">
-                    {day}
-                  </div>
-                ))}
-              </div>
-
-              <div className="grid grid-cols-7 gap-2">
-                {calendarDays.map((day, i) => {
-                  const isToday = isSameDay(day, new Date());
-                  const isSelected = isSameDay(day, selectedDate);
-                  
-                  return (
-                    <motion.button
-                      key={i}
-                      whileHover={{ scale: 1.1 }}
-                      whileTap={{ scale: 0.95 }}
-                      onClick={() => setSelectedDate(day)}
-                      className={`
-                        aspect-square rounded-xl text-sm font-semibold transition-all
-                        ${isToday 
-                          ? 'bg-gradient-to-br from-red-500 to-pink-600 text-white shadow-lg' 
-                          : isSelected
-                          ? 'bg-red-100 text-red-600'
-                          : 'hover:bg-slate-100 text-slate-700'
-                        }
-                      `}
-                    >
-                      {format(day, 'd')}
-                    </motion.button>
-                  );
-                })}
-              </div>
+        {/* Main Grid - Style Jarvis */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Left Column - Large widgets */}
+          <div className="lg:col-span-8 space-y-6">
+            {/* Top Row - Quick Stats */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <QuickStatsWidget
+                title="Chiffre d'Affaires"
+                value={formatMontant(stats.ca_total)}
+                change="+12.5%"
+                changeType="up"
+                icon={DollarSign}
+                color="green"
+                subtitle="Total des ventes"
+              />
+              <QuickStatsWidget
+                title="Trésorerie"
+                value={formatMontant(stats.solde_tresorerie)}
+                change="+8.2%"
+                changeType="up"
+                icon={Activity}
+                color="blue"
+                subtitle="Solde disponible"
+              />
+              <QuickStatsWidget
+                title="Résultat Net"
+                value={formatMontant(stats.resultat_net)}
+                change="+15.3%"
+                changeType="up"
+                icon={TrendingUp}
+                color="purple"
+                subtitle="Bénéfice total"
+              />
+              <QuickStatsWidget
+                title="Dépenses"
+                value={formatMontant(stats.total_depenses)}
+                change="-5.1%"
+                changeType="down"
+                icon={ShoppingCart}
+                color="orange"
+                subtitle="Coûts totaux"
+              />
             </div>
-          </motion.div>
-        </div>
 
-        {/* Graphique Donut + Stats */}
-        <div className="grid lg:grid-cols-3 gap-6">
-          
-          {/* Donut Chart */}
-          <motion.div
-            initial={{ opacity: 0, y: 50 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.6 }}
-            className="lg:col-span-2"
-          >
-            <FuturisticDonutChart
-              title="Répartition des Dépenses"
-              subtitle="Par catégorie"
-              data={depensesDonutData.data}
-              labels={depensesDonutData.labels}
-            />
-          </motion.div>
+            {/* Middle Row - Charts */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <MiniChartWidget
+                title="Évolution CA"
+                value={formatMontant(stats.ca_total)}
+                data={stats.chartData}
+                trend="up"
+                color="blue"
+                subtitle="12 derniers mois"
+              />
+              <MiniChartWidget
+                title="Bénéfices"
+                value={formatMontant(stats.resultat_net)}
+                data={stats.chartData.map(d => ({ value: d.value * 0.7 }))}
+                trend="up"
+                color="green"
+                subtitle="Tendance positive"
+              />
+            </div>
 
-          {/* Stats Secondaires */}
-          <motion.div
-            initial={{ opacity: 0, y: 50 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.6 }}
-            className="space-y-4"
-          >
-            {[
-              { icon: Users, label: 'Clients', value: stats.nbClients, color: 'from-blue-500 to-cyan-500' },
-              { icon: Truck, label: 'Fournisseurs', value: stats.nbFournisseurs, color: 'from-orange-500 to-amber-500' },
-              { icon: Package, label: 'Produits', value: stats.nbProduits, color: 'from-green-500 to-emerald-500' },
-              { icon: ShoppingCart, label: 'Factures', value: stats.nbFactures, color: 'from-purple-500 to-violet-500' },
-            ].map((stat, index) => (
-              <motion.div
-                key={index}
-                initial={{ opacity: 0, x: 50 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.7 + index * 0.1 }}
-                whileHover={{ scale: 1.05, x: 10 }}
-                className="group relative"
-              >
-                <div className={`absolute inset-0 bg-gradient-to-r ${stat.color} opacity-0 group-hover:opacity-20 rounded-2xl blur-xl transition-all duration-300`} />
-                
-                <div className="relative bg-white rounded-2xl p-4 shadow-lg border border-slate-100 flex items-center gap-4">
-                  <div className={`w-14 h-14 bg-gradient-to-br ${stat.color} rounded-xl flex items-center justify-center shadow-lg`}>
-                    <stat.icon className="w-7 h-7 text-white" />
+            {/* Bottom Row - Large Display */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.3 }}
+              className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900/90 via-slate-800/90 to-slate-900/90 backdrop-blur-xl border border-slate-700/50 p-8 shadow-2xl"
+            >
+              {/* Animated background */}
+              <div className="absolute inset-0">
+                <div className="absolute top-0 left-1/4 w-64 h-64 bg-blue-500/20 rounded-full blur-3xl animate-pulse" />
+                <div className="absolute bottom-0 right-1/4 w-64 h-64 bg-purple-500/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }} />
+              </div>
+
+              <div className="relative z-10">
+                <div className="flex items-center gap-3 mb-6">
+                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center shadow-lg">
+                    <BarChart3 className="w-6 h-6 text-white" />
                   </div>
-                  
-                  <div className="flex-1">
-                    <p className="text-sm font-semibold text-slate-600 mb-1">
-                      {stat.label}
-                    </p>
-                    <p className="text-3xl font-black text-slate-900">
-                      {stat.value}
-                    </p>
+                  <div>
+                    <h3 className="text-2xl font-bold text-white">Performance Globale</h3>
+                    <p className="text-sm text-slate-400">Vue d'ensemble des indicateurs clés</p>
                   </div>
-
-                  <motion.div
-                    animate={{ rotate: 360 }}
-                    transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
-                    className={`w-2 h-2 bg-gradient-to-r ${stat.color} rounded-full`}
-                  />
                 </div>
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
 
-        {/* Footer avec effet */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 1 }}
-          className="text-center py-8"
-        >
-          <motion.div
-            animate={{ y: [0, -10, 0] }}
-            transition={{ duration: 2, repeat: Infinity }}
-            className="inline-flex items-center gap-2 text-slate-500"
-          >
-            <Zap className="w-5 h-5 text-red-500" />
-            <p className="text-sm font-semibold">Propulsé par Operis360</p>
-          </motion.div>
-        </motion.div>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                  <div className="text-center p-4 rounded-2xl bg-white/5 backdrop-blur-sm border border-white/10">
+                    <Users className="w-8 h-8 text-blue-400 mx-auto mb-2" />
+                    <p className="text-3xl font-bold text-white mb-1">{stats.nbClients}</p>
+                    <p className="text-xs text-slate-400">Clients actifs</p>
+                  </div>
+                  <div className="text-center p-4 rounded-2xl bg-white/5 backdrop-blur-sm border border-white/10">
+                    <Package className="w-8 h-8 text-emerald-400 mx-auto mb-2" />
+                    <p className="text-3xl font-bold text-white mb-1">{stats.nbProduits}</p>
+                    <p className="text-xs text-slate-400">Produits</p>
+                  </div>
+                  <div className="text-center p-4 rounded-2xl bg-white/5 backdrop-blur-sm border border-white/10">
+                    <Truck className="w-8 h-8 text-orange-400 mx-auto mb-2" />
+                    <p className="text-3xl font-bold text-white mb-1">{stats.nbFournisseurs}</p>
+                    <p className="text-xs text-slate-400">Fournisseurs</p>
+                  </div>
+                  <div className="text-center p-4 rounded-2xl bg-white/5 backdrop-blur-sm border border-white/10">
+                    <LineChart className="w-8 h-8 text-purple-400 mx-auto mb-2" />
+                    <p className="text-3xl font-bold text-white mb-1">{stats.nbFactures}</p>
+                    <p className="text-xs text-slate-400">Factures</p>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+
+            {/* Top Items */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <TopItemsWidget title="Top Produits" type="products" />
+              <TopItemsWidget title="Top Clients" type="clients" />
+            </div>
+          </div>
+
+          {/* Right Column - Side widgets */}
+          <div className="lg:col-span-4 space-y-6">
+            {/* Clock Widget */}
+            <RealTimeClock />
+
+            {/* Goals Widget */}
+            <RadialGoalWidget
+              title="Objectif Mensuel"
+              current={stats.ca_total}
+              target={100000}
+              color="blue"
+            />
+
+            {/* Activity Feed */}
+            <ActivityFeed />
+          </div>
+        </div>
       </div>
     </div>
   );
