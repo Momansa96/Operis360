@@ -521,8 +521,8 @@ export default function Layout({ children, currentPageName }) {
                                   : 'opacity-40 cursor-not-allowed bg-slate-100 text-slate-400'
                                 : pathname === item.url
                                 ? isDarkMode
-                                  ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg shadow-blue-500/30'
-                                  : 'bg-gradient-to-r from-blue-100 to-blue-200 text-blue-900 shadow-md font-semibold'
+                                  ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white hover:text-white shadow-lg shadow-blue-500/30'
+                                  : 'bg-gradient-to-r from-blue-100 to-blue-200 text-blue-900 hover:text-blue-900 shadow-md font-semibold'
                                 : isDarkMode
                                 ? 'text-slate-300 hover:bg-slate-800/50 hover:text-blue-400'
                                 : 'text-slate-600 hover:bg-blue-50 hover:text-blue-900'
