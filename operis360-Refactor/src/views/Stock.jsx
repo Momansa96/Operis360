@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
+import { useTheme } from "@/contexts/ThemeContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -28,6 +29,7 @@ export default function Stock() {
 
   const { data: session } = useSession();
   const user = session?.user;
+  const { isDarkMode } = useTheme();
 
   // Récupérer les produits
   const { data: produits = [], isLoading: loadingProduits } = useQuery({
@@ -134,21 +136,35 @@ export default function Stock() {
 
   if (loadingProduits || loadingMouvements) {
     return (
-      <div className="flex items-center justify-center h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
+      <div className={`flex items-center justify-center h-screen transition-colors duration-300 ${
+        isDarkMode 
+          ? 'bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950' 
+          : 'bg-gradient-to-br from-slate-50 to-slate-100'
+      }`}>
+        <div className={`animate-spin rounded-full h-12 w-12 border-b-2 transition-colors duration-300 ${
+          isDarkMode ? 'border-purple-500' : 'border-purple-600'
+        }`}></div>
       </div>
     );
   }
 
   return (
-    <div className="p-4 md:p-8 bg-gradient-to-br from-slate-50 to-slate-100 min-h-screen">
+    <div className={`p-4 md:p-8 min-h-screen transition-colors duration-300 ${
+      isDarkMode 
+        ? 'bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950' 
+        : 'bg-gradient-to-br from-slate-50 to-slate-100'
+    }`}>
       <div className="max-w-7xl mx-auto space-y-6">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
-            <h1 className="text-3xl md:text-4xl font-bold text-slate-900 mb-2">
+            <h1 className={`text-3xl md:text-4xl font-bold mb-2 transition-colors duration-300 ${
+              isDarkMode ? 'text-white' : 'text-slate-900'
+            }`}>
               Gestion du Stock
             </h1>
-            <p className="text-slate-600">
+            <p className={`transition-colors duration-300 ${
+              isDarkMode ? 'text-slate-400' : 'text-slate-600'
+            }`}>
               Suivi des mouvements et valorisation du stock
             </p>
           </div>
@@ -165,19 +181,35 @@ export default function Stock() {
 
         {/* Messages de succès et d'erreur */}
         {successMessage && (
-          <Card className="border-emerald-200 bg-emerald-50">
+          <Card className={`transition-colors duration-300 ${
+            isDarkMode 
+              ? 'border-emerald-700/50 bg-emerald-900/20' 
+              : 'border-emerald-200 bg-emerald-50'
+          }`}>
             <CardContent className="p-4 flex items-center gap-3">
-              <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0" />
-              <p className="text-emerald-800 font-medium">{successMessage}</p>
+              <CheckCircle2 className={`w-5 h-5 flex-shrink-0 transition-colors duration-300 ${
+                isDarkMode ? 'text-emerald-400' : 'text-emerald-600'
+              }`} />
+              <p className={`font-medium transition-colors duration-300 ${
+                isDarkMode ? 'text-emerald-300' : 'text-emerald-800'
+              }`}>{successMessage}</p>
             </CardContent>
           </Card>
         )}
 
         {errorMessage && (
-          <Card className="border-red-200 bg-red-50">
+          <Card className={`transition-colors duration-300 ${
+            isDarkMode 
+              ? 'border-red-700/50 bg-red-900/20' 
+              : 'border-red-200 bg-red-50'
+          }`}>
             <CardContent className="p-4 flex items-center gap-3">
-              <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0" />
-              <p className="text-red-800 font-medium">{errorMessage}</p>
+              <AlertCircle className={`w-5 h-5 flex-shrink-0 transition-colors duration-300 ${
+                isDarkMode ? 'text-red-400' : 'text-red-600'
+              }`} />
+              <p className={`font-medium transition-colors duration-300 ${
+                isDarkMode ? 'text-red-300' : 'text-red-800'
+              }`}>{errorMessage}</p>
             </CardContent>
           </Card>
         )}
@@ -194,7 +226,11 @@ export default function Stock() {
         )}
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="bg-white border border-slate-200">
+          <TabsList className={`border transition-colors duration-300 ${
+            isDarkMode 
+              ? 'bg-slate-900/50 border-slate-700' 
+              : 'bg-white border-slate-200'
+          }`}>
             <TabsTrigger value="vue-simple" className="flex items-center gap-2">
               <Package className="w-4 h-4" />
               Vue Simple
@@ -207,12 +243,18 @@ export default function Stock() {
 
           <TabsContent value="vue-simple" className="space-y-6 mt-6">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 w-5 h-5" />
+              <Search className={`absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 transition-colors duration-300 ${
+                isDarkMode ? 'text-slate-500' : 'text-slate-400'
+              }`} />
               <Input
                 placeholder="Rechercher un produit (nom, référence, SKU)..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 bg-white border-slate-200"
+                className={`pl-10 border transition-colors duration-300 ${
+                  isDarkMode 
+                    ? 'bg-slate-900/50 border-slate-700 text-white placeholder:text-slate-500' 
+                    : 'bg-white border-slate-200'
+                }`}
               />
             </div>
 
@@ -227,11 +269,17 @@ export default function Stock() {
           </TabsContent>
 
           <TabsContent value="dashboard" className="space-y-6 mt-6">
-            <Card className="border-none shadow-lg">
+            <Card className={`shadow-lg transition-colors duration-300 ${
+              isDarkMode 
+                ? 'bg-slate-900/50 backdrop-blur-sm border-slate-800/50' 
+                : 'border-none'
+            }`}>
               <CardContent className="p-6">
                 <div className="flex items-end gap-4">
                   <div className="flex-1">
-                    <Label htmlFor="produitFiltre">Filtrer par produit</Label>
+                    <Label htmlFor="produitFiltre" className={`transition-colors duration-300 ${
+                      isDarkMode ? 'text-slate-300' : ''
+                    }`}>Filtrer par produit</Label>
                     <Select value={produitFiltre} onValueChange={setProduitFiltre}>
                       <SelectTrigger id="produitFiltre" className="mt-1">
                         <SelectValue placeholder="Tous les produits" />
