@@ -1,20 +1,22 @@
 'use client';
 
-
 import React, { useMemo, useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
-import { TrendingUp, DollarSign, ShoppingCart, ShoppingBag, AlertCircle, Package, Users, Truck, TrendingDown } from "lucide-react";
+import { motion } from "framer-motion";
+import { TrendingUp, DollarSign, ShoppingCart, ShoppingBag, AlertCircle, Package, Users, Truck, TrendingDown, Calendar, Clock, Target, Activity } from "lucide-react";
 import Link from "next/link";
 import { createPageUrl } from "@/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { startOfDay, startOfWeek, startOfMonth, isAfter, isSameDay, isSameWeek, isSameMonth } from "date-fns";
+import { startOfDay, startOfWeek, startOfMonth, isAfter, isSameDay, isSameWeek, isSameMonth, format } from "date-fns";
+import { fr } from "date-fns/locale";
 import { formatCurrency, useAppConfig } from "../components/utils/CurrencyFormatter";
 
-import KPICard from "../components/dashboard/KPICard";
+import ModernKPICard from "../components/dashboard/ModernKPICard";
+import ModernStatsCard from "../components/dashboard/ModernStatsCard";
 import CAChart from "../components/ventes/CAChart";
 import DepensesChart from "../components/achats/DepensesChart";
 import TresorerieChart from "../components/finances/TresorerieChart";
@@ -228,249 +230,392 @@ export default function TableauBordGeneral() {
   }
 
   return (
-    <div className="p-4 md:p-8 bg-gradient-to-br from-slate-50 to-slate-100 min-h-screen">
-      <div className="max-w-7xl mx-auto space-y-6">
-        <div className="mb-8">
-          <h1 className="text-3xl md:text-4xl font-bold text-slate-900 mb-2">
-            Tableau de bord Général
-          </h1>
-          <p className="text-slate-600">
-            Vue d'overview de votre activité commerciale
-          </p>
-        </div>
+    <div className="p-4 md:p-8 bg-gradient-to-br from-slate-50 via-white to-red-50/30 min-h-screen">
+      <div className="max-w-[1400px] mx-auto space-y-8">
+        {/* Header moderne */}
+        <motion.div 
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-8"
+        >
+          <div className="flex items-center justify-between flex-wrap gap-4">
+            <div>
+              <h1 className="text-4xl md:text-5xl font-bold text-slate-900 mb-2 tracking-tight">
+                Tableau de bord
+              </h1>
+              <div className="flex items-center gap-2 text-slate-600">
+                <Calendar className="w-4 h-4" />
+                <p className="text-sm font-medium">
+                  {format(new Date(), "EEEE d MMMM yyyy", { locale: fr })}
+                </p>
+              </div>
+            </div>
+            
+            {/* Filtres de période */}
+            <Tabs value={periodFilter} onValueChange={setPeriodFilter} className="bg-white rounded-xl shadow-sm border border-slate-200 p-1">
+              <TabsList className="bg-transparent">
+                <TabsTrigger 
+                  value="day"
+                  className="data-[state=active]:bg-gradient-to-br data-[state=active]:from-red-500 data-[state=active]:to-rose-600 data-[state=active]:text-white rounded-lg px-4"
+                >
+                  Aujourd'hui
+                </TabsTrigger>
+                <TabsTrigger 
+                  value="week"
+                  className="data-[state=active]:bg-gradient-to-br data-[state=active]:from-red-500 data-[state=active]:to-rose-600 data-[state=active]:text-white rounded-lg px-4"
+                >
+                  Semaine
+                </TabsTrigger>
+                <TabsTrigger 
+                  value="month"
+                  className="data-[state=active]:bg-gradient-to-br data-[state=active]:from-red-500 data-[state=active]:to-rose-600 data-[state=active]:text-white rounded-lg px-4"
+                >
+                  Mois
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+          </div>
+        </motion.div>
 
-        {/* KPIs Principaux */}
+        {/* KPIs Principaux - Design Moderne */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <KPICard
+          <ModernKPICard
             title="Chiffre d'affaires"
             value={formatMontant(stats.ca_total)}
             icon={DollarSign}
-            gradient="from-emerald-600 to-emerald-500"
+            color="green"
+            trend={stats.ca_periode > 0 ? "up" : null}
+            trendValue={stats.ca_periode > 0 ? `+${((stats.ca_periode / stats.ca_total) * 100).toFixed(1)}%` : ""}
+            subtitle={`${stats.nb_factures_periode} facture(s) ${getPeriodLabel().toLowerCase()}`}
           />
-          <KPICard
+          <ModernKPICard
             title="Solde Trésorerie"
             value={formatMontant(stats.solde_tresorerie)}
-            icon={TrendingUp}
-            gradient={stats.solde_tresorerie >= 0 ? "from-blue-900 to-blue-700" : "from-red-600 to-red-500"}
+            icon={Activity}
+            color={stats.solde_tresorerie >= 0 ? "blue" : "red"}
+            trend={stats.solde_tresorerie >= 0 ? "up" : "down"}
+            trendValue={`${((stats.solde_tresorerie / stats.ca_total) * 100).toFixed(1)}%`}
+            subtitle="Liquidités disponibles"
           />
-          <KPICard
+          <ModernKPICard
             title="Résultat Net"
             value={formatMontant(stats.resultat_net_global)}
             icon={stats.resultat_net_global >= 0 ? TrendingUp : TrendingDown}
-            gradient={stats.resultat_net_global >= 0 ? "from-purple-600 to-purple-500" : "from-red-600 to-red-500"}
+            color={stats.resultat_net_global >= 0 ? "purple" : "red"}
+            trend={stats.resultat_net_global >= 0 ? "up" : "down"}
+            trendValue={`${stats.taux_marge_global}%`}
+            subtitle="Bénéfice total"
           />
-          <KPICard
+          <ModernKPICard
             title="Taux de Marge"
             value={`${stats.taux_marge_global}%`}
-            icon={TrendingUp}
-            gradient="from-amber-600 to-amber-500"
+            icon={Target}
+            color="orange"
+            trend={parseFloat(stats.taux_marge_global) > 0 ? "up" : "down"}
+            trendValue={`${stats.taux_marge_periode}% ${getPeriodLabel().toLowerCase()}`}
+            subtitle="Rentabilité globale"
           />
         </div>
 
-        {/* Résultat de la période */}
-        <Card className="border-none shadow-xl bg-gradient-to-br from-slate-900 to-slate-800 text-white">
-          <CardHeader className="pb-3">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-              <CardTitle className="flex items-center gap-2 text-xl">
-                {stats.resultat_periode >= 0 ? (
-                  <TrendingUp className="w-6 h-6 text-emerald-400" />
-                ) : (
-                  <TrendingDown className="w-6 h-6 text-red-400" />
-                )}
-                Résultat - {getPeriodLabel()}
-              </CardTitle>
-              
-              <Tabs value={periodFilter} onValueChange={setPeriodFilter} className="bg-slate-800/50 rounded-lg p-1">
-                <TabsList className="bg-transparent">
-                  <TabsTrigger 
-                    value="day"
-                    className="data-[state=active]:bg-white data-[state=active]:text-slate-900"
-                  >
-                    Jour
-                  </TabsTrigger>
-                  <TabsTrigger 
-                    value="week"
-                    className="data-[state=active]:bg-white data-[state=active]:text-slate-900"
-                  >
-                    Semaine
-                  </TabsTrigger>
-                  <TabsTrigger 
-                    value="month"
-                    className="data-[state=active]:bg-white data-[state=active]:text-slate-900"
-                  >
-                    Mois
-                  </TabsTrigger>
-                </TabsList>
-              </Tabs>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="grid md:grid-cols-3 gap-4">
-              <div className="bg-white/10 rounded-xl p-4 backdrop-blur-sm">
-                <p className="text-sm text-slate-300 mb-1">Ventes</p>
-                <p className="text-2xl font-bold text-emerald-400">
-                  {formatMontant(stats.ca_periode)}
-                </p>
-                <p className="text-xs text-slate-400 mt-1">
-                  {stats.nb_factures_periode} facture{stats.nb_factures_periode > 1 ? 's' : ''}
-                </p>
+        {/* Résultat de la période - Design Moderne */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.2 }}
+        >
+          <Card className="border-none shadow-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white overflow-hidden">
+            <div className="absolute top-0 right-0 w-96 h-96 bg-red-500/10 rounded-full blur-3xl" />
+            <div className="absolute bottom-0 left-0 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl" />
+            
+            <CardHeader className="pb-3 relative z-10">
+              <div className="flex items-center gap-3 mb-2">
+                <div className="w-10 h-10 rounded-xl bg-white/10 backdrop-blur-sm flex items-center justify-center">
+                  <Clock className="w-5 h-5 text-white" />
+                </div>
+                <CardTitle className="text-2xl font-bold">
+                  Résultat - {getPeriodLabel()}
+                </CardTitle>
               </div>
+            </CardHeader>
+            
+            <CardContent className="relative z-10">
+              <div className="grid md:grid-cols-3 gap-4">
+                {/* Ventes */}
+                <motion.div 
+                  whileHover={{ scale: 1.02 }}
+                  className="bg-gradient-to-br from-emerald-500/20 to-emerald-600/10 rounded-2xl p-5 backdrop-blur-sm border border-emerald-400/20"
+                >
+                  <div className="flex items-center gap-2 mb-3">
+                    <div className="w-8 h-8 rounded-lg bg-emerald-500/20 flex items-center justify-center">
+                      <TrendingUp className="w-4 h-4 text-emerald-400" />
+                    </div>
+                    <p className="text-sm text-emerald-300 font-medium">Ventes</p>
+                  </div>
+                  <p className="text-3xl font-bold text-white mb-1">
+                    {formatMontant(stats.ca_periode)}
+                  </p>
+                  <p className="text-xs text-emerald-300/70">
+                    {stats.nb_factures_periode} facture{stats.nb_factures_periode > 1 ? 's' : ''}
+                  </p>
+                </motion.div>
 
-              <div className="bg-white/10 rounded-xl p-4 backdrop-blur-sm">
-                <p className="text-sm text-slate-300 mb-1">Dépenses</p>
-                <p className="text-2xl font-bold text-red-400">
-                  {formatMontant(stats.depenses_periode)}
-                </p>
-                <p className="text-xs text-slate-400 mt-1">
-                  {stats.nb_depenses_periode} dépense{stats.nb_depenses_periode > 1 ? 's' : ''}
-                </p>
+                {/* Dépenses */}
+                <motion.div 
+                  whileHover={{ scale: 1.02 }}
+                  className="bg-gradient-to-br from-red-500/20 to-red-600/10 rounded-2xl p-5 backdrop-blur-sm border border-red-400/20"
+                >
+                  <div className="flex items-center gap-2 mb-3">
+                    <div className="w-8 h-8 rounded-lg bg-red-500/20 flex items-center justify-center">
+                      <TrendingDown className="w-4 h-4 text-red-400" />
+                    </div>
+                    <p className="text-sm text-red-300 font-medium">Dépenses</p>
+                  </div>
+                  <p className="text-3xl font-bold text-white mb-1">
+                    {formatMontant(stats.depenses_periode)}
+                  </p>
+                  <p className="text-xs text-red-300/70">
+                    {stats.nb_depenses_periode} dépense{stats.nb_depenses_periode > 1 ? 's' : ''}
+                  </p>
+                </motion.div>
+
+                {/* Résultat */}
+                <motion.div 
+                  whileHover={{ scale: 1.02 }}
+                  className={`rounded-2xl p-5 backdrop-blur-sm border ${
+                    stats.resultat_periode >= 0
+                      ? 'bg-gradient-to-br from-blue-500/20 to-purple-600/10 border-blue-400/20'
+                      : 'bg-gradient-to-br from-orange-500/20 to-red-600/10 border-orange-400/20'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 mb-3">
+                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+                      stats.resultat_periode >= 0 ? 'bg-blue-500/20' : 'bg-orange-500/20'
+                    }`}>
+                      {stats.resultat_periode >= 0 ? (
+                        <Activity className="w-4 h-4 text-blue-400" />
+                      ) : (
+                        <AlertCircle className="w-4 h-4 text-orange-400" />
+                      )}
+                    </div>
+                    <p className={`text-sm font-medium ${
+                      stats.resultat_periode >= 0 ? 'text-blue-300' : 'text-orange-300'
+                    }`}>
+                      {stats.resultat_periode >= 0 ? 'Bénéfice' : 'Perte'}
+                    </p>
+                  </div>
+                  <p className={`text-3xl font-bold mb-1 ${
+                    stats.resultat_periode >= 0 ? 'text-white' : 'text-white'
+                  }`}>
+                    {stats.resultat_periode >= 0 ? '+' : ''}{formatMontant(stats.resultat_periode)}
+                  </p>
+                  <p className="text-xs text-white/70">
+                    Marge: {stats.taux_marge_periode}%
+                  </p>
+                </motion.div>
               </div>
+            </CardContent>
+          </Card>
+        </motion.div>
 
-              <div className={`rounded-xl p-4 backdrop-blur-sm ${
-                stats.resultat_periode >= 0
-                  ? 'bg-emerald-500/20 border border-emerald-400/30'
-                  : 'bg-red-500/20 border border-red-400/30'
-              }`}>
-                <p className="text-sm text-slate-200 mb-1">
-                  {stats.resultat_periode >= 0 ? '✅ Bénéfice' : '⚠️ Perte'}
-                </p>
-                <p className={`text-3xl font-bold ${
-                  stats.resultat_periode >= 0 ? 'text-emerald-300' : 'text-red-300'
-                }`}>
-                  {stats.resultat_periode >= 0 ? '+' : ''}{formatMontant(stats.resultat_periode)}
-                </p>
-                <p className="text-xs text-slate-300 mt-1">
-                  Marge: {stats.taux_marge_periode}%
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Alertes */}
+        {/* Alertes - Design Moderne */}
         {(stats.facturesEnAttente > 0 || stats.achatsEnAttente > 0 || stats.produitsAlerte > 0) && (
-          <div className="grid md:grid-cols-3 gap-4">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.3 }}
+            className="grid md:grid-cols-3 gap-4"
+          >
             {stats.facturesEnAttente > 0 && (
-              <Card className="border-amber-200 bg-amber-50">
-                <CardContent className="p-4 flex items-center gap-3">
-                  <AlertCircle className="w-5 h-5 text-amber-600" />
-                  <div>
-                    <p className="text-sm font-medium text-amber-900">{stats.facturesEnAttente} facture(s) client en attente</p>
-                    <Link href={createPageUrl("Documents")}>
-                      <Button variant="link" className="p-0 h-auto text-amber-700">Voir</Button>
-                    </Link>
-                  </div>
-                </CardContent>
-              </Card>
+              <motion.div whileHover={{ scale: 1.02, y: -2 }}>
+                <Card className="border-none shadow-lg bg-gradient-to-br from-amber-50 to-white overflow-hidden">
+                  <div className="h-1 bg-gradient-to-r from-amber-400 to-amber-500" />
+                  <CardContent className="p-5 flex items-center gap-4">
+                    <div className="w-12 h-12 rounded-xl bg-amber-100 flex items-center justify-center flex-shrink-0">
+                      <AlertCircle className="w-6 h-6 text-amber-600" />
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-sm font-semibold text-amber-900 mb-1">
+                        {stats.facturesEnAttente} facture{stats.facturesEnAttente > 1 ? 's' : ''} en attente
+                      </p>
+                      <Link href={createPageUrl("Documents")}>
+                        <Button variant="link" className="p-0 h-auto text-amber-700 hover:text-amber-900 font-medium text-sm">
+                          Voir les détails →
+                        </Button>
+                      </Link>
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
             )}
+            
             {stats.achatsEnAttente > 0 && (
-              <Card className="border-red-200 bg-red-50">
-                <CardContent className="p-4 flex items-center gap-3">
-                  <AlertCircle className="w-5 h-5 text-red-600" />
-                  <div>
-                    <p className="text-sm font-medium text-red-900">{stats.achatsEnAttente} facture(s) fournisseur à payer</p>
-                    <Link href={createPageUrl("AchatsDepenses")}>
-                      <Button variant="link" className="p-0 h-auto text-red-700">Voir</Button>
-                    </Link>
-                  </div>
-                </CardContent>
-              </Card>
+              <motion.div whileHover={{ scale: 1.02, y: -2 }}>
+                <Card className="border-none shadow-lg bg-gradient-to-br from-red-50 to-white overflow-hidden">
+                  <div className="h-1 bg-gradient-to-r from-red-400 to-rose-500" />
+                  <CardContent className="p-5 flex items-center gap-4">
+                    <div className="w-12 h-12 rounded-xl bg-red-100 flex items-center justify-center flex-shrink-0">
+                      <AlertCircle className="w-6 h-6 text-red-600" />
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-sm font-semibold text-red-900 mb-1">
+                        {stats.achatsEnAttente} facture{stats.achatsEnAttente > 1 ? 's' : ''} à payer
+                      </p>
+                      <Link href={createPageUrl("AchatsDepenses")}>
+                        <Button variant="link" className="p-0 h-auto text-red-700 hover:text-red-900 font-medium text-sm">
+                          Voir les détails →
+                        </Button>
+                      </Link>
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
             )}
+            
             {stats.produitsAlerte > 0 && (
-              <Card className="border-orange-200 bg-orange-50">
-                <CardContent className="p-4 flex items-center gap-3">
-                  <Package className="w-5 h-5 text-orange-600" />
-                  <div>
-                    <p className="text-sm font-medium text-orange-900">{stats.produitsAlerte} produit(s) en rupture</p>
-                    <Link href={createPageUrl("Stock")}>
-                      <Button variant="link" className="p-0 h-auto text-orange-700">Voir</Button>
-                    </Link>
-                  </div>
-                </CardContent>
-              </Card>
+              <motion.div whileHover={{ scale: 1.02, y: -2 }}>
+                <Card className="border-none shadow-lg bg-gradient-to-br from-orange-50 to-white overflow-hidden">
+                  <div className="h-1 bg-gradient-to-r from-orange-400 to-orange-500" />
+                  <CardContent className="p-5 flex items-center gap-4">
+                    <div className="w-12 h-12 rounded-xl bg-orange-100 flex items-center justify-center flex-shrink-0">
+                      <Package className="w-6 h-6 text-orange-600" />
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-sm font-semibold text-orange-900 mb-1">
+                        {stats.produitsAlerte} produit{stats.produitsAlerte > 1 ? 's' : ''} en rupture
+                      </p>
+                      <Link href={createPageUrl("Stock")}>
+                        <Button variant="link" className="p-0 h-auto text-orange-700 hover:text-orange-900 font-medium text-sm">
+                          Voir les détails →
+                        </Button>
+                      </Link>
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
             )}
-          </div>
+          </motion.div>
         )}
 
-        {/* Tableau Dettes & Créances */}
-        <Card className="border-none shadow-lg">
-          <CardHeader>
-            <CardTitle className="text-slate-900 flex items-center gap-2">
-              <AlertCircle className="w-6 h-6 text-blue-900" />
-              Dettes & Créances
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid md:grid-cols-2 gap-6">
-              {/* Créances (À recevoir) */}
-              <div className="bg-gradient-to-br from-emerald-50 to-white rounded-xl p-6 border border-emerald-200">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 bg-gradient-to-br from-emerald-600 to-emerald-500 rounded-xl flex items-center justify-center">
-                      <TrendingUp className="w-6 h-6 text-white" />
-                    </div>
-                    <div>
-                      <p className="text-sm text-slate-600">Créances clients</p>
-                      <p className="text-xs text-slate-500">À recevoir</p>
-                    </div>
-                  </div>
+        {/* Tableau Dettes & Créances - Design Moderne */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.4 }}
+        >
+          <Card className="border-none shadow-2xl bg-white overflow-hidden">
+            <CardHeader className="bg-gradient-to-r from-slate-50 to-white border-b border-slate-100">
+              <CardTitle className="flex items-center gap-3 text-slate-900">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-red-500 to-rose-600 flex items-center justify-center">
+                  <Activity className="w-5 h-5 text-white" />
                 </div>
-                <p className="text-3xl font-bold text-emerald-600 mb-2">
-                  {formatMontant(stats.montant_creances)}
-                </p>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-slate-600">{stats.facturesEnAttente} facture(s) impayée(s)</span>
-                  <Link href={createPageUrl("Documents")}>
-                    <Button variant="link" className="p-0 h-auto text-emerald-600 hover:text-emerald-700">
-                      Voir →
-                    </Button>
-                  </Link>
+                <div>
+                  <h3 className="text-2xl font-bold">Dettes & Créances</h3>
+                  <p className="text-sm text-slate-600 font-normal mt-1">Situation financière</p>
                 </div>
-              </div>
-
-              {/* Dettes (À payer) */}
-              <div className="bg-gradient-to-br from-red-50 to-white rounded-xl p-6 border border-red-200">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 bg-gradient-to-br from-red-600 to-red-500 rounded-xl flex items-center justify-center">
-                      <TrendingDown className="w-6 h-6 text-white" />
-                    </div>
-                    <div>
-                      <p className="text-sm text-slate-600">Dettes fournisseurs</p>
-                      <p className="text-xs text-slate-500">À payer</p>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-8">
+              <div className="grid md:grid-cols-2 gap-6 mb-8">
+                {/* Créances (À recevoir) */}
+                <motion.div 
+                  whileHover={{ scale: 1.02, y: -4 }}
+                  className="bg-gradient-to-br from-emerald-50 via-emerald-50/50 to-white rounded-2xl p-6 border-2 border-emerald-100 shadow-lg hover:shadow-xl transition-all"
+                >
+                  <div className="flex items-center justify-between mb-5">
+                    <div className="flex items-center gap-3">
+                      <div className="w-14 h-14 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-2xl flex items-center justify-center shadow-lg">
+                        <TrendingUp className="w-7 h-7 text-white" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-semibold text-emerald-900">Créances clients</p>
+                        <p className="text-xs text-emerald-700">À recevoir</p>
+                      </div>
                     </div>
                   </div>
-                </div>
-                <p className="text-3xl font-bold text-red-600 mb-2">
-                  {formatMontant(stats.montant_dettes)}
-                </p>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-slate-600">{stats.achatsEnAttente} facture(s) à payer</span>
-                  <Link href={createPageUrl("AchatsDepenses")}>
-                    <Button variant="link" className="p-0 h-auto text-red-600 hover:text-red-700">
-                      Voir →
-                    </Button>
-                  </Link>
-                </div>
-              </div>
-            </div>
+                  <p className="text-4xl font-bold text-emerald-600 mb-3">
+                    {formatMontant(stats.montant_creances)}
+                  </p>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-slate-700 font-medium">
+                      {stats.facturesEnAttente} facture{stats.facturesEnAttente > 1 ? 's' : ''} impayée{stats.facturesEnAttente > 1 ? 's' : ''}
+                    </span>
+                    <Link href={createPageUrl("Documents")}>
+                      <Button variant="link" className="p-0 h-auto text-emerald-600 hover:text-emerald-700 font-semibold">
+                        Détails →
+                      </Button>
+                    </Link>
+                  </div>
+                </motion.div>
 
-            {/* Résumé net */}
-            <div className="mt-6 pt-6 border-t border-slate-200">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-slate-700">Position nette (Créances - Dettes)</span>
-                <span className={`text-2xl font-bold ${
-                  (stats.montant_creances - stats.montant_dettes) >= 0
-                    ? 'text-emerald-600'
-                    : 'text-red-600'
-                }`}>
-                  {(stats.montant_creances - stats.montant_dettes) >= 0 ? '+' : ''}
-                  {formatMontant(stats.montant_creances - stats.montant_dettes)}
-                </span>
+                {/* Dettes (À payer) */}
+                <motion.div 
+                  whileHover={{ scale: 1.02, y: -4 }}
+                  className="bg-gradient-to-br from-red-50 via-red-50/50 to-white rounded-2xl p-6 border-2 border-red-100 shadow-lg hover:shadow-xl transition-all"
+                >
+                  <div className="flex items-center justify-between mb-5">
+                    <div className="flex items-center gap-3">
+                      <div className="w-14 h-14 bg-gradient-to-br from-red-500 to-rose-600 rounded-2xl flex items-center justify-center shadow-lg">
+                        <TrendingDown className="w-7 h-7 text-white" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-semibold text-red-900">Dettes fournisseurs</p>
+                        <p className="text-xs text-red-700">À payer</p>
+                      </div>
+                    </div>
+                  </div>
+                  <p className="text-4xl font-bold text-red-600 mb-3">
+                    {formatMontant(stats.montant_dettes)}
+                  </p>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-slate-700 font-medium">
+                      {stats.achatsEnAttente} facture{stats.achatsEnAttente > 1 ? 's' : ''} à payer
+                    </span>
+                    <Link href={createPageUrl("AchatsDepenses")}>
+                      <Button variant="link" className="p-0 h-auto text-red-600 hover:text-red-700 font-semibold">
+                        Détails →
+                      </Button>
+                    </Link>
+                  </div>
+                </motion.div>
               </div>
-            </div>
-          </CardContent>
-        </Card>
+
+              {/* Résumé net */}
+              <div className={`rounded-2xl p-6 ${
+                (stats.montant_creances - stats.montant_dettes) >= 0
+                  ? 'bg-gradient-to-br from-blue-50 to-purple-50 border-2 border-blue-200'
+                  : 'bg-gradient-to-br from-orange-50 to-red-50 border-2 border-orange-200'
+              }`}>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${
+                      (stats.montant_creances - stats.montant_dettes) >= 0
+                        ? 'bg-blue-500/20'
+                        : 'bg-orange-500/20'
+                    }`}>
+                      {(stats.montant_creances - stats.montant_dettes) >= 0 ? (
+                        <TrendingUp className="w-6 h-6 text-blue-600" />
+                      ) : (
+                        <TrendingDown className="w-6 h-6 text-orange-600" />
+                      )}
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold text-slate-700">Position nette</p>
+                      <p className="text-xs text-slate-600">Créances - Dettes</p>
+                    </div>
+                  </div>
+                  <span className={`text-4xl font-bold ${
+                    (stats.montant_creances - stats.montant_dettes) >= 0
+                      ? 'text-blue-600'
+                      : 'text-orange-600'
+                  }`}>
+                    {(stats.montant_creances - stats.montant_dettes) >= 0 ? '+' : ''}
+                    {formatMontant(stats.montant_creances - stats.montant_dettes)}
+                  </span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
 
 
         {/* Graphiques */}
@@ -481,63 +626,36 @@ export default function TableauBordGeneral() {
 
         <TresorerieChart factures={factures} achats={achats} depenses={depenses} config={config} />
 
-        {/* Statistiques rapides */}
+        {/* Statistiques rapides - Design Moderne */}
         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <Card className="border-none shadow-lg hover:shadow-xl transition-shadow">
-            <CardContent className="p-6">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-gradient-to-br from-blue-900 to-blue-700 rounded-xl flex items-center justify-center">
-                  <Users className="w-6 h-6 text-white" />
-                </div>
-                <div>
-                  <p className="text-sm text-slate-600">Clients</p>
-                  <p className="text-2xl font-bold text-slate-900">{stats.nbClients}</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="border-none shadow-lg hover:shadow-xl transition-shadow">
-            <CardContent className="p-6">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-gradient-to-br from-orange-600 to-orange-500 rounded-xl flex items-center justify-center">
-                  <Truck className="w-6 h-6 text-white" />
-                </div>
-                <div>
-                  <p className="text-sm text-slate-600">Fournisseurs</p>
-                  <p className="text-2xl font-bold text-slate-900">{stats.nbFournisseurs}</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="border-none shadow-lg hover:shadow-xl transition-shadow">
-            <CardContent className="p-6">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-gradient-to-br from-emerald-600 to-emerald-500 rounded-xl flex items-center justify-center">
-                  <Package className="w-6 h-6 text-white" />
-                </div>
-                <div>
-                  <p className="text-sm text-slate-600">Produits actifs</p>
-                  <p className="text-2xl font-bold text-slate-900">{stats.nbProduits}</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="border-none shadow-lg hover:shadow-xl transition-shadow">
-            <CardContent className="p-6">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-gradient-to-br from-purple-600 to-purple-500 rounded-xl flex items-center justify-center">
-                  <ShoppingCart className="w-6 h-6 text-white" />
-                </div>
-                <div>
-                  <p className="text-sm text-slate-600">Factures</p>
-                  <p className="text-2xl font-bold text-slate-900">{factures.length}</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+          <ModernStatsCard
+            icon={Users}
+            value={stats.nbClients}
+            label="Clients actifs"
+            color="blue"
+            delay={0}
+          />
+          <ModernStatsCard
+            icon={Truck}
+            value={stats.nbFournisseurs}
+            label="Fournisseurs"
+            color="orange"
+            delay={0.1}
+          />
+          <ModernStatsCard
+            icon={Package}
+            value={stats.nbProduits}
+            label="Produits en stock"
+            color="green"
+            delay={0.2}
+          />
+          <ModernStatsCard
+            icon={ShoppingCart}
+            value={factures.length}
+            label="Factures émises"
+            color="purple"
+            delay={0.3}
+          />
         </div>
       </div>
     </div>

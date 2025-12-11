@@ -4,6 +4,7 @@ import React, { useState, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
+import { useTheme } from "@/contexts/ThemeContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -48,6 +49,7 @@ export default function Import() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [depenseToDelete, setDepenseToDelete] = useState(null);
   const [showForm, setShowForm] = useState(false);
+  const { isDarkMode } = useTheme();
 
   const config = useAppConfig();
   const formatMontant = (montant) => formatCurrency(montant, config);
@@ -177,11 +179,17 @@ export default function Import() {
   };
 
   return (
-    <div className="p-4 md:p-8 bg-gradient-to-br from-slate-50 to-slate-100 min-h-screen">
+    <div className={`p-4 md:p-8 min-h-screen transition-colors duration-300 ${
+      isDarkMode 
+        ? 'bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950' 
+        : 'bg-gradient-to-br from-slate-50 to-slate-100'
+    }`}>
       <div className="max-w-7xl mx-auto space-y-6">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
-            <h1 className="text-3xl md:text-4xl font-bold text-slate-900 mb-2">
+            <h1 className={`text-3xl md:text-4xl font-bold mb-2 transition-colors duration-300 ${
+              isDarkMode ? 'text-white' : 'text-slate-900'
+            }`}>
               Mes dépenses
             </h1>
             <p className="text-slate-600">
@@ -207,19 +215,35 @@ export default function Import() {
         </div>
 
         {successMessage && (
-          <Card className="border-emerald-200 bg-emerald-50">
+          <Card className={`transition-colors duration-300 ${
+            isDarkMode 
+              ? 'border-emerald-700/50 bg-emerald-900/20' 
+              : 'border-emerald-200 bg-emerald-50'
+          }`}>
             <CardContent className="p-4 flex items-center gap-3">
-              <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0" />
-              <p className="text-emerald-800 font-medium">{successMessage}</p>
+              <CheckCircle2 className={`w-5 h-5 flex-shrink-0 transition-colors duration-300 ${
+                isDarkMode ? 'text-emerald-400' : 'text-emerald-600'
+              }`} />
+              <p className={`font-medium transition-colors duration-300 ${
+                isDarkMode ? 'text-emerald-300' : 'text-emerald-800'
+              }`}>{successMessage}</p>
             </CardContent>
           </Card>
         )}
 
         {errorMessage && (
-          <Card className="border-red-200 bg-red-50">
+          <Card className={`transition-colors duration-300 ${
+            isDarkMode 
+              ? 'border-red-700/50 bg-red-900/20' 
+              : 'border-red-200 bg-red-50'
+          }`}>
             <CardContent className="p-4 flex items-center gap-3">
-              <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0" />
-              <p className="text-red-800 font-medium">{errorMessage}</p>
+              <AlertCircle className={`w-5 h-5 flex-shrink-0 transition-colors duration-300 ${
+                isDarkMode ? 'text-red-400' : 'text-red-600'
+              }`} />
+              <p className={`font-medium transition-colors duration-300 ${
+                isDarkMode ? 'text-red-300' : 'text-red-800'
+              }`}>{errorMessage}</p>
             </CardContent>
           </Card>
         )}
