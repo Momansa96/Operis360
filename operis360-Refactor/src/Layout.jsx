@@ -232,6 +232,17 @@ export default function Layout({ children, currentPageName }) {
           --gold: #f59e0b;
           --green: #10b981;
         }
+        
+        /* Fix pour le mode dark - surcharge .bg-sidebar */
+        .sidebar-dark-mode.bg-sidebar,
+        .sidebar-dark-mode [data-sidebar] {
+          background: transparent !important;
+        }
+        
+        .sidebar-light-mode.bg-sidebar,
+        .sidebar-light-mode [data-sidebar] {
+          background: rgb(255 255 255) !important;
+        }
       `}</style>
       <div className={`min-h-screen flex w-full transition-colors duration-300 ${
         isDarkMode 
@@ -241,15 +252,9 @@ export default function Layout({ children, currentPageName }) {
         <Sidebar 
           className={`border-r transition-colors duration-300 ${
             isDarkMode 
-              ? 'border-slate-800/50 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950' 
-              : 'border-slate-200 bg-white'
+              ? 'sidebar-dark-mode border-slate-800/50 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950' 
+              : 'sidebar-light-mode border-slate-200 bg-white'
           }`}
-          style={{
-            '--tw-bg-opacity': '1',
-            backgroundColor: isDarkMode 
-              ? 'transparent' 
-              : 'rgb(255 255 255 / var(--tw-bg-opacity))'
-          }}
         >
           <SidebarHeader className={`border-b p-6 transition-colors duration-300 ${
             isDarkMode ? 'border-slate-800/50' : 'border-slate-100'
