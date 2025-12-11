@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTheme } from '@/contexts/ThemeContext';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -50,6 +51,7 @@ export default function AdminAffiliates() {
 
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { isDarkMode } = useTheme();
 
   // Récupérer la liste des affiliés
   const { data, isLoading } = useQuery({
@@ -182,11 +184,19 @@ export default function AdminAffiliates() {
   ) || 0;
 
   return (
-    <div className="p-8 space-y-6">
+    <div className={`p-8 space-y-6 min-h-screen transition-colors duration-300 ${
+      isDarkMode 
+        ? 'bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950' 
+        : 'bg-gradient-to-br from-slate-50 to-slate-100'
+    }`}>
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900">Comptes Commerciaux</h1>
-          <p className="text-slate-600 mt-1">
+          <h1 className={`text-3xl font-bold transition-colors duration-300 ${
+            isDarkMode ? 'text-white' : 'text-slate-900'
+          }`}>Comptes Commerciaux</h1>
+          <p className={`mt-1 transition-colors duration-300 ${
+            isDarkMode ? 'text-slate-400' : 'text-slate-600'
+          }`}>
             Gérez les comptes commerciaux avec système d'affiliation
           </p>
         </div>
@@ -241,6 +251,11 @@ export default function AdminAffiliates() {
               <Button
                 variant="outline"
                 onClick={() => setIsDialogOpen(false)}
+                className={`transition-colors duration-300 ${
+                  isDarkMode 
+                    ? 'border-slate-700 text-slate-300 hover:bg-slate-800/50 hover:text-white' 
+                    : 'border-slate-300 text-slate-700 hover:bg-slate-50'
+                }`}
               >
                 Annuler
               </Button>
@@ -257,15 +272,21 @@ export default function AdminAffiliates() {
 
       {/* Statistiques */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Card>
+        <Card className={`transition-colors duration-300 ${
+          isDarkMode ? 'bg-slate-900/50 backdrop-blur-sm border-slate-800/50' : ''
+        }`}>
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-slate-600">
+            <CardTitle className={`text-sm font-medium transition-colors duration-300 ${
+              isDarkMode ? 'text-slate-400' : 'text-slate-600'
+            }`}>
               Total Commerciaux
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="flex items-center justify-between">
-              <div className="text-2xl font-bold text-slate-900">
+              <div className={`text-2xl font-bold transition-colors duration-300 ${
+                isDarkMode ? 'text-white' : 'text-slate-900'
+              }`}>
                 {data?.total || 0}
               </div>
               <Users className="w-8 h-8 text-blue-500" />
@@ -273,15 +294,21 @@ export default function AdminAffiliates() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className={`transition-colors duration-300 ${
+          isDarkMode ? 'bg-slate-900/50 backdrop-blur-sm border-slate-800/50' : ''
+        }`}>
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-slate-600">
+            <CardTitle className={`text-sm font-medium transition-colors duration-300 ${
+              isDarkMode ? 'text-slate-400' : 'text-slate-600'
+            }`}>
               Total Parrainages
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="flex items-center justify-between">
-              <div className="text-2xl font-bold text-slate-900">
+              <div className={`text-2xl font-bold transition-colors duration-300 ${
+                isDarkMode ? 'text-white' : 'text-slate-900'
+              }`}>
                 {totalReferrals}
               </div>
               <TrendingUp className="w-8 h-8 text-green-500" />
@@ -289,15 +316,21 @@ export default function AdminAffiliates() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className={`transition-colors duration-300 ${
+          isDarkMode ? 'bg-slate-900/50 backdrop-blur-sm border-slate-800/50' : ''
+        }`}>
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-slate-600">
+            <CardTitle className={`text-sm font-medium transition-colors duration-300 ${
+              isDarkMode ? 'text-slate-400' : 'text-slate-600'
+            }`}>
               Conversions
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="flex items-center justify-between">
-              <div className="text-2xl font-bold text-slate-900">
+              <div className={`text-2xl font-bold transition-colors duration-300 ${
+                isDarkMode ? 'text-white' : 'text-slate-900'
+              }`}>
                 {totalConverted}
               </div>
               <CheckCircle className="w-8 h-8 text-emerald-500" />
@@ -307,29 +340,43 @@ export default function AdminAffiliates() {
       </div>
 
       {/* Recherche */}
-      <Card>
+      <Card className={`transition-colors duration-300 ${
+        isDarkMode ? 'bg-slate-900/50 backdrop-blur-sm border-slate-800/50' : ''
+      }`}>
         <CardContent className="pt-6">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 w-4 h-4" />
+            <Search className={`absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 transition-colors duration-300 ${
+              isDarkMode ? 'text-slate-500' : 'text-slate-400'
+            }`} />
             <Input
               placeholder="Rechercher par nom, email ou code..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-10"
+              className={`pl-10 transition-colors duration-300 ${
+                isDarkMode 
+                  ? 'bg-slate-900/50 border-slate-700 text-white placeholder:text-slate-500' 
+                  : 'bg-white'
+              }`}
             />
           </div>
         </CardContent>
       </Card>
 
       {/* Liste des affiliés */}
-      <Card>
+      <Card className={`transition-colors duration-300 ${
+        isDarkMode ? 'bg-slate-900/50 backdrop-blur-sm border-slate-800/50' : ''
+      }`}>
         <CardContent className="p-0">
           {isLoading ? (
-            <div className="p-8 text-center text-slate-500">
+            <div className={`p-8 text-center transition-colors duration-300 ${
+              isDarkMode ? 'text-slate-400' : 'text-slate-500'
+            }`}>
               Chargement...
             </div>
           ) : data?.affiliates?.length === 0 ? (
-            <div className="p-8 text-center text-slate-500">
+            <div className={`p-8 text-center transition-colors duration-300 ${
+              isDarkMode ? 'text-slate-400' : 'text-slate-500'
+            }`}>
               Aucun compte commercial trouvé
             </div>
           ) : (
@@ -355,7 +402,11 @@ export default function AdminAffiliates() {
                     <TableCell>
                       <div className="flex flex-col gap-1">
                         <div className="flex items-center gap-2">
-                          <code className="px-2 py-1 bg-slate-100 rounded text-sm font-mono">
+                          <code className={`px-2 py-1 rounded text-sm font-mono transition-colors duration-300 ${
+                            isDarkMode 
+                              ? 'bg-slate-800/50 text-slate-300' 
+                              : 'bg-slate-100 text-slate-900'
+                          }`}>
                             {affiliate.referralCode}
                           </code>
                           <Button
@@ -372,7 +423,9 @@ export default function AdminAffiliates() {
                             )}
                           </Button>
                         </div>
-                        <span className="text-xs text-slate-500">
+                        <span className={`text-xs transition-colors duration-300 ${
+                          isDarkMode ? 'text-slate-500' : 'text-slate-500'
+                        }`}>
                           {window.location.origin}/signup?ref={affiliate.referralCode}
                         </span>
                       </div>
@@ -395,10 +448,10 @@ export default function AdminAffiliates() {
                     </TableCell>
                     <TableCell className="text-center">
                       <span
-                        className={`font-medium ${
+                        className={`font-medium transition-colors duration-300 ${
                           affiliate.conversionRate > 0
-                            ? 'text-green-600'
-                            : 'text-slate-400'
+                            ? isDarkMode ? 'text-emerald-400' : 'text-green-600'
+                            : isDarkMode ? 'text-slate-500' : 'text-slate-400'
                         }`}
                       >
                         {affiliate.conversionRate}%
