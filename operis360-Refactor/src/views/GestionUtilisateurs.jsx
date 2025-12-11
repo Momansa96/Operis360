@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
+import { useTheme } from "@/contexts/ThemeContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,6 +24,7 @@ export default function GestionUtilisateurs() {
   const { data: session, status: sessionStatus } = useSession();
   const currentUser = session?.user;
   const loadingCurrentUser = sessionStatus === 'loading';
+  const { isDarkMode } = useTheme();
 
   const { data: usersData, isLoading: loadingUsers, error: usersError } = useQuery({
     queryKey: ['all_users'],
@@ -182,19 +184,33 @@ export default function GestionUtilisateurs() {
 
   if (loadingCurrentUser) {
     return (
-      <div className="flex items-center justify-center h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-900"></div>
+      <div className={`flex items-center justify-center h-screen transition-colors duration-300 ${
+        isDarkMode 
+          ? 'bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950' 
+          : 'bg-gradient-to-br from-slate-50 to-slate-100'
+      }`}>
+        <div className={`animate-spin rounded-full h-12 w-12 border-b-2 transition-colors duration-300 ${
+          isDarkMode ? 'border-blue-500' : 'border-blue-900'
+        }`}></div>
       </div>
     );
   }
 
   if (currentUser?.role !== 'admin') {
     return (
-      <div className="p-8">
+      <div className={`p-8 min-h-screen transition-colors duration-300 ${
+        isDarkMode 
+          ? 'bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950' 
+          : 'bg-gradient-to-br from-slate-50 to-slate-100'
+      }`}>
         <div className="max-w-md mx-auto text-center py-20">
           <XCircle className="w-16 h-16 text-red-500 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold text-slate-900 mb-2">Accès refusé</h2>
-          <p className="text-slate-600">Cette page est réservée aux administrateurs.</p>
+          <h2 className={`text-2xl font-bold mb-2 transition-colors duration-300 ${
+            isDarkMode ? 'text-white' : 'text-slate-900'
+          }`}>Accès refusé</h2>
+          <p className={`transition-colors duration-300 ${
+            isDarkMode ? 'text-slate-400' : 'text-slate-600'
+          }`}>Cette page est réservée aux administrateurs.</p>
         </div>
       </div>
     );
@@ -202,19 +218,33 @@ export default function GestionUtilisateurs() {
 
   if (loadingUsers) {
     return (
-      <div className="flex items-center justify-center h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-900"></div>
+      <div className={`flex items-center justify-center h-screen transition-colors duration-300 ${
+        isDarkMode 
+          ? 'bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950' 
+          : 'bg-gradient-to-br from-slate-50 to-slate-100'
+      }`}>
+        <div className={`animate-spin rounded-full h-12 w-12 border-b-2 transition-colors duration-300 ${
+          isDarkMode ? 'border-blue-500' : 'border-blue-900'
+        }`}></div>
       </div>
     );
   }
 
   if (usersError) {
     return (
-      <div className="p-8">
+      <div className={`p-8 min-h-screen transition-colors duration-300 ${
+        isDarkMode 
+          ? 'bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950' 
+          : 'bg-gradient-to-br from-slate-50 to-slate-100'
+      }`}>
         <div className="max-w-md mx-auto text-center py-20">
           <AlertTriangle className="w-16 h-16 text-red-500 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold text-slate-900 mb-2">Erreur de chargement</h2>
-          <p className="text-slate-600 mb-4">
+          <h2 className={`text-2xl font-bold mb-2 transition-colors duration-300 ${
+            isDarkMode ? 'text-white' : 'text-slate-900'
+          }`}>Erreur de chargement</h2>
+          <p className={`mb-4 transition-colors duration-300 ${
+            isDarkMode ? 'text-slate-400' : 'text-slate-600'
+          }`}>
             Impossible de charger les utilisateurs.
           </p>
           <Button onClick={() => queryClient.invalidateQueries({ queryKey: ['all_users'] })}>
@@ -226,27 +256,45 @@ export default function GestionUtilisateurs() {
   }
 
   return (
-    <div className="p-4 md:p-8 bg-gradient-to-br from-slate-50 to-slate-100 min-h-screen">
+    <div className={`p-4 md:p-8 min-h-screen transition-colors duration-300 ${
+      isDarkMode 
+        ? 'bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950' 
+        : 'bg-gradient-to-br from-slate-50 to-slate-100'
+    }`}>
       <div className="max-w-7xl mx-auto space-y-6">
         <div className="mb-8">
-          <h1 className="text-3xl md:text-4xl font-bold text-slate-900 mb-2">
+          <h1 className={`text-3xl md:text-4xl font-bold mb-2 transition-colors duration-300 ${
+            isDarkMode ? 'text-white' : 'text-slate-900'
+          }`}>
             Gestion des Utilisateurs
           </h1>
-          <p className="text-slate-600">
+          <p className={`transition-colors duration-300 ${
+            isDarkMode ? 'text-slate-400' : 'text-slate-600'
+          }`}>
             Gérez les abonnements et les accès ({users.length} utilisateur{users.length > 1 ? 's' : ''})
           </p>
         </div>
 
         {usersWithoutStatus.length > 0 && (
-          <Card className="border-amber-200 bg-amber-50">
+          <Card className={`transition-colors duration-300 ${
+            isDarkMode 
+              ? 'border-amber-700/50 bg-amber-900/20' 
+              : 'border-amber-200 bg-amber-50'
+          }`}>
             <CardContent className="p-4">
               <div className="flex items-start gap-3">
-                <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+                <AlertTriangle className={`w-5 h-5 flex-shrink-0 mt-0.5 transition-colors duration-300 ${
+                  isDarkMode ? 'text-amber-400' : 'text-amber-600'
+                }`} />
                 <div className="flex-1">
-                  <p className="text-amber-900 font-medium mb-2">
+                  <p className={`font-medium mb-2 transition-colors duration-300 ${
+                    isDarkMode ? 'text-amber-300' : 'text-amber-900'
+                  }`}>
                     {usersWithoutStatus.length} utilisateur(s) existant(s) sans statut détecté(s)
                   </p>
-                  <p className="text-amber-800 text-sm mb-3">
+                  <p className={`text-sm mb-3 transition-colors duration-300 ${
+                    isDarkMode ? 'text-amber-400/80' : 'text-amber-800'
+                  }`}>
                     Ces utilisateurs ont créé leur compte avant la mise en place du système d'abonnement.
                     Vous pouvez les activer automatiquement ou individuellement.
                   </p>
@@ -265,43 +313,67 @@ export default function GestionUtilisateurs() {
         )}
 
         <div className="grid md:grid-cols-4 gap-6">
-          <Card>
+          <Card className={`transition-colors duration-300 ${
+            isDarkMode ? 'bg-slate-900/50 backdrop-blur-sm border-slate-800/50' : ''
+          }`}>
             <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium text-slate-600">Total</CardTitle>
+              <CardTitle className={`text-sm font-medium transition-colors duration-300 ${
+                isDarkMode ? 'text-slate-400' : 'text-slate-600'
+              }`}>Total</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-3xl font-bold text-slate-900">{users.length}</p>
+              <p className={`text-3xl font-bold transition-colors duration-300 ${
+                isDarkMode ? 'text-white' : 'text-slate-900'
+              }`}>{users.length}</p>
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className={`transition-colors duration-300 ${
+            isDarkMode ? 'bg-slate-900/50 backdrop-blur-sm border-slate-800/50' : ''
+          }`}>
             <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium text-slate-600">En attente</CardTitle>
+              <CardTitle className={`text-sm font-medium transition-colors duration-300 ${
+                isDarkMode ? 'text-slate-400' : 'text-slate-600'
+              }`}>En attente</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-3xl font-bold text-amber-600">
+              <p className={`text-3xl font-bold transition-colors duration-300 ${
+                isDarkMode ? 'text-amber-400' : 'text-amber-600'
+              }`}>
                 {pendingUsers.length + usersWithoutStatus.length}
               </p>
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className={`transition-colors duration-300 ${
+            isDarkMode ? 'bg-slate-900/50 backdrop-blur-sm border-slate-800/50' : ''
+          }`}>
             <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium text-slate-600">Actifs</CardTitle>
+              <CardTitle className={`text-sm font-medium transition-colors duration-300 ${
+                isDarkMode ? 'text-slate-400' : 'text-slate-600'
+              }`}>Actifs</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-3xl font-bold text-green-600">
+              <p className={`text-3xl font-bold transition-colors duration-300 ${
+                isDarkMode ? 'text-emerald-400' : 'text-green-600'
+              }`}>
                 {activeUsers.length}
               </p>
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className={`transition-colors duration-300 ${
+            isDarkMode ? 'bg-slate-900/50 backdrop-blur-sm border-slate-800/50' : ''
+          }`}>
             <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium text-slate-600">Expirés</CardTitle>
+              <CardTitle className={`text-sm font-medium transition-colors duration-300 ${
+                isDarkMode ? 'text-slate-400' : 'text-slate-600'
+              }`}>Expirés</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-3xl font-bold text-red-600">
+              <p className={`text-3xl font-bold transition-colors duration-300 ${
+                isDarkMode ? 'text-red-400' : 'text-red-600'
+              }`}>
                 {expiredUsers.length}
               </p>
             </CardContent>
@@ -309,12 +381,18 @@ export default function GestionUtilisateurs() {
         </div>
 
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 w-5 h-5" />
+          <Search className={`absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 transition-colors duration-300 ${
+            isDarkMode ? 'text-slate-500' : 'text-slate-400'
+          }`} />
           <Input
             placeholder="Rechercher un utilisateur..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-10 bg-white"
+            className={`pl-10 border transition-colors duration-300 ${
+              isDarkMode 
+                ? 'bg-slate-900/50 border-slate-700 text-white placeholder:text-slate-500' 
+                : 'bg-white'
+            }`}
           />
         </div>
 
