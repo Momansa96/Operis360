@@ -286,6 +286,12 @@ export default function Layout({ children, currentPageName }) {
             border: 1px solid rgba(51, 65, 85, 0.5) !important;
           }
           
+          .bg-white {
+            background-color: rgba(15, 23, 42, 0.5) !important;
+            backdrop-filter: blur(12px) !important;
+            border: 1px solid rgba(51, 65, 85, 0.5) !important;
+          }
+          
           .text-card-foreground {
             color: rgb(241, 245, 249) !important;
           }
@@ -316,6 +322,26 @@ export default function Layout({ children, currentPageName }) {
           
           .text-secondary-foreground {
             color: rgb(226, 232, 240) !important;
+          }
+          
+          .bg-slate-50 {
+            background-color: rgba(51, 65, 85, 0.3) !important;
+          }
+          
+          .bg-slate-100 {
+            background-color: rgba(51, 65, 85, 0.4) !important;
+          }
+          
+          .text-slate-900 {
+            color: rgb(241, 245, 249) !important;
+          }
+          
+          .text-slate-800 {
+            color: rgb(226, 232, 240) !important;
+          }
+          
+          .text-slate-600 {
+            color: rgb(203, 213, 225) !important;
           }
         ` : ''}
       `}</style>
