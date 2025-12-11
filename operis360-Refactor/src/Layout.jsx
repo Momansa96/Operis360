@@ -332,6 +332,62 @@ export default function Layout({ children, currentPageName }) {
             background-color: rgba(51, 65, 85, 0.4) !important;
           }
           
+          .bg-blue-50 {
+            background-color: rgba(59, 130, 246, 0.1) !important;
+          }
+          
+          .bg-blue-100 {
+            background-color: rgba(59, 130, 246, 0.15) !important;
+          }
+          
+          .bg-amber-50 {
+            background-color: rgba(245, 158, 11, 0.1) !important;
+          }
+          
+          .bg-amber-100 {
+            background-color: rgba(245, 158, 11, 0.15) !important;
+          }
+          
+          .bg-green-50 {
+            background-color: rgba(16, 185, 129, 0.1) !important;
+          }
+          
+          .bg-green-100 {
+            background-color: rgba(16, 185, 129, 0.15) !important;
+          }
+          
+          .bg-red-50 {
+            background-color: rgba(239, 68, 68, 0.1) !important;
+          }
+          
+          .bg-red-100 {
+            background-color: rgba(239, 68, 68, 0.15) !important;
+          }
+          
+          .bg-emerald-50 {
+            background-color: rgba(16, 185, 129, 0.1) !important;
+          }
+          
+          .bg-emerald-100 {
+            background-color: rgba(16, 185, 129, 0.15) !important;
+          }
+          
+          .bg-purple-50 {
+            background-color: rgba(168, 85, 247, 0.1) !important;
+          }
+          
+          .bg-purple-100 {
+            background-color: rgba(168, 85, 247, 0.15) !important;
+          }
+          
+          .bg-orange-50 {
+            background-color: rgba(249, 115, 22, 0.1) !important;
+          }
+          
+          .bg-orange-100 {
+            background-color: rgba(249, 115, 22, 0.15) !important;
+          }
+          
           .text-slate-900 {
             color: rgb(241, 245, 249) !important;
           }
