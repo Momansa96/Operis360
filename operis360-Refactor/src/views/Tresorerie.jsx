@@ -372,7 +372,11 @@ export default function Tresorerie() {
           <Button
             onClick={exportToCSV}
             variant="outline"
-            className="border-slate-300 hover:bg-slate-50"
+            className={`transition-colors duration-300 ${
+              isDarkMode
+                ? 'border-slate-700 hover:bg-slate-800/50 text-slate-200 hover:text-white'
+                : 'border-slate-300 hover:bg-slate-50 text-slate-700'
+            }`}
           >
             <Download className="w-4 h-4 mr-2" />
             Exporter (CSV)
