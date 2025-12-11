@@ -9,6 +9,7 @@ const formatMontant = (montant) => {
 };
 
 export default function TresorerieChart({ factures, achats, depenses = [] }) {
+  const { isDarkMode } = useTheme();
   const data = useMemo(() => {
     const monthMap = {};
     
