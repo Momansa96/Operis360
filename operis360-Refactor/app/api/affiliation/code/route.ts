@@ -59,18 +59,29 @@ export async function GET() {
       }
     }
 
-    const referralStats = await prisma.referral.groupBy({
-      by: ['status'],
-      where: { referrerId: userId },
-      _count: true,
+    // Compter les filleuls par statut d'abonnement
+    const totalReferrals = user._count.referrals;
+    
+    const pendingReferrals = await prisma.user.count({
+      where: {
+        referredById: userId,
+        subscriptionStatus: 'pending',
+      },
     });
 
-    const stats = { total: user._count.referrals, pending: 0, converted: 0, credited: 0 };
-    referralStats.forEach((stat) => {
-      if (stat.status === 'pending') stats.pending = stat._count;
-      if (stat.status === 'converted') stats.converted = stat._count;
-      if (stat.status === 'credited') stats.credited = stat._count;
+    const convertedReferrals = await prisma.user.count({
+      where: {
+        referredById: userId,
+        subscriptionStatus: 'active',
+      },
     });
+
+    const stats = {
+      total: totalReferrals,
+      pending: pendingReferrals,
+      converted: convertedReferrals,
+      credited: 0, // Peut être calculé plus tard si besoin
+    };
 
     return NextResponse.json({
       referralCode: user.referralCode,
