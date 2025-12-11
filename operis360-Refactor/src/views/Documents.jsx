@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTheme } from "@/contexts/ThemeContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -26,6 +27,7 @@ export default function Documents() {
   console.log('📋 Configuration chargée:', config);
   const formatMontant = (montant) => formatCurrency(montant, config);
   const queryClient = useQueryClient();
+  const { isDarkMode } = useTheme();
 
   const [showForm, setShowForm] = useState(false);
   const [formType, setFormType] = useState('facture');
@@ -122,26 +124,44 @@ export default function Documents() {
 
   if (loadingDevis || loadingFactures) {
     return (
-      <div className="flex items-center justify-center h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-900"></div>
+      <div className={`flex items-center justify-center h-screen transition-colors duration-300 ${
+        isDarkMode 
+          ? 'bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950' 
+          : 'bg-gradient-to-br from-slate-50 to-slate-100'
+      }`}>
+        <div className={`animate-spin rounded-full h-12 w-12 border-b-2 transition-colors duration-300 ${
+          isDarkMode ? 'border-blue-500' : 'border-blue-900'
+        }`}></div>
       </div>
     );
   }
 
   return (
-    <div className="p-4 md:p-8 bg-gradient-to-br from-slate-50 to-slate-100 min-h-screen">
+    <div className={`p-4 md:p-8 min-h-screen transition-colors duration-300 ${
+      isDarkMode 
+        ? 'bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950' 
+        : 'bg-gradient-to-br from-slate-50 to-slate-100'
+    }`}>
       <div className="max-w-7xl mx-auto space-y-6">
         <div className="mb-8">
-          <h1 className="text-3xl md:text-4xl font-bold text-slate-900 mb-2">
+          <h1 className={`text-3xl md:text-4xl font-bold mb-2 transition-colors duration-300 ${
+            isDarkMode ? 'text-white' : 'text-slate-900'
+          }`}>
             Devis & Factures
           </h1>
-          <p className="text-slate-600">
+          <p className={`transition-colors duration-300 ${
+            isDarkMode ? 'text-slate-400' : 'text-slate-600'
+          }`}>
             Gérez vos devis et factures clients - 5 modèles professionnels disponibles
           </p>
         </div>
 
         <Tabs defaultValue="factures" className="space-y-6">
-          <TabsList className="bg-white border border-slate-200">
+          <TabsList className={`border transition-colors duration-300 ${
+            isDarkMode 
+              ? 'bg-slate-900/50 border-slate-700' 
+              : 'bg-white border-slate-200'
+          }`}>
             <TabsTrigger value="factures" className="data-[state=active]:bg-blue-900 data-[state=active]:text-white">
               Factures ({factures.length})
             </TabsTrigger>
