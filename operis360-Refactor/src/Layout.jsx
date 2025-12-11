@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createPageUrl } from "@/utils";
 import { useSession, signOut } from "next-auth/react";
+import { useTheme } from "@/contexts/ThemeContext";
 import { LayoutDashboard, FileText, ShoppingCart, Users as UsersIcon, Package, FileText as FileTextIcon, CreditCard, Truck, ShoppingBag, DollarSign, PieChart, Settings, TrendingDown, LogOut, User, Shield, Landmark, Upload, Tag, Share2, Receipt, UserCog } from "lucide-react";
 import {
   Sidebar,
@@ -165,6 +166,7 @@ export default function Layout({ children, currentPageName }) {
   const pathname = usePathname();
   const router = useRouter();
   const { data: session, status } = useSession();
+  const { isDarkMode } = useTheme();
   const loading = status === "loading";
   const user = session?.user;
 
@@ -231,27 +233,53 @@ export default function Layout({ children, currentPageName }) {
           --green: #10b981;
         }
       `}</style>
-      <div className="min-h-screen flex w-full bg-gradient-to-br from-slate-50 to-slate-100">
-        <Sidebar className="border-r border-slate-200 bg-white">
-          <SidebarHeader className="border-b border-slate-100 p-6">
+      <div className={`min-h-screen flex w-full transition-colors duration-300 ${
+        isDarkMode 
+          ? 'bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950' 
+          : 'bg-gradient-to-br from-slate-50 to-slate-100'
+      }`}>
+        <Sidebar className={`border-r transition-colors duration-300 ${
+          isDarkMode 
+            ? 'border-slate-700/50 bg-slate-900/95 backdrop-blur-xl' 
+            : 'border-slate-200 bg-white'
+        }`}>
+          <SidebarHeader className={`border-b p-6 transition-colors duration-300 ${
+            isDarkMode ? 'border-slate-700/50' : 'border-slate-100'
+          }`}>
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-blue-900 to-blue-700 rounded-xl flex items-center justify-center shadow-lg">
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center shadow-lg transition-all duration-300 ${
+                isDarkMode
+                  ? 'bg-gradient-to-br from-blue-500 to-purple-600 shadow-blue-500/50'
+                  : 'bg-gradient-to-br from-blue-900 to-blue-700'
+              }`}>
                 <PieChart className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h2 className="font-bold text-slate-900 text-lg">Operis360</h2>
-                <p className="text-xs text-slate-500">Gestion d'entreprise</p>
+                <h2 className={`font-bold text-lg transition-colors duration-300 ${
+                  isDarkMode ? 'text-white' : 'text-slate-900'
+                }`}>Operis360</h2>
+                <p className={`text-xs transition-colors duration-300 ${
+                  isDarkMode ? 'text-slate-400' : 'text-slate-500'
+                }`}>Gestion d'entreprise</p>
               </div>
             </div>
           </SidebarHeader>
           
           <SidebarContent className="p-3">
             {isPending && (
-              <div className="mb-4 p-3 bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-300 rounded-lg shadow-sm">
-                <p className="text-xs text-amber-900 font-bold mb-1 flex items-center gap-1">
+              <div className={`mb-4 p-3 rounded-lg shadow-sm transition-colors duration-300 ${
+                isDarkMode
+                  ? 'bg-gradient-to-r from-amber-900/30 to-orange-900/30 border-2 border-amber-700/50'
+                  : 'bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-300'
+              }`}>
+                <p className={`text-xs font-bold mb-1 flex items-center gap-1 transition-colors duration-300 ${
+                  isDarkMode ? 'text-amber-400' : 'text-amber-900'
+                }`}>
                   <span className="text-base">⚠️</span> Compte non actif
                 </p>
-                <p className="text-xs text-amber-700 mb-3">
+                <p className={`text-xs mb-3 transition-colors duration-300 ${
+                  isDarkMode ? 'text-amber-300' : 'text-amber-700'
+                }`}>
                   Activez votre abonnement pour accéder à toutes les fonctionnalités
                 </p>
                 <Link href="/pricing">
@@ -268,7 +296,9 @@ export default function Layout({ children, currentPageName }) {
 
             {allNavigationItems.map((section, idx) => (
               <SidebarGroup key={idx}>
-                <SidebarGroupLabel className="text-xs font-semibold text-slate-500 uppercase tracking-wider px-3 py-3">
+                <SidebarGroupLabel className={`text-xs font-semibold uppercase tracking-wider px-3 py-3 transition-colors duration-300 ${
+                  isDarkMode ? 'text-slate-400' : 'text-slate-500'
+                }`}>
                   {section.section}
                 </SidebarGroupLabel>
                 <SidebarGroupContent>
@@ -282,11 +312,17 @@ export default function Layout({ children, currentPageName }) {
                           <SidebarMenuButton
                             asChild={!isDisabled}
                             disabled={isDisabled}
-                            className={`transition-all duration-200 rounded-xl mb-1 ${
+                            className={`transition-all duration-300 rounded-xl mb-1 ${
                               isDisabled
-                                ? 'opacity-40 cursor-not-allowed bg-slate-100 text-slate-400'
+                                ? isDarkMode
+                                  ? 'opacity-40 cursor-not-allowed bg-slate-800/50 text-slate-600'
+                                  : 'opacity-40 cursor-not-allowed bg-slate-100 text-slate-400'
                                 : pathname === item.url
-                                ? 'bg-gradient-to-r from-blue-900 to-blue-700 text-white shadow-md'
+                                ? isDarkMode
+                                  ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg shadow-blue-500/30'
+                                  : 'bg-gradient-to-r from-blue-900 to-blue-700 text-white shadow-md'
+                                : isDarkMode
+                                ? 'text-slate-300 hover:bg-slate-800/50 hover:text-blue-400'
                                 : 'text-slate-600 hover:bg-blue-50 hover:text-blue-900'
                             }`}
                           >
@@ -311,26 +347,44 @@ export default function Layout({ children, currentPageName }) {
             ))}
           </SidebarContent>
 
-          <SidebarFooter className="p-4 border-t border-slate-100">
+          <SidebarFooter className={`p-4 border-t transition-colors duration-300 ${
+            isDarkMode ? 'border-slate-700/50' : 'border-slate-100'
+          }`}>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button 
                   variant="ghost" 
-                  className="w-full justify-start hover:bg-slate-100 transition-colors"
+                  className={`w-full justify-start transition-colors duration-300 ${
+                    isDarkMode 
+                      ? 'hover:bg-slate-800/50' 
+                      : 'hover:bg-slate-100'
+                  }`}
                 >
                   <div className="flex items-center gap-3 w-full">
-                    <div className="w-8 h-8 bg-gradient-to-br from-blue-900 to-blue-700 rounded-lg flex items-center justify-center">
+                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-300 ${
+                      isDarkMode
+                        ? 'bg-gradient-to-br from-blue-500 to-purple-600 shadow-blue-500/30'
+                        : 'bg-gradient-to-br from-blue-900 to-blue-700'
+                    }`}>
                       <User className="w-4 h-4 text-white" />
                     </div>
                     <div className="flex-1 text-left">
-                      <p className="text-sm font-medium text-slate-900">
+                      <p className={`text-sm font-medium transition-colors duration-300 ${
+                        isDarkMode ? 'text-white' : 'text-slate-900'
+                      }`}>
                         {user?.name || 'Utilisateur'}
                       </p>
-                      <p className="text-xs text-slate-500 truncate">
+                      <p className={`text-xs truncate transition-colors duration-300 ${
+                        isDarkMode ? 'text-slate-400' : 'text-slate-500'
+                      }`}>
                         {user?.email}
                       </p>
                       {isPending && (
-                        <span className="inline-block mt-1 px-2 py-0.5 bg-amber-100 text-amber-700 text-[10px] font-semibold rounded">
+                        <span className={`inline-block mt-1 px-2 py-0.5 text-[10px] font-semibold rounded transition-colors duration-300 ${
+                          isDarkMode 
+                            ? 'bg-amber-900/30 text-amber-400' 
+                            : 'bg-amber-100 text-amber-700'
+                        }`}>
                           Non activé
                         </span>
                       )}
@@ -361,10 +415,18 @@ export default function Layout({ children, currentPageName }) {
         </Sidebar>
 
         <main className="flex-1 flex flex-col">
-          <header className="bg-white border-b border-slate-200 px-6 py-4 md:hidden">
+          <header className={`border-b px-6 py-4 md:hidden transition-colors duration-300 ${
+            isDarkMode
+              ? 'bg-slate-900/95 border-slate-700/50 backdrop-blur-xl'
+              : 'bg-white border-slate-200'
+          }`}>
             <div className="flex items-center gap-4">
-              <SidebarTrigger className="hover:bg-slate-100 p-2 rounded-lg transition-colors duration-200" />
-              <h1 className="text-xl font-bold text-slate-900">Operis360</h1>
+              <SidebarTrigger className={`p-2 rounded-lg transition-colors duration-300 ${
+                isDarkMode ? 'hover:bg-slate-800/50' : 'hover:bg-slate-100'
+              }`} />
+              <h1 className={`text-xl font-bold transition-colors duration-300 ${
+                isDarkMode ? 'text-white' : 'text-slate-900'
+              }`}>Operis360</h1>
             </div>
           </header>
 

@@ -1,38 +1,15 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTheme } from '@/contexts/ThemeContext';
 import ThemeToggle from './ThemeToggle';
 
 export default function DashboardWrapper({ 
   LightComponent, 
   DarkComponent 
 }) {
-  // Récupérer le thème depuis localStorage au montage
-  const [isDarkMode, setIsDarkMode] = useState(false);
-  const [isLoaded, setIsLoaded] = useState(false);
-
-  useEffect(() => {
-    // Charger la préférence depuis localStorage
-    const savedTheme = localStorage.getItem('dashboard-theme');
-    if (savedTheme === 'dark') {
-      setIsDarkMode(true);
-    }
-    setIsLoaded(true);
-  }, []);
-
-  const handleToggle = () => {
-    const newMode = !isDarkMode;
-    setIsDarkMode(newMode);
-    
-    // Sauvegarder dans localStorage
-    localStorage.setItem('dashboard-theme', newMode ? 'dark' : 'light');
-    
-    // Animation de transition avec confetti effect
-    if (typeof window !== 'undefined' && window.navigator.vibrate) {
-      window.navigator.vibrate(50);
-    }
-  };
+  const { isDarkMode, toggleTheme, isLoaded } = useTheme();
 
   // Ne rien afficher tant que le thème n'est pas chargé (évite le flash)
   if (!isLoaded) {
@@ -46,7 +23,7 @@ export default function DashboardWrapper({
   return (
     <div className="relative min-h-screen">
       {/* Theme Toggle Button */}
-      <ThemeToggle isDarkMode={isDarkMode} onToggle={handleToggle} />
+      <ThemeToggle isDarkMode={isDarkMode} onToggle={toggleTheme} />
 
       {/* Dashboard Content avec animation de transition */}
       <AnimatePresence mode="wait">
