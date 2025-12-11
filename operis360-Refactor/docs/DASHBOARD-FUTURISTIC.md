@@ -277,6 +277,60 @@ xl:  1280px - Large desktop
 
 ---
 
+## 🌓 SYSTÈME DE TOGGLE THÈME
+
+### Basculer entre les modes
+
+L'utilisateur peut **choisir son expérience** via un bouton toggle élégant :
+
+| Mode | Description | Design |
+|------|-------------|--------|
+| **Classique** | Design actuel light | Cards blanches, ombres légères, rouge/blanc |
+| **Futuriste** | Design dark premium | Glassmorphism, glow effects, animations |
+
+### Bouton Toggle
+
+```
+┌─────────────────────────────────┐
+│  Position: Fixed bottom-right   │
+│  Taille: 180px x 70px           │
+│  Style: Floating button         │
+│  Animation: Pulse + Hover scale │
+└─────────────────────────────────┘
+
+    ┌───────────────────────┐
+    │  ☀️ Mode Classique   │
+    │  Cliquer pour changer │
+    │  [○────○] Switch      │
+    └───────────────────────┘
+```
+
+### Fonctionnalités
+
+✅ **Sauvegarde automatique** dans localStorage  
+✅ **Restauration** au rechargement de page  
+✅ **Transition fluide** entre les modes (400ms)  
+✅ **Feedback visuel** avec glow effects  
+✅ **Vibration** sur mobile (si supporté)  
+✅ **Tooltip** au hover
+
+### Comment ça fonctionne
+
+```jsx
+// 1. DashboardWrapper gère l'état
+const [isDarkMode, setIsDarkMode] = useState(false);
+
+// 2. Sauvegarde dans localStorage
+localStorage.setItem('dashboard-theme', isDarkMode ? 'futuristic' : 'classic');
+
+// 3. Toggle anime la transition
+<AnimatePresence mode="wait">
+  {isDarkMode ? <Futuristic /> : <Classic />}
+</AnimatePresence>
+```
+
+---
+
 ## 📝 UTILISATION
 
 ### Importer un Widget
