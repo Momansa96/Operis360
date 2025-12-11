@@ -340,8 +340,40 @@ export default function Layout({ children, currentPageName }) {
             color: rgb(226, 232, 240) !important;
           }
           
+          .text-slate-700 {
+            color: rgb(203, 213, 225) !important;
+          }
+          
           .text-slate-600 {
             color: rgb(203, 213, 225) !important;
+          }
+          
+          .text-slate-500 {
+            color: rgb(148, 163, 184) !important;
+          }
+          
+          .text-black {
+            color: rgb(248, 250, 252) !important;
+          }
+          
+          .text-gray-900 {
+            color: rgb(241, 245, 249) !important;
+          }
+          
+          .text-gray-800 {
+            color: rgb(226, 232, 240) !important;
+          }
+          
+          .text-gray-700 {
+            color: rgb(203, 213, 225) !important;
+          }
+          
+          .text-gray-600 {
+            color: rgb(203, 213, 225) !important;
+          }
+          
+          .text-gray-500 {
+            color: rgb(148, 163, 184) !important;
           }
         ` : ''}
       `}</style>
