@@ -277,6 +277,47 @@ export default function Layout({ children, currentPageName }) {
         * {
           scroll-behavior: smooth;
         }
+        
+        /* Fix pour les classes shadcn/ui en mode dark */
+        ${isDarkMode ? `
+          .bg-card {
+            background-color: rgba(15, 23, 42, 0.5) !important;
+            backdrop-filter: blur(12px) !important;
+            border: 1px solid rgba(51, 65, 85, 0.5) !important;
+          }
+          
+          .text-card-foreground {
+            color: rgb(241, 245, 249) !important;
+          }
+          
+          .bg-muted {
+            background-color: rgba(51, 65, 85, 0.5) !important;
+          }
+          
+          .text-muted-foreground {
+            color: rgb(148, 163, 184) !important;
+          }
+          
+          .border {
+            border-color: rgba(51, 65, 85, 0.5) !important;
+          }
+          
+          .bg-background {
+            background: linear-gradient(to bottom right, rgb(2, 6, 23), rgb(15, 23, 42)) !important;
+          }
+          
+          .text-foreground {
+            color: rgb(248, 250, 252) !important;
+          }
+          
+          .bg-secondary {
+            background-color: rgba(51, 65, 85, 0.5) !important;
+          }
+          
+          .text-secondary-foreground {
+            color: rgb(226, 232, 240) !important;
+          }
+        ` : ''}
       `}</style>
       <div className={`min-h-screen flex w-full transition-colors duration-300 ${
         isDarkMode 
