@@ -238,11 +238,19 @@ export default function Layout({ children, currentPageName }) {
           ? 'bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950' 
           : 'bg-gradient-to-br from-slate-50 to-slate-100'
       }`}>
-        <Sidebar className={`border-r transition-colors duration-300 ${
-          isDarkMode 
-            ? 'border-slate-800/50 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950' 
-            : 'border-slate-200 bg-white'
-        }`}>
+        <Sidebar 
+          className={`border-r transition-colors duration-300 ${
+            isDarkMode 
+              ? 'border-slate-800/50 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950' 
+              : 'border-slate-200 bg-white'
+          }`}
+          style={{
+            '--tw-bg-opacity': '1',
+            backgroundColor: isDarkMode 
+              ? 'transparent' 
+              : 'rgb(255 255 255 / var(--tw-bg-opacity))'
+          }}
+        >
           <SidebarHeader className={`border-b p-6 transition-colors duration-300 ${
             isDarkMode ? 'border-slate-800/50' : 'border-slate-100'
           }`}>
