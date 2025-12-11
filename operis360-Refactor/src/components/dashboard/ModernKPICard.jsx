@@ -2,106 +2,119 @@
 
 import React from 'react';
 import { motion } from 'framer-motion';
-import { ArrowUpRight, ArrowDownRight, TrendingUp } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
+import { ArrowUpRight, ArrowDownRight } from 'lucide-react';
 
 /**
- * ModernKPICard - Carte KPI moderne avec animations et effets visuels
- * Design inspiré de Dribbble
+ * Carte KPI moderne avec design épuré inspiré de Dribbble
+ * @param {string} title - Titre de la métrique
+ * @param {string} value - Valeur principale
+ * @param {React.Component} icon - Icône Lucide
+ * @param {string} trend - Tendance: "up", "down", ou null
+ * @param {string} trendValue - Valeur de la tendance (ex: "+12%")
+ * @param {string} subtitle - Sous-titre optionnel
+ * @param {string} color - Couleur: "red", "blue", "green", "purple", "orange"
  */
-export default function ModernKPICard({
-  title,
-  value,
-  subtitle,
-  icon: Icon,
-  gradient,
-  trend,
-  trendValue,
-  delay = 0,
-  className = '',
+export default function ModernKPICard({ 
+  title, 
+  value, 
+  icon: Icon, 
+  trend = null,
+  trendValue = "",
+  subtitle = "",
+  color = "red",
+  onClick = null
 }) {
-  const isPositiveTrend = trend === 'up' || (trendValue && trendValue > 0);
-  const TrendIcon = trend === 'up' ? ArrowUpRight : trend === 'down' ? ArrowDownRight : TrendingUp;
+  const colorClasses = {
+    red: {
+      bg: "bg-gradient-to-br from-red-500 to-rose-600",
+      icon: "bg-red-50 text-red-600",
+      trend: trend === "up" ? "text-red-600" : "text-red-400",
+      border: "border-red-100",
+      hover: "hover:shadow-red-100"
+    },
+    blue: {
+      bg: "bg-gradient-to-br from-blue-500 to-blue-600",
+      icon: "bg-blue-50 text-blue-600",
+      trend: trend === "up" ? "text-blue-600" : "text-blue-400",
+      border: "border-blue-100",
+      hover: "hover:shadow-blue-100"
+    },
+    green: {
+      bg: "bg-gradient-to-br from-emerald-500 to-green-600",
+      icon: "bg-emerald-50 text-emerald-600",
+      trend: trend === "up" ? "text-emerald-600" : "text-emerald-400",
+      border: "border-emerald-100",
+      hover: "hover:shadow-emerald-100"
+    },
+    purple: {
+      bg: "bg-gradient-to-br from-purple-500 to-purple-600",
+      icon: "bg-purple-50 text-purple-600",
+      trend: trend === "up" ? "text-purple-600" : "text-purple-400",
+      border: "border-purple-100",
+      hover: "hover:shadow-purple-100"
+    },
+    orange: {
+      bg: "bg-gradient-to-br from-orange-500 to-orange-600",
+      icon: "bg-orange-50 text-orange-600",
+      trend: trend === "up" ? "text-orange-600" : "text-orange-400",
+      border: "border-orange-100",
+      hover: "hover:shadow-orange-100"
+    }
+  };
+
+  const colors = colorClasses[color] || colorClasses.red;
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, delay }}
-      whileHover={{ scale: 1.02, y: -5 }}
-      className={className}
+      transition={{ duration: 0.4 }}
+      whileHover={{ y: -4, scale: 1.02 }}
+      onClick={onClick}
+      className={onClick ? "cursor-pointer" : ""}
     >
-      <Card className="relative overflow-hidden border-none shadow-xl hover:shadow-2xl transition-all duration-300 group">
-        {/* Gradient Background */}
-        <div className={`absolute inset-0 bg-gradient-to-br ${gradient} opacity-90 group-hover:opacity-100 transition-opacity`}></div>
-        
-        {/* Glassmorphism overlay */}
-        <div className="absolute inset-0 bg-white/10 backdrop-blur-[2px]"></div>
-        
-        {/* Decorative circles */}
-        <div className="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-white/10 blur-2xl group-hover:scale-150 transition-transform duration-500"></div>
-        <div className="absolute -left-4 -bottom-4 w-24 h-24 rounded-full bg-white/10 blur-xl"></div>
-
-        <CardContent className="relative p-6 text-white">
-          {/* Header */}
+      <Card className={`border-none shadow-lg ${colors.hover} hover:shadow-2xl transition-all duration-300 bg-white overflow-hidden`}>
+        <CardContent className="p-6">
+          {/* Header avec icône */}
           <div className="flex items-start justify-between mb-4">
-            <div className="flex-1">
-              <p className="text-sm font-medium text-white/80 mb-1">{title}</p>
-              <motion.h3 
-                className="text-3xl font-bold tracking-tight"
-                initial={{ scale: 0.9 }}
-                animate={{ scale: 1 }}
-                transition={{ duration: 0.3, delay: delay + 0.2 }}
-              >
-                {value}
-              </motion.h3>
-              {subtitle && (
-                <p className="text-xs text-white/70 mt-1">{subtitle}</p>
-              )}
+            <div className={`w-12 h-12 rounded-2xl ${colors.icon} flex items-center justify-center shadow-sm`}>
+              <Icon className="w-6 h-6" />
             </div>
-
-            {/* Icon with animation */}
-            {Icon && (
-              <motion.div
-                className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center"
-                whileHover={{ rotate: 360 }}
-                transition={{ duration: 0.6 }}
-              >
-                <Icon className="w-7 h-7 text-white" />
-              </motion.div>
+            {trend && (
+              <div className={`flex items-center gap-1 text-sm font-semibold ${colors.trend}`}>
+                {trend === "up" ? (
+                  <ArrowUpRight className="w-4 h-4" />
+                ) : (
+                  <ArrowDownRight className="w-4 h-4" />
+                )}
+                {trendValue}
+              </div>
             )}
           </div>
 
-          {/* Trend indicator */}
-          {(trend || trendValue !== undefined) && (
-            <motion.div
-              initial={{ opacity: 0, x: -10 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.4, delay: delay + 0.3 }}
-              className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium ${
-                isPositiveTrend
-                  ? 'bg-white/20 text-white'
-                  : 'bg-white/20 text-white'
-              }`}
-            >
-              <TrendIcon className="w-3.5 h-3.5" />
-              {trendValue !== undefined && (
-                <span>{Math.abs(trendValue)}%</span>
-              )}
-              {!trendValue && (
-                <span>{isPositiveTrend ? 'En hausse' : 'En baisse'}</span>
-              )}
-            </motion.div>
-          )}
+          {/* Titre */}
+          <h3 className="text-sm font-medium text-slate-600 mb-2">
+            {title}
+          </h3>
 
-          {/* Bottom decorative line */}
-          <motion.div
-            className="absolute bottom-0 left-0 h-1 bg-white/30"
-            initial={{ width: 0 }}
-            animate={{ width: '100%' }}
-            transition={{ duration: 0.8, delay: delay + 0.1 }}
-          />
+          {/* Valeur principale */}
+          <div className="flex items-end justify-between">
+            <p className="text-3xl font-bold text-slate-900">
+              {value}
+            </p>
+          </div>
+
+          {/* Sous-titre */}
+          {subtitle && (
+            <p className="text-xs text-slate-500 mt-2">
+              {subtitle}
+            </p>
+          )}
         </CardContent>
+
+        {/* Barre de couleur en bas */}
+        <div className={`h-1 ${colors.bg}`} />
       </Card>
     </motion.div>
   );
