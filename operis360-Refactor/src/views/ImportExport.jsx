@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { useSession } from "next-auth/react";
+import { useTheme } from "@/contexts/ThemeContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -44,6 +45,7 @@ const ENTITY_LABELS = {
 export default function ImportExport() {
   const { data: session } = useSession();
   const user = session?.user;
+  const { isDarkMode } = useTheme();
   
   const [activeTab, setActiveTab] = useState("export");
   const [showImportManager, setShowImportManager] = useState(false);
@@ -91,21 +93,33 @@ export default function ImportExport() {
   };
 
   return (
-    <div className="p-4 md:p-8 bg-gradient-to-br from-slate-50 to-slate-100 min-h-screen">
+    <div className={`p-4 md:p-8 min-h-screen transition-colors duration-300 ${
+      isDarkMode 
+        ? 'bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950' 
+        : 'bg-gradient-to-br from-slate-50 to-slate-100'
+    }`}>
       <div className="max-w-7xl mx-auto space-y-6">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
-            <h1 className="text-3xl md:text-4xl font-bold text-slate-900 mb-2">
+            <h1 className={`text-3xl md:text-4xl font-bold mb-2 transition-colors duration-300 ${
+              isDarkMode ? 'text-white' : 'text-slate-900'
+            }`}>
               Import / Export
             </h1>
-            <p className="text-slate-600">
+            <p className={`transition-colors duration-300 ${
+              isDarkMode ? 'text-slate-400' : 'text-slate-600'
+            }`}>
               Importez et exportez vos donnees en masse
             </p>
           </div>
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="bg-white border border-slate-200">
+          <TabsList className={`border transition-colors duration-300 ${
+            isDarkMode 
+              ? 'bg-slate-900/50 border-slate-700' 
+              : 'bg-white border-slate-200'
+          }`}>
             <TabsTrigger value="export" className="flex items-center gap-2">
               <Download className="w-4 h-4" />
               Exporter
