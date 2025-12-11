@@ -285,8 +285,10 @@ L'utilisateur peut **choisir son expérience** via un bouton toggle élégant :
 
 | Mode | Description | Design |
 |------|-------------|--------|
-| **Classique** | Design actuel light | Cards blanches, ombres légères, rouge/blanc |
-| **Futuriste** | Design dark premium | Glassmorphism, glow effects, animations |
+| **Light ☀️** | Dashboard futuriste clair | Fond blanc/pastel, texte dark, shadows élégantes |
+| **Dark 🌙** | Dashboard futuriste sombre | Glassmorphism, glow effects, texte light |
+
+> **Note** : Les deux modes utilisent la **même structure** et les **mêmes widgets**. Seuls les couleurs et effets changent !
 
 ### Bouton Toggle
 
@@ -298,11 +300,12 @@ L'utilisateur peut **choisir son expérience** via un bouton toggle élégant :
 │  Animation: Pulse + Hover scale │
 └─────────────────────────────────┘
 
-    ┌───────────────────────┐
-    │  ☀️ Mode Classique   │
-    │  Cliquer pour changer │
-    │  [○────○] Switch      │
-    └───────────────────────┘
+Mode Light ☀️              Mode Dark 🌙
+┌───────────────────┐     ┌───────────────────┐
+│  ☀️ Mode Light    │     │  ✨ Mode Dark     │
+│  Futuriste        │     │  Futuriste        │
+│  [○────○] Switch  │     │  [○────○] Switch  │
+└───────────────────┘     └───────────────────┘
 ```
 
 ### Fonctionnalités
