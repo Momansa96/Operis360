@@ -1,8 +1,10 @@
 import React from 'react';
+import { useTheme } from '@/contexts/ThemeContext';
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { TrendingUp, TrendingDown } from 'lucide-react';
 
 export default function KPICard({ title, value, icon: Icon, gradient = "from-blue-900 to-blue-700", trend, trendUp, subtitle }) {
+  const { isDarkMode } = useTheme();
   const renderIcon = () => {
     if (Icon) {
       return <Icon className="w-6 h-6 text-white" />;
@@ -24,12 +26,18 @@ export default function KPICard({ title, value, icon: Icon, gradient = "from-blu
         )}
 
         <div>
-          <p className="text-sm font-medium text-slate-600 mb-2">{title}</p>
-          <CardTitle className="text-3xl font-bold text-slate-900">
+          <p className={`text-sm font-medium mb-2 transition-colors duration-300 ${
+            isDarkMode ? 'text-slate-400' : 'text-slate-600'
+          }`}>{title}</p>
+          <CardTitle className={`text-3xl font-bold transition-colors duration-300 ${
+            isDarkMode ? 'text-white' : 'text-slate-900'
+          }`}>
             {value}
           </CardTitle>
           {subtitle && (
-            <p className="text-xs text-slate-500 mt-2">{subtitle}</p>
+            <p className={`text-xs mt-2 transition-colors duration-300 ${
+              isDarkMode ? 'text-slate-500' : 'text-slate-500'
+            }`}>{subtitle}</p>
           )}
         </div>
 
