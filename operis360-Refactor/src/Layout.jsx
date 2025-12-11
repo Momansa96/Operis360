@@ -243,6 +243,40 @@ export default function Layout({ children, currentPageName }) {
         .sidebar-light-mode [data-sidebar] {
           background: rgb(255 255 255) !important;
         }
+        
+        /* Scrollbar élégante et fine */
+        * {
+          scrollbar-width: thin;
+          scrollbar-color: ${isDarkMode ? 'rgba(148, 163, 184, 0.3) transparent' : 'rgba(148, 163, 184, 0.2) transparent'};
+        }
+        
+        *::-webkit-scrollbar {
+          width: 8px;
+          height: 8px;
+        }
+        
+        *::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        
+        *::-webkit-scrollbar-thumb {
+          background: ${isDarkMode ? 'rgba(148, 163, 184, 0.3)' : 'rgba(148, 163, 184, 0.2)'};
+          border-radius: 10px;
+          transition: all 0.3s ease;
+        }
+        
+        *:hover::-webkit-scrollbar-thumb {
+          background: ${isDarkMode ? 'rgba(148, 163, 184, 0.6)' : 'rgba(100, 116, 139, 0.5)'};
+        }
+        
+        *::-webkit-scrollbar-thumb:hover {
+          background: ${isDarkMode ? 'rgba(148, 163, 184, 0.8)' : 'rgba(100, 116, 139, 0.7)'};
+        }
+        
+        /* Animation smooth au scroll */
+        * {
+          scroll-behavior: smooth;
+        }
       `}</style>
       <div className={`min-h-screen flex w-full transition-colors duration-300 ${
         isDarkMode 
