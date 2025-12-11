@@ -240,11 +240,11 @@ export default function Layout({ children, currentPageName }) {
       }`}>
         <Sidebar className={`border-r transition-colors duration-300 ${
           isDarkMode 
-            ? 'border-slate-700/50 bg-slate-900/95 backdrop-blur-xl' 
+            ? 'border-slate-800/50 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950' 
             : 'border-slate-200 bg-white'
         }`}>
           <SidebarHeader className={`border-b p-6 transition-colors duration-300 ${
-            isDarkMode ? 'border-slate-700/50' : 'border-slate-100'
+            isDarkMode ? 'border-slate-800/50' : 'border-slate-100'
           }`}>
             <div className="flex items-center gap-3">
               <div className={`w-10 h-10 rounded-xl flex items-center justify-center shadow-lg transition-all duration-300 ${
@@ -348,7 +348,7 @@ export default function Layout({ children, currentPageName }) {
           </SidebarContent>
 
           <SidebarFooter className={`p-4 border-t transition-colors duration-300 ${
-            isDarkMode ? 'border-slate-700/50' : 'border-slate-100'
+            isDarkMode ? 'border-slate-800/50' : 'border-slate-100'
           }`}>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -417,7 +417,7 @@ export default function Layout({ children, currentPageName }) {
         <main className="flex-1 flex flex-col">
           <header className={`border-b px-6 py-4 md:hidden transition-colors duration-300 ${
             isDarkMode
-              ? 'bg-slate-900/95 border-slate-700/50 backdrop-blur-xl'
+              ? 'bg-gradient-to-r from-slate-950 to-slate-900 border-slate-800/50'
               : 'bg-white border-slate-200'
           }`}>
             <div className="flex items-center gap-4">
