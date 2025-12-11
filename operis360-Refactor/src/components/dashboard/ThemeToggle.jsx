@@ -50,10 +50,10 @@ export default function ThemeToggle({ isDarkMode, onToggle }) {
 
           <div className="text-left">
             <p className={`text-xs font-bold ${isDarkMode ? 'text-slate-300' : 'text-slate-700'}`}>
-              Mode {isDarkMode ? 'Futuriste' : 'Classique'}
+              Mode {isDarkMode ? 'Dark' : 'Light'}
             </p>
             <p className={`text-[10px] ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>
-              Cliquer pour changer
+              Futuriste
             </p>
           </div>
 
@@ -110,7 +110,7 @@ export default function ThemeToggle({ isDarkMode, onToggle }) {
           }
         `}
       >
-        Passer en mode {isDarkMode ? 'Classique' : 'Futuriste'}
+        Passer en mode {isDarkMode ? 'Light' : 'Dark'}
         <div className={`
           absolute top-full right-4 w-2 h-2 rotate-45
           ${isDarkMode ? 'bg-slate-800 border-r border-b border-slate-700' : 'bg-white border-r border-b border-slate-200'}

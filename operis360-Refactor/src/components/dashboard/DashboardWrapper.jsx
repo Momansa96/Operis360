@@ -5,8 +5,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import ThemeToggle from './ThemeToggle';
 
 export default function DashboardWrapper({ 
-  ClassicComponent, 
-  FuturisticComponent 
+  LightComponent, 
+  DarkComponent 
 }) {
   // Récupérer le thème depuis localStorage au montage
   const [isDarkMode, setIsDarkMode] = useState(false);
@@ -15,7 +15,7 @@ export default function DashboardWrapper({
   useEffect(() => {
     // Charger la préférence depuis localStorage
     const savedTheme = localStorage.getItem('dashboard-theme');
-    if (savedTheme === 'futuristic') {
+    if (savedTheme === 'dark') {
       setIsDarkMode(true);
     }
     setIsLoaded(true);
@@ -26,7 +26,7 @@ export default function DashboardWrapper({
     setIsDarkMode(newMode);
     
     // Sauvegarder dans localStorage
-    localStorage.setItem('dashboard-theme', newMode ? 'futuristic' : 'classic');
+    localStorage.setItem('dashboard-theme', newMode ? 'dark' : 'light');
     
     // Animation de transition avec confetti effect
     if (typeof window !== 'undefined' && window.navigator.vibrate) {
@@ -52,23 +52,23 @@ export default function DashboardWrapper({
       <AnimatePresence mode="wait">
         {isDarkMode ? (
           <motion.div
-            key="futuristic"
+            key="dark"
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 1.05 }}
             transition={{ duration: 0.4, ease: "easeInOut" }}
           >
-            <FuturisticComponent />
+            <DarkComponent />
           </motion.div>
         ) : (
           <motion.div
-            key="classic"
+            key="light"
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 1.05 }}
             transition={{ duration: 0.4, ease: "easeInOut" }}
           >
-            <ClassicComponent />
+            <LightComponent />
           </motion.div>
         )}
       </AnimatePresence>
