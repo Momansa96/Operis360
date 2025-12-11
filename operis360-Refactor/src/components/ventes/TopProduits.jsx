@@ -1,10 +1,12 @@
 import React, { useMemo } from 'react';
+import { useTheme } from '@/contexts/ThemeContext';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Package } from 'lucide-react';
 import { Progress } from "@/components/ui/progress";
 import { formatCurrency } from "../utils/CurrencyFormatter";
 
 export default function TopProduits({ factures, config }) {
+  const { isDarkMode } = useTheme();
   const topProduits = useMemo(() => {
     const produitsStats = {};
     
@@ -35,16 +37,24 @@ export default function TopProduits({ factures, config }) {
   }, [factures]);
 
   return (
-    <Card className="border-none shadow-lg">
+    <Card className={`border-none shadow-lg transition-colors duration-300 ${
+      isDarkMode 
+        ? 'bg-slate-900/50 backdrop-blur-sm border border-slate-800/50' 
+        : 'bg-white'
+    }`}>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-slate-900">
+        <CardTitle className={`flex items-center gap-2 transition-colors duration-300 ${
+          isDarkMode ? 'text-white' : 'text-slate-900'
+        }`}>
           <Package className="w-5 h-5 text-emerald-600" />
           Top 10 Produits
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         {topProduits.length === 0 ? (
-          <p className="text-center text-slate-600 py-8">Aucune vente enregistrée</p>
+          <p className={`text-center py-8 transition-colors duration-300 ${
+            isDarkMode ? 'text-slate-400' : 'text-slate-600'
+          }`}>Aucune vente enregistrée</p>
         ) : (
           topProduits.map((p, idx) => (
             <div key={idx} className="space-y-2">
@@ -59,11 +69,17 @@ export default function TopProduits({ factures, config }) {
                     {idx + 1}
                   </div>
                   <div>
-                    <p className="font-semibold text-slate-900">{p.nom}</p>
-                    <p className="text-xs text-slate-500">{p.quantite} vendu{p.quantite > 1 ? 's' : ''}</p>
+                    <p className={`font-semibold transition-colors duration-300 ${
+                      isDarkMode ? 'text-white' : 'text-slate-900'
+                    }`}>{p.nom}</p>
+                    <p className={`text-xs transition-colors duration-300 ${
+                      isDarkMode ? 'text-slate-400' : 'text-slate-500'
+                    }`}>{p.quantite} vendu{p.quantite > 1 ? 's' : ''}</p>
                   </div>
                 </div>
-                <p className="font-bold text-slate-900">{formatCurrency(p.ca, config)}</p>
+                <p className={`font-bold transition-colors duration-300 ${
+                  isDarkMode ? 'text-emerald-400' : 'text-slate-900'
+                }`}>{formatCurrency(p.ca, config)}</p>
               </div>
               <Progress value={parseFloat(p.percentage)} className="h-2" />
             </div>
