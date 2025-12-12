@@ -5,17 +5,21 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recha
 import { PieChart as PieChartIcon } from 'lucide-react';
 import { formatCurrency } from "../utils/CurrencyFormatter";
 
-export default function RecettesDepensesChart({ paiementsClients, paiementsFournisseurs, config }) {
+export default function RecettesDepensesChart({ paiementsClients, paiementsFournisseurs, depenses = [], config }) {
   const { isDarkMode } = useTheme();
   const data = useMemo(() => {
-    const totalRecettes = paiementsClients.reduce((sum, p) => sum + p.montant, 0);
-    const totalDepenses = paiementsFournisseurs.reduce((sum, p) => sum + p.montant, 0);
+    const totalRecettes = paiementsClients.reduce((sum, p) => sum + (p.montant || 0), 0);
+
+    // Paiements fournisseurs + paiements des dépenses simples
+    const paiementsDepensesSimples = depenses.flatMap(d => d.paiements || []);
+    const totalDepenses = paiementsFournisseurs.reduce((sum, p) => sum + (p.montant || 0), 0) +
+                          paiementsDepensesSimples.reduce((sum, p) => sum + (p.montant || 0), 0);
 
     return [
       { name: 'Recettes', value: totalRecettes, color: '#10b981' },
       { name: 'Dépenses', value: totalDepenses, color: '#ea580c' }
     ];
-  }, [paiementsClients, paiementsFournisseurs]);
+  }, [paiementsClients, paiementsFournisseurs, depenses]);
 
   return (
     <Card className={`border-none shadow-lg transition-colors duration-300 ${

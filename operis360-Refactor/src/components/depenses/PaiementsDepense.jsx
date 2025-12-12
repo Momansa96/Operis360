@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { DollarSign, Plus, Trash2, Calendar, CreditCard, CheckCircle2, AlertCircle } from 'lucide-react';
+import { DollarSign, Plus, Calendar, CreditCard, CheckCircle2, AlertCircle } from 'lucide-react';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { fetchWithCsrf } from "@/lib/fetch-with-csrf";
@@ -56,27 +56,6 @@ export default function PaiementsDepense({ depense, open, onClose, formatMontant
         notes: ''
       });
       setShowForm(false);
-    },
-    onError: (error) => {
-      toast.error(error.message);
-    }
-  });
-
-  // Mutation pour supprimer un paiement
-  const deletePaiementMutation = useMutation({
-    mutationFn: async (paiementId) => {
-      const response = await fetchWithCsrf(`/api/depenses/${depense.id}/paiements/${paiementId}`, {
-        method: 'DELETE',
-      });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Erreur lors de la suppression du paiement');
-      }
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['depenses'] });
-      toast.success('Paiement supprimé avec succès');
     },
     onError: (error) => {
       toast.error(error.message);
@@ -195,7 +174,6 @@ export default function PaiementsDepense({ depense, open, onClose, formatMontant
                       <TableHead>Montant</TableHead>
                       <TableHead>Mode</TableHead>
                       <TableHead>Référence</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -218,21 +196,6 @@ export default function PaiementsDepense({ depense, open, onClose, formatMontant
                         </TableCell>
                         <TableCell className="text-sm text-slate-600">
                           {paiement.reference || '-'}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => {
-                              if (confirm('Supprimer ce paiement ?')) {
-                                deletePaiementMutation.mutate(paiement.id);
-                              }
-                            }}
-                            disabled={deletePaiementMutation.isPending}
-                            className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
                         </TableCell>
                       </TableRow>
                     ))}
