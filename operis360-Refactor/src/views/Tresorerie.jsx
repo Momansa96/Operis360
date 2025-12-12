@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
+import { useTheme } from "@/contexts/ThemeContext";
 import { TrendingUp, TrendingDown, Wallet, Calendar, Download, CreditCard, Bell, CheckCircle2, AlertCircle, Building2, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -19,6 +20,7 @@ import AlertesEcheances from "../components/finances/AlertesEcheances";
 import PlanTresorerie from "../components/finances/PlanTresorerie";
 
 export default function Tresorerie() {
+  const { isDarkMode } = useTheme();
   const config = useAppConfig();
   const formatMontant = (montant) => formatCurrency(montant, config);
   const queryClient = useQueryClient();
@@ -337,28 +339,44 @@ export default function Tresorerie() {
 
   if (loadingPaiements || loadingPaiementsFournisseurs) {
     return (
-      <div className="flex items-center justify-center h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-900"></div>
+      <div className={`flex items-center justify-center h-screen transition-colors duration-300 ${
+        isDarkMode ? 'bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950' : 'bg-slate-50'
+      }`}>
+        <div className={`animate-spin rounded-full h-12 w-12 border-b-2 ${
+          isDarkMode ? 'border-blue-500' : 'border-blue-900'
+        }`}></div>
       </div>
     );
   }
 
   return (
-    <div className="p-4 md:p-8 bg-gradient-to-br from-slate-50 to-slate-100 min-h-screen">
+    <div className={`p-4 md:p-8 min-h-screen transition-colors duration-300 ${
+      isDarkMode 
+        ? 'bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950' 
+        : 'bg-gradient-to-br from-slate-50 to-slate-100'
+    }`}>
       <div className="max-w-7xl mx-auto space-y-6">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
           <div>
-            <h1 className="text-3xl md:text-4xl font-bold text-slate-900 mb-2">
+            <h1 className={`text-3xl md:text-4xl font-bold mb-2 transition-colors duration-300 ${
+              isDarkMode ? 'text-white' : 'text-slate-900'
+            }`}>
               Trésorerie
             </h1>
-            <p className="text-slate-600">
+            <p className={`transition-colors duration-300 ${
+              isDarkMode ? 'text-slate-400' : 'text-slate-600'
+            }`}>
               Suivi de vos flux financiers, comptes et échéances
             </p>
           </div>
           <Button
             onClick={exportToCSV}
             variant="outline"
-            className="border-slate-300 hover:bg-slate-50"
+            className={`transition-colors duration-300 ${
+              isDarkMode
+                ? 'border-slate-700 hover:bg-slate-800/50 text-slate-200 hover:text-white'
+                : 'border-slate-300 hover:bg-slate-50 text-slate-700'
+            }`}
           >
             <Download className="w-4 h-4 mr-2" />
             Exporter (CSV)
@@ -367,25 +385,41 @@ export default function Tresorerie() {
 
         {/* Messages de succès et d'erreur */}
         {successMessage && (
-          <Card className="border-emerald-200 bg-emerald-50">
+          <Card className={`transition-colors duration-300 ${
+            isDarkMode 
+              ? 'border-emerald-700/50 bg-emerald-900/20' 
+              : 'border-emerald-200 bg-emerald-50'
+          }`}>
             <CardContent className="p-4 flex items-center gap-3">
               <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0" />
-              <p className="text-emerald-800 font-medium">{successMessage}</p>
+              <p className={`font-medium transition-colors duration-300 ${
+                isDarkMode ? 'text-emerald-400' : 'text-emerald-800'
+              }`}>{successMessage}</p>
             </CardContent>
           </Card>
         )}
 
         {errorMessage && (
-          <Card className="border-red-200 bg-red-50">
+          <Card className={`transition-colors duration-300 ${
+            isDarkMode 
+              ? 'border-red-700/50 bg-red-900/20' 
+              : 'border-red-200 bg-red-50'
+          }`}>
             <CardContent className="p-4 flex items-center gap-3">
               <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0" />
-              <p className="text-red-800 font-medium">{errorMessage}</p>
+              <p className={`font-medium transition-colors duration-300 ${
+                isDarkMode ? 'text-red-400' : 'text-red-800'
+              }`}>{errorMessage}</p>
             </CardContent>
           </Card>
         )}
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="bg-white border border-slate-200 mb-6">
+          <TabsList className={`border mb-6 transition-colors duration-300 ${
+            isDarkMode 
+              ? 'bg-slate-900/50 border-slate-800/50' 
+              : 'bg-white border-slate-200'
+          }`}>
             <TabsTrigger value="overview" className="flex items-center gap-2">
               <Wallet className="w-4 h-4" />
               Vue d'ensemble
@@ -550,9 +584,10 @@ export default function Tresorerie() {
 
             <div className="grid lg:grid-cols-2 gap-6">
               <TresorerieChart factures={factures} achats={achats} depenses={depenses} config={config} />
-              <RecettesDepensesChart 
-                paiementsClients={paiementsClients} 
+              <RecettesDepensesChart
+                paiementsClients={paiementsClients}
                 paiementsFournisseurs={paiementsFournisseurs}
+                depenses={depenses}
                 config={config}
               />
             </div>

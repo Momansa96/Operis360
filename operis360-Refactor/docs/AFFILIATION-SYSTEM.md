@@ -9,6 +9,7 @@ Un système d'affiliation simple a été implémenté permettant aux utilisateur
 ### Modèle de données
 
 **Modifications au modèle User:**
+- `isAffiliate` (Boolean, default: false) : Indique si l'utilisateur peut parrainer (commercial, partenaire, etc.)
 - `referralCode` (String, unique) : Code de parrainage unique généré automatiquement
 - `referredById` (String) : ID du parrain
 - Relation `referredBy` : Lien vers le parrain
@@ -24,11 +25,49 @@ Un système d'affiliation simple a été implémenté permettant aux utilisateur
 - `creditAmount` : Montant du crédit attribué
 - `createdAt` : Date de création
 
+## Restriction d'accès
+
+### Qui peut parrainer ?
+
+Le système d'affiliation est **réservé aux utilisateurs autorisés** uniquement :
+- Commerciaux
+- Partenaires
+- Utilisateurs spécifiquement activés par un administrateur
+
+### Activation d'un affilié
+
+Pour activer l'accès au programme d'affiliation pour un utilisateur, l'administrateur dispose de **deux méthodes** :
+
+#### Méthode 1 : Via le Dashboard Admin (Recommandé)
+
+1. Se connecter en tant qu'administrateur
+2. Accéder à **Gestion Utilisateurs** dans le menu Administration
+3. Cliquer sur l'icône 🔗 (Share2) à côté de l'utilisateur souhaité
+4. Le statut s'affiche avec un badge violet "Affilié"
+5. Les statistiques d'affiliation apparaissent automatiquement :
+   - **Filleuls inscrits** : Nombre total de personnes parrainées
+   - **Filleuls actifs** : Nombre de filleuls avec abonnement activé
+   - **En attente** : Nombre de filleuls non encore activés
+6. Cliquer à nouveau sur l'icône 🔗 pour retirer le statut
+
+#### Méthode 2 : Via SQL (Alternative)
+
+```sql
+UPDATE "User" SET "isAffiliate" = true WHERE email = 'commercial@example.com';
+```
+
+### Comportement pour les non-affiliés
+
+- Le menu "Affiliation" n'apparaît **pas** dans la barre latérale
+- L'accès direct à `/affiliation` affiche un message d'accès refusé
+- L'API `/api/affiliation/code` retourne une erreur 403 (Forbidden)
+
 ## Flux utilisateur
 
 ### 1. Génération du code de parrainage
 
-- L'utilisateur accède à `/affiliation`
+- L'utilisateur affilié (`isAffiliate: true`) accède à `/affiliation`
+- Le système vérifie le statut d'affilié
 - Si pas de code, un code unique au format `REF-XXXXXX` est généré
 - Le code et le lien de parrainage sont affichés
 
@@ -53,11 +92,40 @@ Un système d'affiliation simple a été implémenté permettant aux utilisateur
 
 ## Points d'entrée API
 
+### GET /api/admin/users
+
+Récupère la liste complète des utilisateurs avec leurs statistiques d'affiliation.
+
+**Réponse:**
+```json
+{
+  "users": [
+    {
+      "id": "user_id",
+      "name": "John Doe",
+      "email": "john@example.com",
+      "role": "user",
+      "isAffiliate": true,
+      "referralCode": "REF-ABC123",
+      "subscriptionStatus": "active",
+      "affiliateStats": {
+        "totalReferrals": 5,
+        "activeReferrals": 3,
+        "pendingReferrals": 2
+      },
+      ...
+    }
+  ]
+}
+```
+
+**Note:** Les statistiques d'affiliation (`affiliateStats`) ne sont disponibles que pour les utilisateurs affiliés (`isAffiliate: true`).
+
 ### GET /api/affiliation/code
 
 Récupère ou génère le code d'affiliation de l'utilisateur connecté.
 
-**Réponse:**
+**Réponse (succès):**
 ```json
 {
   "referralCode": "REF-ABC123",
@@ -68,6 +136,14 @@ Récupère ou génère le code d'affiliation de l'utilisateur connecté.
     "converted": 2,
     "credited": 1
   }
+}
+```
+
+**Réponse (non-affilié - 403):**
+```json
+{
+  "error": "Accès refusé",
+  "message": "Vous n'avez pas accès au programme d'affiliation. Contactez un administrateur pour devenir affilié."
 }
 ```
 
@@ -87,7 +163,29 @@ Inscription avec support du code de parrainage.
 
 ### POST /api/admin/users
 
-Action "activate" : Active le compte et marque les conversions.
+Actions disponibles :
+- **`activate`** : Active le compte et marque les conversions d'affiliation
+- **`deactivate`** : Désactive le compte
+- **`toggleAffiliate`** : Active/désactive le statut d'affilié pour un utilisateur
+- **`migrateAll`** : Active tous les comptes en attente
+
+**Exemple - Toggle Affiliate:**
+```json
+{
+  "action": "toggleAffiliate",
+  "userId": "user_id",
+  "data": {}
+}
+```
+
+**Réponse:**
+```json
+{
+  "success": true,
+  "user": { ... },
+  "message": "Utilisateur activé comme affilié"
+}
+```
 
 ## Pages
 

@@ -3,6 +3,7 @@
 import React, { useMemo } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
+import { useTheme } from "@/contexts/ThemeContext";
 import { TrendingDown, DollarSign, Truck, FileText, AlertCircle, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import { createPageUrl } from "@/utils";
@@ -18,6 +19,7 @@ import AlertesStock from "../components/achats/AlertesStock";
 
 export default function AchatsDashboard() {
   const config = useAppConfig();
+  const { isDarkMode } = useTheme();
 
   const { data: achats, isLoading: loadingAchats } = useQuery({
     queryKey: ['achats'],
@@ -108,14 +110,22 @@ export default function AchatsDashboard() {
   }
 
   return (
-    <div className="p-4 md:p-8 bg-gradient-to-br from-slate-50 to-slate-100 min-h-screen">
+    <div className={`p-4 md:p-8 min-h-screen transition-colors duration-300 ${
+      isDarkMode 
+        ? 'bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950' 
+        : 'bg-gradient-to-br from-slate-50 to-slate-100'
+    }`}>
       <div className="max-w-7xl mx-auto space-y-6">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
           <div>
-            <h1 className="text-3xl md:text-4xl font-bold text-slate-900 mb-2">
+            <h1 className={`text-3xl md:text-4xl font-bold mb-2 transition-colors duration-300 ${
+              isDarkMode ? 'text-white' : 'text-slate-900'
+            }`}>
               Tableau de bord Achats
             </h1>
-            <p className="text-slate-600">
+            <p className={`transition-colors duration-300 ${
+              isDarkMode ? 'text-slate-400' : 'text-slate-600'
+            }`}>
               Vue d'ensemble de vos achats et fournisseurs
             </p>
           </div>
@@ -155,18 +165,30 @@ export default function AchatsDashboard() {
         </div>
 
         {stats.achatsEnRetard > 0 && (
-          <div className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-center gap-3">
+          <div className={`rounded-xl p-4 flex items-center gap-3 transition-colors duration-300 ${
+            isDarkMode 
+              ? 'bg-red-900/20 border border-red-700/50' 
+              : 'bg-red-50 border border-red-200'
+          }`}>
             <AlertCircle className="w-5 h-5 text-red-600" />
-            <p className="text-red-900 font-medium">
+            <p className={`font-medium transition-colors duration-300 ${
+              isDarkMode ? 'text-red-400' : 'text-red-900'
+            }`}>
               {stats.achatsEnRetard} facture(s) fournisseur en retard de paiement
             </p>
           </div>
         )}
 
         {stats.produitsAlerte > 0 && (
-          <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-center gap-3">
+          <div className={`rounded-xl p-4 flex items-center gap-3 transition-colors duration-300 ${
+            isDarkMode 
+              ? 'bg-amber-900/20 border border-amber-700/50' 
+              : 'bg-amber-50 border border-amber-200'
+          }`}>
             <AlertCircle className="w-5 h-5 text-amber-600" />
-            <p className="text-amber-900 font-medium">
+            <p className={`font-medium transition-colors duration-300 ${
+              isDarkMode ? 'text-amber-400' : 'text-amber-900'
+            }`}>
               {stats.produitsAlerte} produit(s) en alerte stock (niveau minimum atteint)
             </p>
           </div>

@@ -16,8 +16,11 @@ export function Toaster() {
   return (
     <ToastProvider>
       {toasts.map(function ({ id, title, description, action, ...props }) {
+        // Filtrer les props non valides pour le DOM
+        const { onOpenChange, ...validProps } = props as any
+        
         return (
-          <Toast key={id} {...props}>
+          <Toast key={id} {...validProps}>
             <div className="grid gap-1">
               {title && <ToastTitle>{title}</ToastTitle>}
               {description && (

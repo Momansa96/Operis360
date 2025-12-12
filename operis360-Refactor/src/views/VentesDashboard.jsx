@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
+import { useTheme } from "@/contexts/ThemeContext";
 import { TrendingUp, TrendingDown, DollarSign, Users, FileText, AlertCircle, ShoppingCart, Target, BarChart3 } from "lucide-react";
 import Link from "next/link";
 import { createPageUrl } from "@/utils";
@@ -20,6 +21,7 @@ import FiltresVentes from "../components/ventes/FiltresVentes";
 
 export default function VentesDashboard() {
   const config = useAppConfig();
+  const { isDarkMode } = useTheme();
 
   // Filtres par défaut : ce mois
   const [filters, setFilters] = useState({
@@ -152,8 +154,12 @@ export default function VentesDashboard() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-900"></div>
+      <div className={`flex items-center justify-center h-screen transition-colors duration-300 ${
+        isDarkMode ? 'bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950' : 'bg-slate-50'
+      }`}>
+        <div className={`animate-spin rounded-full h-12 w-12 border-b-2 ${
+          isDarkMode ? 'border-blue-500' : 'border-blue-900'
+        }`}></div>
       </div>);
 
   }
@@ -190,14 +196,22 @@ export default function VentesDashboard() {
   }
 
   return (
-    <div className="bg-slate-300 p-4 md:p-8 from-slate-50 to-slate-100 min-h-screen">
+    <div className={`p-4 md:p-8 min-h-screen transition-colors duration-300 ${
+      isDarkMode 
+        ? 'bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950' 
+        : 'bg-gradient-to-br from-slate-50 to-slate-100'
+    }`}>
       <div className="max-w-7xl mx-auto space-y-6">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
           <div>
-            <h1 className="text-3xl md:text-4xl font-bold text-slate-900 mb-2">
+            <h1 className={`text-3xl md:text-4xl font-bold mb-2 transition-colors duration-300 ${
+              isDarkMode ? 'text-white' : 'text-slate-900'
+            }`}>
               Tableau de bord Ventes
             </h1>
-            <p className="text-slate-600">
+            <p className={`transition-colors duration-300 ${
+              isDarkMode ? 'text-slate-400' : 'text-slate-600'
+            }`}>
               Vue d'ensemble de votre activité commerciale
             </p>
           </div>
@@ -219,7 +233,9 @@ export default function VentesDashboard() {
 
         {/* Ligne 1 : Performance Commerciale */}
         <div>
-          <h3 className="text-sm font-semibold text-slate-600 mb-3">Performance Commerciale</h3>
+          <h3 className={`text-sm font-semibold mb-3 transition-colors duration-300 ${
+            isDarkMode ? 'text-slate-400' : 'text-slate-600'
+          }`}>Performance Commerciale</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             <KPICard
               title="CA Période"
@@ -256,7 +272,9 @@ export default function VentesDashboard() {
 
         {/* Ligne 2 : Finances */}
         <div>
-          <h3 className="text-sm font-semibold text-slate-600 mb-3">Finances</h3>
+          <h3 className={`text-sm font-semibold mb-3 transition-colors duration-300 ${
+            isDarkMode ? 'text-slate-400' : 'text-slate-600'
+          }`}>Finances</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             <KPICard
               title="Montant en attente"
@@ -296,9 +314,15 @@ export default function VentesDashboard() {
         </div>
 
         {stats.facturesEnRetard > 0 &&
-          <div className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-center gap-3">
+          <div className={`rounded-xl p-4 flex items-center gap-3 transition-colors duration-300 ${
+            isDarkMode 
+              ? 'bg-red-900/20 border border-red-700/50' 
+              : 'bg-red-50 border border-red-200'
+          }`}>
             <AlertCircle className="w-5 h-5 text-red-600" />
-            <p className="text-red-900 font-medium">
+            <p className={`font-medium transition-colors duration-300 ${
+              isDarkMode ? 'text-red-400' : 'text-red-900'
+            }`}>
               ⚠️ {stats.facturesEnRetard} facture(s) en retard de paiement
             </p>
           </div>

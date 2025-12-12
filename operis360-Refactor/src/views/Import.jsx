@@ -4,23 +4,14 @@ import React, { useState, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
+import { useTheme } from "@/contexts/ThemeContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Combobox } from "@/components/ui/combobox";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Plus, Save, Calculator, CheckCircle2, AlertCircle, Trash2 } from "lucide-react";
+import { Plus, Save, Calculator, CheckCircle2, AlertCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { createPageUrl } from "@/utils";
 import { formatCurrency, useAppConfig } from "../components/utils/CurrencyFormatter";
@@ -45,9 +36,8 @@ export default function Import() {
   const [formData, setFormData] = useState(INITIAL_DEPENSE);
   const [successMessage, setSuccessMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [depenseToDelete, setDepenseToDelete] = useState(null);
   const [showForm, setShowForm] = useState(false);
+  const { isDarkMode } = useTheme();
 
   const config = useAppConfig();
   const formatMontant = (montant) => formatCurrency(montant, config);
@@ -116,14 +106,6 @@ export default function Import() {
     },
   });
 
-  const deleteMutation = useMutation({
-    mutationFn: (id) => base44.entities.Depense.delete(id),
-    onSuccess: async () => {
-      // Recalculer automatiquement les classifications ABC après suppression
-      await recalculateABCMutation.mutateAsync();
-    },
-  });
-
   const handleChange = (field, value) => {
     const newData = { ...formData, [field]: value };
     
@@ -158,30 +140,18 @@ export default function Import() {
     createMutation.mutate(formData);
   };
 
-  const handleDelete = (depense) => {
-    setDepenseToDelete(depense);
-    setDeleteDialogOpen(true);
-  };
-
-  const confirmDelete = () => {
-    if (depenseToDelete) {
-      deleteMutation.mutate(depenseToDelete.id);
-      setDeleteDialogOpen(false);
-      setDepenseToDelete(null);
-    }
-  };
-
-  const cancelDelete = () => {
-    setDeleteDialogOpen(false);
-    setDepenseToDelete(null);
-  };
-
   return (
-    <div className="p-4 md:p-8 bg-gradient-to-br from-slate-50 to-slate-100 min-h-screen">
+    <div className={`p-4 md:p-8 min-h-screen transition-colors duration-300 ${
+      isDarkMode 
+        ? 'bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950' 
+        : 'bg-gradient-to-br from-slate-50 to-slate-100'
+    }`}>
       <div className="max-w-7xl mx-auto space-y-6">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
-            <h1 className="text-3xl md:text-4xl font-bold text-slate-900 mb-2">
+            <h1 className={`text-3xl md:text-4xl font-bold mb-2 transition-colors duration-300 ${
+              isDarkMode ? 'text-white' : 'text-slate-900'
+            }`}>
               Mes dépenses
             </h1>
             <p className="text-slate-600">
@@ -207,19 +177,35 @@ export default function Import() {
         </div>
 
         {successMessage && (
-          <Card className="border-emerald-200 bg-emerald-50">
+          <Card className={`transition-colors duration-300 ${
+            isDarkMode 
+              ? 'border-emerald-700/50 bg-emerald-900/20' 
+              : 'border-emerald-200 bg-emerald-50'
+          }`}>
             <CardContent className="p-4 flex items-center gap-3">
-              <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0" />
-              <p className="text-emerald-800 font-medium">{successMessage}</p>
+              <CheckCircle2 className={`w-5 h-5 flex-shrink-0 transition-colors duration-300 ${
+                isDarkMode ? 'text-emerald-400' : 'text-emerald-600'
+              }`} />
+              <p className={`font-medium transition-colors duration-300 ${
+                isDarkMode ? 'text-emerald-300' : 'text-emerald-800'
+              }`}>{successMessage}</p>
             </CardContent>
           </Card>
         )}
 
         {errorMessage && (
-          <Card className="border-red-200 bg-red-50">
+          <Card className={`transition-colors duration-300 ${
+            isDarkMode 
+              ? 'border-red-700/50 bg-red-900/20' 
+              : 'border-red-200 bg-red-50'
+          }`}>
             <CardContent className="p-4 flex items-center gap-3">
-              <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0" />
-              <p className="text-red-800 font-medium">{errorMessage}</p>
+              <AlertCircle className={`w-5 h-5 flex-shrink-0 transition-colors duration-300 ${
+                isDarkMode ? 'text-red-400' : 'text-red-600'
+              }`} />
+              <p className={`font-medium transition-colors duration-300 ${
+                isDarkMode ? 'text-red-300' : 'text-red-800'
+              }`}>{errorMessage}</p>
             </CardContent>
           </Card>
         )}
@@ -380,74 +366,9 @@ export default function Import() {
         {depenses.length > 0 && (
           <DepensesList
             depenses={depenses}
-            onDelete={handleDelete}
-            isDeleting={deleteMutation.isPending}
             config={config}
           />
         )}
-
-        <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle className="flex items-center gap-2">
-                <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
-                  <Trash2 className="w-6 h-6 text-red-600" />
-                </div>
-                <span>Confirmer la suppression</span>
-              </AlertDialogTitle>
-              <AlertDialogDescription className="pt-4">
-                {depenseToDelete && (
-                  <div className="space-y-2">
-                    <p className="text-base text-slate-700">
-                      Êtes-vous sûr de vouloir supprimer cette dépense ?
-                    </p>
-                    <div className="bg-slate-50 rounded-lg p-4 mt-4 space-y-1">
-                      <p className="text-sm">
-                        <span className="font-semibold text-slate-900">Désignation :</span>{' '}
-                        <span className="text-slate-700">{depenseToDelete.designation}</span>
-                      </p>
-                      <p className="text-sm">
-                        <span className="font-semibold text-slate-900">Fournisseur :</span>{' '}
-                        <span className="text-slate-700">{depenseToDelete.fournisseur}</span>
-                      </p>
-                      <p className="text-sm">
-                        <span className="font-semibold text-slate-900">Montant :</span>{' '}
-                        <span className="text-slate-700 font-bold">
-                          {formatMontant(depenseToDelete.montant)}
-                        </span>
-                      </p>
-                    </div>
-                    <p className="text-sm text-red-600 font-medium pt-2">
-                      Cette action est irréversible.
-                    </p>
-                  </div>
-                )}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel onClick={cancelDelete} className="border-slate-300">
-                Annuler
-              </AlertDialogCancel>
-              <AlertDialogAction
-                onClick={confirmDelete}
-                className="bg-red-600 hover:bg-red-700 text-white"
-                disabled={deleteMutation.isPending}
-              >
-                {deleteMutation.isPending ? (
-                  <>
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
-                    Suppression...
-                  </>
-                ) : (
-                  <>
-                    <Trash2 className="w-4 h-4 mr-2" />
-                    Supprimer
-                  </>
-                )}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
       </div>
     </div>
   );

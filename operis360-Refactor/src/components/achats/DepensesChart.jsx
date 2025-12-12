@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { useTheme } from '@/contexts/ThemeContext';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { TrendingDown } from 'lucide-react';
@@ -7,6 +8,7 @@ import { fr } from 'date-fns/locale';
 import { formatCurrency } from "../utils/CurrencyFormatter";
 
 export default function DepensesChart({ achats, config }) {
+  const { isDarkMode } = useTheme();
   const data = useMemo(() => {
     const monthlyData = {};
     
@@ -27,9 +29,15 @@ export default function DepensesChart({ achats, config }) {
   }, [achats]);
 
   return (
-    <Card className="border-none shadow-lg">
+    <Card className={`border-none shadow-lg transition-colors duration-300 ${
+      isDarkMode 
+        ? 'bg-slate-900/50 backdrop-blur-sm border border-slate-800/50' 
+        : 'bg-white'
+    }`}>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-slate-900">
+        <CardTitle className={`flex items-center gap-2 transition-colors duration-300 ${
+          isDarkMode ? 'text-white' : 'text-slate-900'
+        }`}>
           <TrendingDown className="w-5 h-5 text-orange-600" />
           Évolution des achats
         </CardTitle>
@@ -43,14 +51,17 @@ export default function DepensesChart({ achats, config }) {
                 <stop offset="95%" stopColor="#ea580c" stopOpacity={0}/>
               </linearGradient>
             </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="#cbd5e1" />
+            <CartesianGrid 
+              strokeDasharray="3 3" 
+              stroke={isDarkMode ? '#334155' : '#cbd5e1'} 
+            />
             <XAxis
               dataKey="month"
-              stroke="#64748b"
+              stroke={isDarkMode ? '#94a3b8' : '#64748b'}
               style={{ fontSize: '13px' }}
             />
             <YAxis
-              stroke="#64748b"
+              stroke={isDarkMode ? '#94a3b8' : '#64748b'}
               style={{ fontSize: '13px' }}
               tickFormatter={(value) => `${(value / 1000).toFixed(0)}k ${config?.devise || 'FCFA'}`}
             />
@@ -59,8 +70,10 @@ export default function DepensesChart({ achats, config }) {
               contentStyle={{
                 borderRadius: '12px',
                 border: 'none',
-                boxShadow: '0 10px 40px rgba(0,0,0,0.1)',
-                padding: '12px'
+                boxShadow: isDarkMode ? '0 10px 40px rgba(0,0,0,0.5)' : '0 10px 40px rgba(0,0,0,0.1)',
+                padding: '12px',
+                backgroundColor: isDarkMode ? '#1e293b' : '#ffffff',
+                color: isDarkMode ? '#f1f5f9' : '#0f172a'
               }}
             />
             <Area 

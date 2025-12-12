@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { useTheme } from '@/contexts/ThemeContext';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { TrendingUp } from 'lucide-react';
@@ -8,6 +9,7 @@ const formatMontant = (montant) => {
 };
 
 export default function TresorerieChart({ factures, achats, depenses = [] }) {
+  const { isDarkMode } = useTheme();
   const data = useMemo(() => {
     const monthMap = {};
     
@@ -60,10 +62,16 @@ export default function TresorerieChart({ factures, achats, depenses = [] }) {
   }, [factures, achats, depenses]);
 
   return (
-    <Card className="border-none shadow-lg">
+    <Card className={`border-none shadow-lg transition-colors duration-300 ${
+      isDarkMode 
+        ? 'bg-slate-900/50 backdrop-blur-sm border border-slate-800/50' 
+        : 'bg-white'
+    }`}>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-slate-900">
-          <TrendingUp className="w-5 h-5 text-blue-900" />
+        <CardTitle className={`flex items-center gap-2 transition-colors duration-300 ${
+          isDarkMode ? 'text-white' : 'text-slate-900'
+        }`}>
+          <TrendingUp className={`w-5 h-5 ${isDarkMode ? 'text-blue-400' : 'text-blue-900'}`} />
           Évolution de la Trésorerie (12 derniers mois)
         </CardTitle>
       </CardHeader>
@@ -71,13 +79,18 @@ export default function TresorerieChart({ factures, achats, depenses = [] }) {
         {data.length > 0 ? (
           <ResponsiveContainer width="100%" height={350}>
             <LineChart data={data}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#cbd5e1" />
+              <CartesianGrid 
+                strokeDasharray="3 3" 
+                stroke={isDarkMode ? '#334155' : '#cbd5e1'} 
+              />
               <XAxis
                 dataKey="month"
                 tick={{ fontSize: 13 }}
+                stroke={isDarkMode ? '#94a3b8' : '#64748b'}
               />
               <YAxis
                 tick={{ fontSize: 13 }}
+                stroke={isDarkMode ? '#94a3b8' : '#64748b'}
                 tickFormatter={(value) => `${(value / 1000).toFixed(0)}k`}
               />
               <Tooltip
@@ -86,8 +99,10 @@ export default function TresorerieChart({ factures, achats, depenses = [] }) {
                 contentStyle={{
                   borderRadius: '12px',
                   border: 'none',
-                  boxShadow: '0 10px 40px rgba(0,0,0,0.1)',
-                  padding: '12px'
+                  boxShadow: isDarkMode ? '0 10px 40px rgba(0,0,0,0.5)' : '0 10px 40px rgba(0,0,0,0.1)',
+                  padding: '12px',
+                  backgroundColor: isDarkMode ? '#1e293b' : '#ffffff',
+                  color: isDarkMode ? '#f1f5f9' : '#0f172a'
                 }}
               />
               <Legend />
@@ -118,7 +133,9 @@ export default function TresorerieChart({ factures, achats, depenses = [] }) {
             </LineChart>
           </ResponsiveContainer>
         ) : (
-          <div className="text-center py-12 text-slate-500">
+          <div className={`text-center py-12 transition-colors duration-300 ${
+            isDarkMode ? 'text-slate-400' : 'text-slate-500'
+          }`}>
             Aucune donnée disponible
           </div>
         )}

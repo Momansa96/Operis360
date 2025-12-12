@@ -28,6 +28,8 @@ export async function GET(req: NextRequest) {
         name: true,
         email: true,
         role: true,
+        isAffiliate: true,
+        referralCode: true,
         subscriptionStatus: true,
         subscriptionPlan: true,
         subscriptionDate: true,
@@ -40,7 +42,51 @@ export async function GET(req: NextRequest) {
       },
     });
 
-    return NextResponse.json({ users });
+    // Récupérer les statistiques d'affiliation pour chaque utilisateur
+    const usersWithStats = await Promise.all(
+      users.map(async (user) => {
+        if (!user.isAffiliate) {
+          return {
+            ...user,
+            affiliateStats: null
+          };
+        }
+
+        // Compter le total des filleuls (utilisateurs parrainés par cet utilisateur)
+        const totalCount = await prisma.user.count({
+          where: {
+            referredById: user.id,
+          }
+        });
+
+        // Compter les filleuls convertis (actifs)
+        const convertedCount = await prisma.user.count({
+          where: {
+            referredById: user.id,
+            subscriptionStatus: 'active'
+          }
+        });
+
+        // Compter les filleuls en attente
+        const pendingCount = await prisma.user.count({
+          where: {
+            referredById: user.id,
+            subscriptionStatus: { in: ['pending', 'inactive'] }
+          }
+        });
+
+        return {
+          ...user,
+          affiliateStats: {
+            totalReferrals: totalCount,
+            activeReferrals: convertedCount,
+            pendingReferrals: pendingCount
+          }
+        };
+      })
+    );
+
+    return NextResponse.json({ users: usersWithStats });
   } catch (error) {
     console.error("Erreur lors de la récupération des utilisateurs:", error);
     return NextResponse.json(
@@ -86,19 +132,8 @@ export async function POST(req: NextRequest) {
           },
         });
 
-        // Marquer la conversion de l'affiliation si l'utilisateur a été parrainé
-        await prisma.referral.updateMany({
-          where: {
-            referredId: userId,
-            status: 'pending',
-          },
-          data: {
-            status: 'converted',
-            convertedAt: new Date(),
-          },
-        }).catch((error) => {
-          console.error('Erreur mise à jour referral:', error);
-        });
+        // Note: Le système d'affiliation est maintenant géré via les relations User
+        // Plus besoin de mettre à jour une table Referral séparée
 
         // Envoyer l'email de notification d'activation (asynchrone)
         sendAccountActivationEmail(
@@ -127,6 +162,34 @@ export async function POST(req: NextRequest) {
           success: true,
           user: deactivatedUser,
           message: "Compte désactivé avec succès"
+        });
+
+      case 'toggleAffiliate':
+        const user = await prisma.user.findUnique({
+          where: { id: userId },
+          select: { isAffiliate: true },
+        });
+
+        if (!user) {
+          return NextResponse.json(
+            { error: "Utilisateur non trouvé" },
+            { status: 404 }
+          );
+        }
+
+        const toggledUser = await prisma.user.update({
+          where: { id: userId },
+          data: {
+            isAffiliate: !user.isAffiliate,
+          },
+        });
+
+        return NextResponse.json({
+          success: true,
+          user: toggledUser,
+          message: toggledUser.isAffiliate 
+            ? "Utilisateur activé comme affilié" 
+            : "Statut affilié retiré"
         });
 
       case 'migrateAll':
@@ -162,20 +225,8 @@ export async function POST(req: NextRequest) {
           },
         });
 
-        // Marquer les conversions d'affiliation pour tous les utilisateurs activés
-        const userIds = usersToActivate.map(u => u.id);
-        await prisma.referral.updateMany({
-          where: {
-            referredId: { in: userIds },
-            status: 'pending',
-          },
-          data: {
-            status: 'converted',
-            convertedAt: new Date(),
-          },
-        }).catch((error) => {
-          console.error('Erreur mise à jour referrals:', error);
-        });
+        // Note: Le système d'affiliation est maintenant géré via les relations User
+        // Plus besoin de mettre à jour une table Referral séparée
 
         // Envoyer les emails d'activation à tous les utilisateurs (asynchrone)
         usersToActivate.forEach((user) => {

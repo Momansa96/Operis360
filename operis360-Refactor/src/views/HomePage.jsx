@@ -1,12 +1,13 @@
 'use client';
 
 import React, { useEffect } from "react";
+import { useSession } from "next-auth/react";
 import { base44 } from "@/api/base44Client";
 import { createPageUrl } from "@/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Zap, TrendingUp, Shield, CheckCircle2, Globe, Building2, Check } from "lucide-react";
+import { Zap, TrendingUp, Shield, CheckCircle2, Globe, Building2, Check, LayoutDashboard } from "lucide-react";
 
 const PLANS = [
   {
@@ -33,6 +34,8 @@ const PLANS = [
 ];
 
 export default function HomePage() {
+  const { data: session } = useSession();
+  
   // SEO: Gestion des balises meta
   useEffect(() => {
     document.title = "Operis360 - Logiciel de Gestion d'Entreprise en Afrique";
@@ -101,11 +104,19 @@ export default function HomePage() {
   }, []);
 
   const handleLogin = () => {
+    if (session) {
+      window.location.href = '/tableau-bord-general';
+    } else {
     window.location.href = '/login';
+    }
   };
 
   const handleSignup = () => {
+    if (session) {
+      window.location.href = '/tableau-bord-general';
+    } else {
     window.location.href = '/signup';
+    }
   };
 
   return (
@@ -119,12 +130,22 @@ export default function HomePage() {
               </div>
               <span className="text-2xl font-bold text-white">Operis360</span>
             </div>
+            {session ? (
+              <Button
+                onClick={handleLogin}
+                className="bg-white text-blue-900 hover:bg-slate-100 font-semibold shadow-lg flex items-center gap-2"
+                aria-label="Aller au Dashboard">
+                <LayoutDashboard className="w-4 h-4" />
+                Aller au Dashboard
+              </Button>
+            ) : (
             <Button
               onClick={handleLogin}
               className="bg-white text-blue-900 hover:bg-slate-100 font-semibold shadow-lg"
               aria-label="Se connecter à votre compte Operis360">
               Se connecter
             </Button>
+            )}
           </div>
         </nav>
       </header>
@@ -140,6 +161,17 @@ export default function HomePage() {
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            {session ? (
+              <Button
+                onClick={handleLogin}
+                size="lg"
+                className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white px-8 py-6 text-lg rounded-xl shadow-2xl flex items-center gap-2 mx-auto"
+                aria-label="Aller au Dashboard">
+                <LayoutDashboard className="w-6 h-6" />
+                Aller au Dashboard
+              </Button>
+            ) : (
+              <>
             <Button
               onClick={handleSignup}
               size="lg"
@@ -154,6 +186,8 @@ export default function HomePage() {
               aria-label="Découvrir les fonctionnalités d'Operis360">
               Découvrir les fonctionnalités
             </Button>
+              </>
+            )}
           </div>
         </div>
       </section>
