@@ -149,11 +149,6 @@ const ADMIN_ITEMS = [
         icon: Shield,
       },
       {
-        title: "Configuration Système",
-        url: "/configuration-systeme",
-        icon: Settings,
-      },
-      {
         title: "Transactions",
         url: "/admin/transactions",
         icon: Receipt,
