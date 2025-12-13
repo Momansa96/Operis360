@@ -135,15 +135,6 @@ export default function ActivityFeed() {
             })
           )}
         </div>
-
-        {/* View all button */}
-        <motion.button
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-          className="mt-4 w-full py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-slate-700/30 text-sm font-medium text-slate-300 hover:text-white transition-all"
-        >
-          Voir toutes les activités
-        </motion.button>
       </div>
     </div>
   );
