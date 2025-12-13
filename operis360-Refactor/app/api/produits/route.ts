@@ -30,6 +30,7 @@ export async function GET(request: NextRequest) {
       include: {
         fournisseur_prefere: true,
         categorie_produit: true,
+        groupe_taxe: true,
         variantes: true,
         prix_fournisseurs: {
           include: {
@@ -65,6 +66,9 @@ export const POST = withCsrfProtection(async (request: NextRequest) => {
     // Normaliser categorie_id : convertir '', 'none' en null
     const categorieId = (!body.categorie_id || body.categorie_id === 'none') ? null : body.categorie_id;
 
+    // Normaliser groupe_taxe_id : convertir '', 'none' en null
+    const groupeTaxeId = (!body.groupe_taxe_id || body.groupe_taxe_id === 'none') ? null : body.groupe_taxe_id;
+
     const data = await prisma.produit.create({
       data: {
         nom: body.nom,
@@ -85,11 +89,13 @@ export const POST = withCsrfProtection(async (request: NextRequest) => {
         code_barres: body.code_barres || null,
         sku: body.sku || null,
         fournisseur_prefere_id: body.fournisseur_prefere_id || null,
+        groupe_taxe_id: groupeTaxeId,
         created_by: session.user.id,
       },
       include: {
         fournisseur_prefere: true,
         categorie_produit: true,
+        groupe_taxe: true,
       },
     });
 
