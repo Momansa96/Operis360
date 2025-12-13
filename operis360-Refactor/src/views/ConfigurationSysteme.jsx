@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { 
@@ -51,12 +52,11 @@ export default function ConfigurationSysteme() {
 
   // État pour MeCef
   const [mecefConfig, setMecefConfig] = useState({
-    enabled: false,
-    api_url: 'https://developper.impots.bj/sygmef-emcf',
-    api_token: '',
+    mode: 'TEST',
     ifu: '',
-    nim: '',
-    type_regime: 'REEL SIMPLIFIE',
+    api_key: '',
+    company_name: '',
+    address: '',
   });
 
   const [testingConnection, setTestingConnection] = useState(false);
@@ -115,8 +115,8 @@ export default function ConfigurationSysteme() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          api_url: mecefConfig.api_url,
-          api_token: mecefConfig.api_token,
+          mode: mecefConfig.mode,
+          api_key: mecefConfig.api_key,
         }),
       });
 
@@ -219,95 +219,96 @@ export default function ConfigurationSysteme() {
                 </Alert>
 
                 <form onSubmit={handleSaveMecef} className="space-y-6">
-                  {/* Activer/Désactiver */}
-                  <div className="flex items-center justify-between p-4 border rounded-lg bg-slate-50">
-                    <div className="space-y-0.5">
-                      <Label htmlFor="mecef-enabled" className="text-base font-semibold">
-                        Activer l'intégration MeCef
-                      </Label>
-                      <p className="text-sm text-slate-600">
-                        Active la facturation normalisée pour toutes les nouvelles factures
-                      </p>
-                    </div>
-                    <Switch
-                      id="mecef-enabled"
-                      checked={mecefConfig.enabled}
-                      onCheckedChange={(checked) => 
-                        setMecefConfig({ ...mecefConfig, enabled: checked })
+                  {/* Mode TEST/PROD */}
+                  <div className="space-y-2">
+                    <Label htmlFor="mode">Mode *</Label>
+                    <select
+                      id="mode"
+                      value={mecefConfig.mode}
+                      onChange={(e) => setMecefConfig({ ...mecefConfig, mode: e.target.value })}
+                      required
+                      className={`w-full px-3 py-2 rounded-md border ${
+                        isDarkMode 
+                          ? 'bg-slate-700 border-slate-600 text-white' 
+                          : 'bg-white border-slate-300 text-slate-900'
+                      }`}
+                    >
+                      <option value="TEST">TEST (Développement)</option>
+                      <option value="PROD">PROD (Production)</option>
+                    </select>
+                    <p className="text-xs text-slate-500">
+                      {mecefConfig.mode === 'TEST' 
+                        ? 'URL: https://developper.impots.bj/sygmef-emcf'
+                        : 'URL: https://sygmef.impots.bj/emcf'
                       }
-                    />
-                  </div>
-
-                  {/* URL de l'API */}
-                  <div className="space-y-2">
-                    <Label htmlFor="api_url">URL de l'API MeCef *</Label>
-                    <Input
-                      id="api_url"
-                      value={mecefConfig.api_url}
-                      onChange={(e) => setMecefConfig({ ...mecefConfig, api_url: e.target.value })}
-                      placeholder="https://developper.impots.bj/sygmef-emcf"
-                      required
-                      className={isDarkMode ? 'bg-slate-700 border-slate-600' : ''}
-                    />
-                    <p className="text-xs text-slate-500">
-                      URL de base de l'API e-MCF (production ou développement)
-                    </p>
-                  </div>
-
-                  {/* Token API */}
-                  <div className="space-y-2">
-                    <Label htmlFor="api_token">Token API (Bearer) *</Label>
-                    <Input
-                      id="api_token"
-                      type="password"
-                      value={mecefConfig.api_token}
-                      onChange={(e) => setMecefConfig({ ...mecefConfig, api_token: e.target.value })}
-                      placeholder="Votre token JWT"
-                      required
-                      className={isDarkMode ? 'bg-slate-700 border-slate-600' : ''}
-                    />
-                    <p className="text-xs text-slate-500">
-                      Token JWT fourni par la plateforme e-MCF
                     </p>
                   </div>
 
                   {/* IFU */}
-                  <div className="grid md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="ifu">IFU (Identifiant Fiscal Unique) *</Label>
-                      <Input
-                        id="ifu"
-                        value={mecefConfig.ifu}
-                        onChange={(e) => setMecefConfig({ ...mecefConfig, ifu: e.target.value })}
-                        placeholder="3202200000000"
-                        required
-                        maxLength={13}
-                        className={isDarkMode ? 'bg-slate-700 border-slate-600' : ''}
-                      />
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="nim">NIM (optionnel)</Label>
-                      <Input
-                        id="nim"
-                        value={mecefConfig.nim}
-                        onChange={(e) => setMecefConfig({ ...mecefConfig, nim: e.target.value })}
-                        placeholder="Numéro d'Immatriculation"
-                        className={isDarkMode ? 'bg-slate-700 border-slate-600' : ''}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Type de régime */}
                   <div className="space-y-2">
-                    <Label htmlFor="type_regime">Type de régime fiscal</Label>
+                    <Label htmlFor="ifu">IFU de l'entreprise *</Label>
                     <Input
-                      id="type_regime"
-                      value={mecefConfig.type_regime}
-                      onChange={(e) => setMecefConfig({ ...mecefConfig, type_regime: e.target.value })}
-                      placeholder="REEL SIMPLIFIE"
+                      id="ifu"
+                      value={mecefConfig.ifu}
+                      onChange={(e) => setMecefConfig({ ...mecefConfig, ifu: e.target.value })}
+                      placeholder="3202200000000"
+                      required
+                      maxLength={13}
                       className={isDarkMode ? 'bg-slate-700 border-slate-600' : ''}
                     />
+                    <p className="text-xs text-slate-500">
+                      Identifiant Fiscal Unique (13 caractères)
+                    </p>
+                  </div>
+
+                  {/* API Key */}
+                  <div className="space-y-2">
+                    <Label htmlFor="api_key">API KEY *</Label>
+                    <Input
+                      id="api_key"
+                      type="password"
+                      value={mecefConfig.api_key}
+                      onChange={(e) => setMecefConfig({ ...mecefConfig, api_key: e.target.value })}
+                      placeholder="Votre clé API"
+                      required
+                      className={isDarkMode ? 'bg-slate-700 border-slate-600' : ''}
+                    />
+                    <p className="text-xs text-slate-500">
+                      Clé API fournie par la plateforme e-MCF
+                    </p>
+                  </div>
+
+                  {/* Company Name */}
+                  <div className="space-y-2">
+                    <Label htmlFor="company_name">COMPANY NAME *</Label>
+                    <Input
+                      id="company_name"
+                      value={mecefConfig.company_name}
+                      onChange={(e) => setMecefConfig({ ...mecefConfig, company_name: e.target.value })}
+                      placeholder="Nom de votre entreprise"
+                      required
+                      className={isDarkMode ? 'bg-slate-700 border-slate-600' : ''}
+                    />
+                    <p className="text-xs text-slate-500">
+                      Nom commercial de l'entreprise
+                    </p>
+                  </div>
+
+                  {/* Address */}
+                  <div className="space-y-2">
+                    <Label htmlFor="address">Address *</Label>
+                    <Textarea
+                      id="address"
+                      value={mecefConfig.address}
+                      onChange={(e) => setMecefConfig({ ...mecefConfig, address: e.target.value })}
+                      placeholder="Adresse complète de l'entreprise"
+                      required
+                      rows={3}
+                      className={isDarkMode ? 'bg-slate-700 border-slate-600' : ''}
+                    />
+                    <p className="text-xs text-slate-500">
+                      Adresse physique de l'entreprise
+                    </p>
                   </div>
 
                   {/* Test de connexion */}
@@ -316,7 +317,7 @@ export default function ConfigurationSysteme() {
                       type="button"
                       variant="outline"
                       onClick={handleTestConnection}
-                      disabled={testingConnection || !mecefConfig.api_url || !mecefConfig.api_token}
+                      disabled={testingConnection || !mecefConfig.api_key}
                       className="w-full md:w-auto"
                     >
                       {testingConnection ? (

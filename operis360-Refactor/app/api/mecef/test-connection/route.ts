@@ -10,14 +10,19 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json();
-    const { api_url, api_token } = body;
+    const { mode, api_key } = body;
 
-    if (!api_url || !api_token) {
+    if (!mode || !api_key) {
       return NextResponse.json(
-        { error: 'URL et Token requis' },
+        { error: 'Mode et API Key requis' },
         { status: 400 }
       );
     }
+
+    // Déterminer l'URL en fonction du mode
+    const api_url = mode === 'PROD' 
+      ? 'https://sygmef.impots.bj/emcf'
+      : 'https://developper.impots.bj/sygmef-emcf';
 
     // Tester la connexion à l'API MeCef en appelant /api/info/status
     const testUrl = `${api_url}/api/info/status`;
@@ -25,7 +30,7 @@ export async function POST(request: Request) {
     const response = await fetch(testUrl, {
       method: 'GET',
       headers: {
-        'Authorization': `Bearer ${api_token}`,
+        'Authorization': `Bearer ${api_key}`,
         'Content-Type': 'application/json',
       },
     });

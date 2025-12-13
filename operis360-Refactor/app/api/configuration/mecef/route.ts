@@ -20,12 +20,11 @@ export async function GET() {
     if (!mecefConfig) {
       // Retourner config par défaut si aucune configuration n'existe
       return NextResponse.json({
-        enabled: false,
-        api_url: 'https://developper.impots.bj/sygmef-emcf',
-        api_token: '',
+        mode: 'TEST',
         ifu: '',
-        nim: '',
-        type_regime: 'REEL SIMPLIFIE',
+        api_key: '',
+        company_name: '',
+        address: '',
       });
     }
 
@@ -41,12 +40,11 @@ export async function GET() {
     }
 
     return NextResponse.json({
-      enabled: configData.enabled || false,
-      api_url: configData.api_url || 'https://developper.impots.bj/sygmef-emcf',
-      api_token: configData.api_token || '',
+      mode: configData.mode || 'TEST',
       ifu: configData.ifu || '',
-      nim: configData.nim || '',
-      type_regime: configData.type_regime || 'REEL SIMPLIFIE',
+      api_key: configData.api_key || '',
+      company_name: configData.company_name || '',
+      address: configData.address || '',
     });
 
   } catch (error) {
@@ -67,16 +65,15 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json();
-    const { enabled, api_url, api_token, ifu, nim, type_regime } = body;
+    const { mode, ifu, api_key, company_name, address } = body;
 
     // Stocker la configuration MeCef
     const configData = JSON.stringify({
-      enabled,
-      api_url,
-      api_token,
+      mode,
       ifu,
-      nim,
-      type_regime,
+      api_key,
+      company_name,
+      address,
       updated_at: new Date().toISOString(),
     });
 
