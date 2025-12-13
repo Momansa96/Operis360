@@ -56,7 +56,7 @@ export default function ProduitForm({ produit, fournisseurs = [], groupesTaxe = 
   const [formData, setFormData] = useState({
     nom: '',
     description: '',
-    categorie_id: '',
+    categorie_id: 'none',
     prix_achat: '',
     prix_vente: '',
     stock_initial: 0,
@@ -64,8 +64,8 @@ export default function ProduitForm({ produit, fournisseurs = [], groupesTaxe = 
     stock_minimum: 5,
     unite: 'Unité',
     actif: true,
-    fournisseur_prefere_id: '',
-    groupe_taxe_id: ''
+    fournisseur_prefere_id: 'none',
+    groupe_taxe_id: 'none'
   });
 
   useEffect(() => {
@@ -73,7 +73,7 @@ export default function ProduitForm({ produit, fournisseurs = [], groupesTaxe = 
       setFormData({
         nom: produit.nom || '',
         description: produit.description || '',
-        categorie_id: produit.categorie_id || '',
+        categorie_id: produit.categorie_id || 'none',
         prix_achat: produit.prix_achat || '',
         prix_vente: produit.prix_vente || '',
         stock_initial: produit.stock_initial || 0,
@@ -81,8 +81,8 @@ export default function ProduitForm({ produit, fournisseurs = [], groupesTaxe = 
         stock_minimum: produit.stock_minimum || 5,
         unite: produit.unite || 'Unité',
         actif: produit.actif !== undefined ? produit.actif : true,
-        fournisseur_prefere_id: produit.fournisseur_prefere_id || '',
-        groupe_taxe_id: produit.groupe_taxe_id || ''
+        fournisseur_prefere_id: produit.fournisseur_prefere_id || 'none',
+        groupe_taxe_id: produit.groupe_taxe_id || 'none'
       });
     }
   }, [produit]);
