@@ -37,14 +37,9 @@ export default function RealTimeClockLight() {
 
         {/* Time Display */}
         <div className="mb-4">
-          <motion.div
-            key={format(time, 'HH:mm:ss')}
-            initial={{ y: -10, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            className="text-5xl font-bold text-slate-800 mb-1 font-mono tabular-nums"
-          >
+          <div className="text-5xl font-bold text-slate-800 mb-1 font-mono tabular-nums">
             {format(time, 'HH:mm:ss')}
-          </motion.div>
+          </div>
           
           <div className="flex items-center gap-2 text-slate-600">
             <CalendarIcon className="w-4 h-4" />
@@ -56,11 +51,9 @@ export default function RealTimeClockLight() {
 
         {/* Progress bar for seconds */}
         <div className="w-full h-1 bg-slate-200 rounded-full overflow-hidden">
-          <motion.div
+          <div
             className="h-full bg-gradient-to-r from-blue-500 to-purple-500"
-            initial={{ width: '0%' }}
-            animate={{ width: `${(time.getSeconds() / 60) * 100}%` }}
-            transition={{ duration: 0.3 }}
+            style={{ width: `${(time.getSeconds() / 60) * 100}%` }}
           />
         </div>
       </div>
