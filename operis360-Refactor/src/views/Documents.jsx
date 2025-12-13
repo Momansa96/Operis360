@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Download, FileText, Plus, Eye, Edit, Trash2, MessageCircle, ArrowRight, DollarSign, History, ExternalLink, Send } from "lucide-react";
+import { Download, FileText, Plus, Eye, Edit, Trash2, MessageCircle, ArrowRight, DollarSign, History, ExternalLink } from "lucide-react";
 import WhatsAppIntegration from "../components/integrations/WhatsAppIntegration";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -42,7 +42,7 @@ export default function Documents() {
   const [convertDevis, setConvertDevis] = useState(null);
   const [paiementFacture, setPaiementFacture] = useState(null);
   const [historiqueFacture, setHistoriqueFacture] = useState(null);
-  const [normalisingFacture, setNormalisingFacture] = useState(null);
+  const [normaliserFacture, setNormaliserFacture] = useState(null);
 
   const { data: devis = [], isLoading: loadingDevis } = useQuery({
     queryKey: ['devis'],
@@ -253,10 +253,10 @@ export default function Documents() {
                               <Button
                                 variant="default"
                                 size="sm"
-                                onClick={() => setNormalisingFacture(facture)}
+                                onClick={() => setNormaliserFacture(facture)}
                                 className="bg-gradient-to-r from-green-600 to-green-500 hover:from-green-700 hover:to-green-600"
                               >
-                                <Send className="w-4 h-4 mr-2" />
+                                <FileText className="w-4 h-4 mr-2" />
                                 Normaliser cette facture
                               </Button>
                             )}
@@ -497,13 +497,13 @@ export default function Documents() {
         />
       )}
 
-      {normalisingFacture && (
+      {normaliserFacture && (
         <NormaliserFactureDialog
-          facture={normalisingFacture}
-          client={clients.find(c => c.id === normalisingFacture.client_id)}
-          onClose={() => setNormalisingFacture(null)}
+          facture={normaliserFacture}
+          client={clients.find(c => c.id === normaliserFacture.client_id)}
+          onClose={() => setNormaliserFacture(null)}
           onSuccess={() => {
-            setNormalisingFacture(null);
+            setNormaliserFacture(null);
           }}
         />
       )}

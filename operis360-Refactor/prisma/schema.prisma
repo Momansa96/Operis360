@@ -158,36 +158,27 @@ model Fournisseur {
 }
 
 model Facture {
-  id                  String     @id @default(cuid())
-  numero              String     @unique
-  client_id           String
-  date_emission       DateTime
-  date_echeance       DateTime?
-  montant_total       Float
-  montant_paye        Float?     @default(0)
-  statut              String     @default("Non payée") // "Non payée" | "Payée partiellement" | "Payée" | "En retard"
-  notes               String?
-  items               String
-  created_by          String
-  created_date        DateTime   @default(now())
-  updated_at          DateTime   @updatedAt
-  // Champs MeCef pour facturation normalisée
-  mecef_normalisee    Boolean?   @default(false)
-  mecef_uid           String?
-  mecef_nim           String?
-  mecef_counters      String?
-  mecef_dateTime      String?
-  mecef_qrCode        String?
-  mecef_normalised_at DateTime?
-  client              Client     @relation(fields: [client_id], references: [id], onDelete: Cascade)
-  paiements           Paiement[]
-  devis               Devis?     @relation("DevisToFacture") // Lien inverse vers le devis source
+  id            String     @id @default(cuid())
+  numero        String     @unique
+  client_id     String
+  date_emission DateTime
+  date_echeance DateTime?
+  montant_total Float
+  montant_paye  Float?     @default(0)
+  statut        String     @default("Non payée") // "Non payée" | "Payée partiellement" | "Payée" | "En retard"
+  notes         String?
+  items         String
+  created_by    String
+  created_date  DateTime   @default(now())
+  updated_at    DateTime   @updatedAt
+  client        Client     @relation(fields: [client_id], references: [id], onDelete: Cascade)
+  paiements     Paiement[]
+  devis         Devis?     @relation("DevisToFacture") // Lien inverse vers le devis source
 
   @@index([client_id])
   @@index([created_by])
   @@index([numero])
   @@index([statut])
-  @@index([mecef_normalisee])
 }
 
 model Devis {
