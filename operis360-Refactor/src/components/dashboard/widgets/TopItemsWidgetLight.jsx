@@ -2,17 +2,28 @@
 
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Crown, TrendingUp, Star } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { Crown, TrendingUp, Star, Loader2 } from 'lucide-react';
 
-export default function TopItemsWidgetLight({ title, items = [], type = 'products' }) {
-  // Sample data if none provided
-  const sampleItems = items.length > 0 ? items : [
-    { id: 1, name: 'Produit Premium A', value: '125,000', change: '+12%', rank: 1 },
-    { id: 2, name: 'Service Expert B', value: '98,500', change: '+8%', rank: 2 },
-    { id: 3, name: 'Pack Business C', value: '87,300', change: '+5%', rank: 3 },
-    { id: 4, name: 'Solution Pro D', value: '76,200', change: '+3%', rank: 4 },
-    { id: 5, name: 'Kit Starter E', value: '65,100', change: '+2%', rank: 5 },
-  ];
+export default function TopItemsWidgetLight({ title, type = 'products' }) {
+  // Récupérer les données réelles depuis l'API appropriée
+  const apiEndpoint = type === 'products' ? '/api/dashboard/top-products' : '/api/dashboard/top-clients';
+  const dataKey = type === 'products' ? 'products' : 'clients';
+
+  const { data, isLoading, error } = useQuery({
+    queryKey: [`dashboard-top-${type}`],
+    queryFn: async () => {
+      const response = await fetch(apiEndpoint);
+      if (!response.ok) {
+        throw new Error(`Erreur lors de la récupération des ${type}`);
+      }
+      const result = await response.json();
+      return result[dataKey] || [];
+    },
+    refetchInterval: 300000, // Rafraîchir toutes les 5 minutes
+  });
+
+  const items = data || [];
 
   const getRankColor = (rank) => {
     if (rank === 1) return 'from-yellow-400 to-amber-500';
@@ -46,49 +57,64 @@ export default function TopItemsWidgetLight({ title, items = [], type = 'product
 
         {/* Items list */}
         <div className="space-y-3">
-          {sampleItems.map((item, index) => (
-            <motion.div
-              key={item.id}
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: index * 0.1 }}
-              whileHover={{ x: 4, scale: 1.02 }}
-              className="flex items-center gap-3 p-3 rounded-xl bg-white/80 backdrop-blur-sm border border-slate-200 hover:border-slate-300 hover:shadow-md transition-all group cursor-pointer"
-            >
-              {/* Rank badge */}
-              <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${getRankColor(item.rank)} flex items-center justify-center flex-shrink-0 shadow-lg group-hover:scale-110 transition-transform`}>
-                <span className="text-white font-bold text-sm">
-                  {item.rank <= 3 ? getRankIcon(item.rank) : item.rank}
-                </span>
-              </div>
-
-              {/* Content */}
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-slate-800 truncate mb-1">
-                  {item.name}
-                </p>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-emerald-600">
-                    {item.value} FCFA
-                  </span>
-                  <span className="text-xs text-slate-400">•</span>
-                  <span className="text-xs text-emerald-600 font-medium">
-                    {item.change}
+          {isLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="w-8 h-8 text-amber-600 animate-spin" />
+            </div>
+          ) : error ? (
+            <div className="text-center py-12">
+              <p className="text-red-600 text-sm">Erreur lors du chargement</p>
+            </div>
+          ) : items.length === 0 ? (
+            <div className="text-center py-12">
+              <TrendingUp className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+              <p className="text-slate-500 text-sm">Aucune donnée disponible</p>
+            </div>
+          ) : (
+            items.slice(0, 5).map((item, index) => (
+              <motion.div
+                key={item.id}
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: index * 0.1 }}
+                whileHover={{ x: 4, scale: 1.02 }}
+                className="flex items-center gap-3 p-3 rounded-xl bg-white/80 backdrop-blur-sm border border-slate-200 hover:border-slate-300 hover:shadow-md transition-all group cursor-pointer"
+              >
+                {/* Rank badge */}
+                <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${getRankColor(item.rank)} flex items-center justify-center flex-shrink-0 shadow-lg group-hover:scale-110 transition-transform`}>
+                  <span className="text-white font-bold text-sm">
+                    {item.rank <= 3 ? getRankIcon(item.rank) : item.rank}
                   </span>
                 </div>
-              </div>
 
-              {/* Progress bar */}
-              <div className="w-16 h-1 bg-slate-200 rounded-full overflow-hidden">
-                <motion.div
-                  initial={{ width: 0 }}
-                  animate={{ width: `${100 - (item.rank - 1) * 15}%` }}
-                  transition={{ delay: index * 0.1 + 0.3, duration: 0.8 }}
-                  className={`h-full bg-gradient-to-r ${getRankColor(item.rank)}`}
-                />
-              </div>
-            </motion.div>
-          ))}
+                {/* Content */}
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold text-slate-800 truncate mb-1">
+                    {item.name}
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold text-emerald-600">
+                      {parseFloat(item.value).toLocaleString('fr-FR')} FCFA
+                    </span>
+                    <span className="text-xs text-slate-400">•</span>
+                    <span className="text-xs text-emerald-600 font-medium">
+                      {item.change}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Progress bar */}
+                <div className="w-16 h-1 bg-slate-200 rounded-full overflow-hidden">
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{ width: `${100 - (item.rank - 1) * 15}%` }}
+                    transition={{ delay: index * 0.1 + 0.3, duration: 0.8 }}
+                    className={`h-full bg-gradient-to-r ${getRankColor(item.rank)}`}
+                  />
+                </div>
+              </motion.div>
+            ))
+          )}
         </div>
       </div>
     </div>
