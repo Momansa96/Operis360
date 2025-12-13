@@ -29,12 +29,32 @@ export async function GET() {
     factures.forEach((facture) => {
       try {
         const items = JSON.parse(facture.items);
+        
+        if (!Array.isArray(items)) {
+          console.warn('Items n\'est pas un tableau:', items);
+          return;
+        }
+
         items.forEach((item: any) => {
-          const produitId = item.produit_id || item.id;
-          const produitNom = item.nom || item.produit_nom || 'Produit inconnu';
-          const quantite = parseFloat(item.quantite || 0);
-          const prix = parseFloat(item.prix || item.prix_unitaire || 0);
+          // Essayer différentes variantes de champs
+          const produitId = item.produit_id || item.produitId || item.id || item.productId || 'unknown';
+          const produitNom = item.nom || item.produit_nom || item.name || item.designation || 'Produit inconnu';
+          const quantite = parseFloat(item.quantite || item.quantity || item.qte || 0);
+          const prix = parseFloat(
+            item.prix || 
+            item.prix_unitaire || 
+            item.prixUnitaire || 
+            item.prix_vente ||
+            item.price || 
+            item.unitPrice || 
+            0
+          );
           const ca = quantite * prix;
+
+          if (!produitId || produitId === 'unknown') {
+            console.warn('Produit sans ID valide:', item);
+            return;
+          }
 
           if (!productStats[produitId]) {
             productStats[produitId] = {
@@ -48,7 +68,7 @@ export async function GET() {
           productStats[produitId].quantite += quantite;
         });
       } catch (error) {
-        console.error('Erreur parsing items facture:', error);
+        console.error('Erreur parsing items facture:', error, facture.items);
       }
     });
 
