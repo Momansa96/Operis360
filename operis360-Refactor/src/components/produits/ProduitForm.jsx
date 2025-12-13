@@ -14,7 +14,7 @@ import { useSession } from "next-auth/react";
 
 const UNITES = ["Unité", "Kg", "Litre", "Mètre", "Heure", "Jour"];
 
-export default function ProduitForm({ produit, fournisseurs = [], onSubmit, onCancel, isProcessing }) {
+export default function ProduitForm({ produit, fournisseurs = [], groupesTaxe = [], onSubmit, onCancel, isProcessing }) {
   const queryClient = useQueryClient();
   const { data: session } = useSession();
   const user = session?.user;
@@ -64,7 +64,8 @@ export default function ProduitForm({ produit, fournisseurs = [], onSubmit, onCa
     stock_minimum: 5,
     unite: 'Unité',
     actif: true,
-    fournisseur_prefere_id: ''
+    fournisseur_prefere_id: '',
+    groupe_taxe_id: ''
   });
 
   useEffect(() => {
@@ -80,7 +81,8 @@ export default function ProduitForm({ produit, fournisseurs = [], onSubmit, onCa
         stock_minimum: produit.stock_minimum || 5,
         unite: produit.unite || 'Unité',
         actif: produit.actif !== undefined ? produit.actif : true,
-        fournisseur_prefere_id: produit.fournisseur_prefere_id || ''
+        fournisseur_prefere_id: produit.fournisseur_prefere_id || '',
+        groupe_taxe_id: produit.groupe_taxe_id || ''
       });
     }
   }, [produit]);
@@ -228,6 +230,30 @@ export default function ProduitForm({ produit, fournisseurs = [], onSubmit, onCa
                 </SelectContent>
               </Select>
             </div>
+          </div>
+
+          {/* Groupe de Taxe */}
+          <div>
+            <Label htmlFor="groupe_taxe_id">Groupe de Taxe</Label>
+            <Select
+              value={formData.groupe_taxe_id}
+              onValueChange={(value) => setFormData({ ...formData, groupe_taxe_id: value })}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Sélectionner un groupe de taxe" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">Aucune taxe</SelectItem>
+                {groupesTaxe.filter(g => g.actif).map(taxe => (
+                  <SelectItem key={taxe.id} value={taxe.id}>
+                    {taxe.nom} ({taxe.taux}%)
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-slate-500 mt-1">
+              Le taux de taxe appliqué à ce produit
+            </p>
           </div>
 
           <div className="grid md:grid-cols-2 gap-4">

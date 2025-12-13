@@ -115,11 +115,13 @@ model Produit {
   code_barres           String?          @unique
   sku                   String?          @unique
   fournisseur_prefere_id String?
+  groupe_taxe_id        String?
   mouvements            MouvementStock[]
   variantes             VarianteProduit[]
   prix_fournisseurs     PrixFournisseur[]
   fournisseur_prefere   Fournisseur?     @relation("FournisseurPrefere", fields: [fournisseur_prefere_id], references: [id])
   categorie_produit     CategorieProduit? @relation(fields: [categorie_id], references: [id])
+  groupe_taxe           GroupeTaxe?      @relation(fields: [groupe_taxe_id], references: [id])
 
   @@index([created_by])
   @@index([nom])
@@ -350,15 +352,16 @@ model Configuration {
 }
 
 model GroupeTaxe {
-  id          String   @id @default(cuid())
+  id          String    @id @default(cuid())
   code        String
   nom         String
   taux        Float
   description String?
-  actif       Boolean  @default(true)
+  actif       Boolean   @default(true)
   created_by  String
-  created_at  DateTime @default(now())
-  updated_at  DateTime @updatedAt
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+  produits    Produit[]
 
   @@unique([code, created_by])
   @@index([created_by])
