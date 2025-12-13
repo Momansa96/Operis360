@@ -81,7 +81,7 @@ export default function Configuration() {
     nom_commerce: '',
     devise: 'XOF',
     symbole_devise: 'FCFA',
-    taux_tva_defaut: 18,
+    tva_defaut: 18,
     pays: 'Bénin',
     adresse: '',
     telephone: '',
@@ -95,10 +95,10 @@ export default function Configuration() {
   useEffect(() => {
     if (config && Object.keys(config).length > 0) {
       setFormData({
-        nom_commerce: config.nom_commerce || '',
+        nom_commerce: config.nom_commerce || config.nom_entreprise || '',
         devise: config.devise || 'XOF',
         symbole_devise: config.symbole_devise || 'FCFA',
-        taux_tva_defaut: config.taux_tva_defaut || 18,
+        tva_defaut: config.tva_defaut || 18,
         pays: config.pays || 'Bénin',
         adresse: config.adresse || '',
         telephone: config.telephone || '',
@@ -114,11 +114,18 @@ export default function Configuration() {
   const saveMutation = useMutation({
     mutationFn: async (data) => {
       try {
+        // Sauvegarder avec les deux noms de champs pour compatibilité
+        const saveData = {
+          ...data,
+          nom_entreprise: data.nom_commerce, // Compatibilité ancien champ
+          tva: data.tva_defaut, // Compatibilité ancien champ
+        };
+        
         let result;
         if (config.id) {
-          result = await base44.entities.Configuration.update(config.id, data);
+          result = await base44.entities.Configuration.update(config.id, saveData);
         } else {
-          result = await base44.entities.Configuration.create({ ...data, cle: 'main' });
+          result = await base44.entities.Configuration.create({ ...saveData, cle: 'main' });
         }
         return result;
       } catch (error) {
@@ -538,15 +545,15 @@ export default function Configuration() {
                       />
                     </div>
                     <div>
-                      <Label htmlFor="taux_tva_defaut">TVA par défaut (%)</Label>
+                      <Label htmlFor="tva_defaut">TVA par défaut (%)</Label>
                       <Input
-                        id="taux_tva_defaut"
+                        id="tva_defaut"
                         type="number"
                         min="0"
                         max="100"
                         step="0.1"
-                        value={formData.taux_tva_defaut}
-                        onChange={(e) => setFormData({ ...formData, taux_tva_defaut: parseFloat(e.target.value) || 18 })}
+                        value={formData.tva_defaut}
+                        onChange={(e) => setFormData({ ...formData, tva_defaut: parseFloat(e.target.value) || 18 })}
                         className={isDarkMode ? 'bg-slate-700 border-slate-600' : ''}
                       />
                     </div>
