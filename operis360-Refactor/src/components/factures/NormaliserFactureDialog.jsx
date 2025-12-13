@@ -5,19 +5,22 @@ import { useQueryClient, useMutation } from '@tanstack/react-query';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Send, Loader2, AlertCircle, CheckCircle2, FileText } from 'lucide-react';
+import { Send, Loader2, AlertCircle, FileText } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { formatCurrency, useAppConfig } from '../utils/CurrencyFormatter';
 
-export default function NormaliserFactureDialog({ facture, client, onClose, onSuccess }) {
+/**
+ * ÉTAPE 1: Dialog d'envoi de la facture à MeCef
+ * Retourne le UID et passe à l'étape de confirmation
+ */
+export default function NormaliserFactureDialog({ facture, client, onClose, onConfirmationNeeded }) {
   const queryClient = useQueryClient();
   const config = useAppConfig();
   const formatMontant = (montant) => formatCurrency(montant, config);
   
-  const [sending, setSending] = useState(false);
-  const [result, setResult] = useState(null);
+  const [error, setError] = useState(null);
 
   const normaliseMutation = useMutation({
     mutationFn: async (factureId) => {
@@ -28,29 +31,37 @@ export default function NormaliserFactureDialog({ facture, client, onClose, onSu
       });
       
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Erreur lors de la normalisation');
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Erreur lors de l\'envoi à MeCef');
       }
       
       return response.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ['factures'] });
-      setResult({ success: true, data });
-      toast.success('Facture normalisée avec succès !');
-      if (onSuccess) {
-        setTimeout(() => onSuccess(), 2000);
+      console.log('✅ [ÉTAPE 1] Succès:', data);
+      toast.success('Facture envoyée à MeCef avec succès !');
+      
+      // Passer à l'étape 2 (confirmation)
+      if (onConfirmationNeeded) {
+        onConfirmationNeeded({
+          uid: data.uid,
+          facture_id: data.facture_id,
+          mecefData: data, // Toutes les données de taxes, etc.
+        });
       }
+      
+      // Fermer ce dialog
+      onClose();
     },
     onError: (error) => {
-      setResult({ success: false, error: error.message });
-      toast.error('Erreur lors de la normalisation');
+      console.error('❌ [ÉTAPE 1] Erreur:', error);
+      setError(error.message);
+      toast.error('Erreur lors de l\'envoi à MeCef');
     }
   });
 
   const handleNormaliser = () => {
-    setSending(true);
-    setResult(null);
+    setError(null);
     normaliseMutation.mutate(facture.id);
   };
 
@@ -99,44 +110,24 @@ export default function NormaliserFactureDialog({ facture, client, onClose, onSu
           <Alert className="border-blue-200 bg-blue-50">
             <AlertCircle className="h-4 w-4 text-blue-600" />
             <AlertDescription className="text-blue-800">
-              Cette facture sera envoyée à l'API MeCef de la DGI Bénin pour normalisation.
-              Un code QR et un numéro de facture normalisée (MECeF/A/...) seront générés.
+              <div className="space-y-1">
+                <p className="font-semibold">Étape 1/2 : Envoi à MeCef</p>
+                <p className="text-sm">
+                  Cette facture sera envoyée à l'API MeCef de la DGI Bénin pour pré-validation.
+                  Vous pourrez ensuite confirmer la normalisation après vérification des taxes calculées.
+                </p>
+              </div>
             </AlertDescription>
           </Alert>
 
-          {/* Résultat */}
-          {result && (
-            <Alert className={result.success 
-              ? 'border-green-200 bg-green-50' 
-              : 'border-red-200 bg-red-50'
-            }>
-              {result.success ? (
-                <>
-                  <CheckCircle2 className="h-4 w-4 text-green-600" />
-                  <AlertDescription className="text-green-800">
-                    <div className="space-y-2">
-                      <p className="font-semibold">Facture normalisée avec succès !</p>
-                      {result.data?.nim && (
-                        <p className="text-sm">NIM: <span className="font-mono">{result.data.nim}</span></p>
-                      )}
-                      {result.data?.counters && (
-                        <p className="text-sm">Compteur: {result.data.counters}</p>
-                      )}
-                      {result.data?.dateTime && (
-                        <p className="text-sm">Date/Heure: {result.data.dateTime}</p>
-                      )}
-                    </div>
-                  </AlertDescription>
-                </>
-              ) : (
-                <>
-                  <AlertCircle className="h-4 w-4 text-red-600" />
-                  <AlertDescription className="text-red-800">
-                    <p className="font-semibold">Échec de la normalisation</p>
-                    <p className="text-sm mt-1">{result.error}</p>
-                  </AlertDescription>
-                </>
-              )}
+          {/* Erreur */}
+          {error && (
+            <Alert className="border-red-200 bg-red-50">
+              <AlertCircle className="h-4 w-4 text-red-600" />
+              <AlertDescription className="text-red-800">
+                <p className="font-semibold">Erreur</p>
+                <p className="text-sm mt-1">{error}</p>
+              </AlertDescription>
             </Alert>
           )}
         </div>
@@ -147,27 +138,25 @@ export default function NormaliserFactureDialog({ facture, client, onClose, onSu
             onClick={onClose}
             disabled={normaliseMutation.isPending}
           >
-            {result?.success ? 'Fermer' : 'Annuler'}
+            Annuler
           </Button>
-          {!result?.success && (
-            <Button
-              onClick={handleNormaliser}
-              disabled={normaliseMutation.isPending}
-              className="bg-gradient-to-r from-green-600 to-green-500 hover:from-green-700 hover:to-green-600"
-            >
-              {normaliseMutation.isPending ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Envoi en cours...
-                </>
-              ) : (
-                <>
-                  <Send className="w-4 h-4 mr-2" />
-                  Envoyer à MeCef
-                </>
-              )}
-            </Button>
-          )}
+          <Button
+            onClick={handleNormaliser}
+            disabled={normaliseMutation.isPending}
+            className="bg-gradient-to-r from-green-600 to-green-500 hover:from-green-700 hover:to-green-600"
+          >
+            {normaliseMutation.isPending ? (
+              <>
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                Envoi en cours...
+              </>
+            ) : (
+              <>
+                <Send className="w-4 h-4 mr-2" />
+                Envoyer à MeCef
+              </>
+            )}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

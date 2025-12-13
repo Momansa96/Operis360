@@ -83,6 +83,7 @@ model Client {
   email        String?
   telephone    String?
   adresse      String?
+  ifu          String?   // Identifiant Fiscal Unique (pour MeCef)
   created_by   String
   created_date DateTime  @default(now())
   updated_at   DateTime  @updatedAt
@@ -158,27 +159,40 @@ model Fournisseur {
 }
 
 model Facture {
-  id            String     @id @default(cuid())
-  numero        String     @unique
-  client_id     String
-  date_emission DateTime
-  date_echeance DateTime?
-  montant_total Float
-  montant_paye  Float?     @default(0)
-  statut        String     @default("Non payée") // "Non payée" | "Payée partiellement" | "Payée" | "En retard"
-  notes         String?
-  items         String
-  created_by    String
-  created_date  DateTime   @default(now())
-  updated_at    DateTime   @updatedAt
-  client        Client     @relation(fields: [client_id], references: [id], onDelete: Cascade)
-  paiements     Paiement[]
-  devis         Devis?     @relation("DevisToFacture") // Lien inverse vers le devis source
+  id                     String     @id @default(cuid())
+  numero                 String     @unique
+  client_id              String
+  date_emission          DateTime
+  date_echeance          DateTime?
+  montant_total          Float
+  montant_paye           Float?     @default(0)
+  statut                 String     @default("Non payée") // "Non payée" | "Payée partiellement" | "Payée" | "En retard"
+  notes                  String?
+  items                  String
+  created_by             String
+  created_date           DateTime   @default(now())
+  updated_at             DateTime   @updatedAt
+  
+  // Normalisation MeCef (DGI Bénin)
+  mecef_uid              String?    // UUID retourné par MeCef lors de l'envoi initial
+  mecef_nim              String?    @unique // Numéro d'Identification MeCef (ex: IN01000005)
+  mecef_code             String?    // Code MECeF DGI (ex: X537-E4DB-AJUU-HHXN-FWIS-FEKJ)
+  mecef_qr_code          String?    // Données du QR code (ex: F;IN01000005;X537E4DBAJUUHHXNFWISFEKJ;...)
+  mecef_counters         String?    // Compteur MeCef (ex: 64/64 FV)
+  mecef_date_time        String?    // Date/heure de normalisation (format: dd/MM/yyyy HH:mm:ss)
+  mecef_normalized_at    DateTime?  // Timestamp de la normalisation
+  mecef_response_json    String?    // JSON complet de la réponse MeCef (pour historique)
+  
+  client                 Client     @relation(fields: [client_id], references: [id], onDelete: Cascade)
+  paiements              Paiement[]
+  devis                  Devis?     @relation("DevisToFacture") // Lien inverse vers le devis source
 
   @@index([client_id])
   @@index([created_by])
   @@index([numero])
   @@index([statut])
+  @@index([mecef_nim])
+  @@index([mecef_normalized_at])
 }
 
 model Devis {
