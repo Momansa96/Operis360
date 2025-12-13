@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Download, FileText, Plus, Eye, Edit, Trash2, MessageCircle, ArrowRight, DollarSign, History, ExternalLink } from "lucide-react";
+import { Download, FileText, Plus, Eye, Edit, Trash2, MessageCircle, ArrowRight, DollarSign, History, ExternalLink, Send } from "lucide-react";
 import WhatsAppIntegration from "../components/integrations/WhatsAppIntegration";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -19,6 +19,7 @@ import DeleteConfirmModal from "../components/documents/DeleteConfirmModal";
 import ConvertToFactureDialog from "../components/documents/ConvertToFactureDialog";
 import EnregistrerPaiementDialog from "../components/factures/EnregistrerPaiementDialog";
 import HistoriquePaiements from "../components/factures/HistoriquePaiements";
+import NormaliserFactureDialog from "../components/factures/NormaliserFactureDialog";
 import { toast } from "sonner";
 
 
@@ -41,6 +42,7 @@ export default function Documents() {
   const [convertDevis, setConvertDevis] = useState(null);
   const [paiementFacture, setPaiementFacture] = useState(null);
   const [historiqueFacture, setHistoriqueFacture] = useState(null);
+  const [normalisingFacture, setNormalisingFacture] = useState(null);
 
   const { data: devis = [], isLoading: loadingDevis } = useQuery({
     queryKey: ['devis'],
@@ -245,6 +247,17 @@ export default function Documents() {
                               >
                                 <DollarSign className="w-4 h-4 mr-2" />
                                 Paiement
+                              </Button>
+                            )}
+                            {facture.statut === 'Payée' && (
+                              <Button
+                                variant="default"
+                                size="sm"
+                                onClick={() => setNormalisingFacture(facture)}
+                                className="bg-gradient-to-r from-green-600 to-green-500 hover:from-green-700 hover:to-green-600"
+                              >
+                                <Send className="w-4 h-4 mr-2" />
+                                Normaliser cette facture
                               </Button>
                             )}
                             {hasPaiements && (
@@ -481,6 +494,17 @@ export default function Documents() {
         <HistoriquePaiements
           facture={historiqueFacture}
           onClose={() => setHistoriqueFacture(null)}
+        />
+      )}
+
+      {normalisingFacture && (
+        <NormaliserFactureDialog
+          facture={normalisingFacture}
+          client={clients.find(c => c.id === normalisingFacture.client_id)}
+          onClose={() => setNormalisingFacture(null)}
+          onSuccess={() => {
+            setNormalisingFacture(null);
+          }}
         />
       )}
     </div>
