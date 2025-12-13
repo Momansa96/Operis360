@@ -41,6 +41,7 @@ export async function GET() {
           const produitNom = item.nom || item.produit_nom || item.name || item.designation || 'Produit inconnu';
           const quantite = parseFloat(item.quantite || item.quantity || item.qte || 0);
           const prix = parseFloat(
+            item.prix_unitaire_ht ||  // ✅ Ajouté en premier
             item.prix || 
             item.prix_unitaire || 
             item.prixUnitaire || 
