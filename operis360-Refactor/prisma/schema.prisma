@@ -327,6 +327,7 @@ model PaiementFournisseur {
 model Configuration {
   id                 String   @id @default(cuid())
   cle                String   @unique
+  nom_commerce       String?
   nom_entreprise     String?
   email              String?
   telephone          String?
@@ -334,10 +335,13 @@ model Configuration {
   pays               String?
   logo_url           String?
   devise             String?  @default("FCFA")
+  symbole_devise     String?  @default("FCFA")
+  tva_defaut         Float?   @default(18)
   tva                Float?   @default(0)
   rccm               String?
   ifu                String?
   seuil_alerte_stock Int?     @default(5)
+  donnees_json       String?  // Pour stocker des configurations JSON (ex: MeCef)
   created_by         String
   created_date       DateTime @default(now())
   updated_at         DateTime @updatedAt
