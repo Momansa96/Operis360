@@ -349,6 +349,22 @@ model Configuration {
   @@index([cle])
 }
 
+model GroupeTaxe {
+  id          String   @id @default(cuid())
+  code        String
+  nom         String
+  taux        Float
+  description String?
+  actif       Boolean  @default(true)
+  created_by  String
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  @@unique([code, created_by])
+  @@index([created_by])
+  @@index([actif])
+}
+
 model Emprunt {
   id                String   @id @default(cuid())
   libelle           String

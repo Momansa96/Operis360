@@ -24,7 +24,11 @@ import {
   FileText,
   Shield,
   CheckCircle2,
-  Loader2
+  Loader2,
+  Percent,
+  Plus,
+  Edit2,
+  Trash2
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -286,6 +290,122 @@ export default function Configuration() {
     }
   };
 
+  // Gestion des Groupes de Taxe
+  const [editingTaxe, setEditingTaxe] = useState(null);
+  const [showTaxeForm, setShowTaxeForm] = useState(false);
+  const [taxeForm, setTaxeForm] = useState({
+    code: '',
+    nom: '',
+    taux: '',
+    description: '',
+    actif: true,
+  });
+
+  const { data: groupesTaxe = [], isLoading: loadingTaxes } = useQuery({
+    queryKey: ['groupes-taxe'],
+    queryFn: async () => {
+      const response = await fetch('/api/groupes-taxe');
+      if (!response.ok) throw new Error('Erreur lors du chargement');
+      return response.json();
+    },
+  });
+
+  const createTaxeMutation = useMutation({
+    mutationFn: async (data) => {
+      const response = await fetch('/api/groupes-taxe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Erreur lors de la création');
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['groupes-taxe'] });
+      setShowTaxeForm(false);
+      setTaxeForm({ code: '', nom: '', taux: '', description: '', actif: true });
+      toast.success("Groupe de taxe créé avec succès");
+    },
+    onError: (error) => {
+      toast.error(error.message);
+    }
+  });
+
+  const updateTaxeMutation = useMutation({
+    mutationFn: async (data) => {
+      const response = await fetch('/api/groupes-taxe', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Erreur lors de la mise à jour');
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['groupes-taxe'] });
+      setEditingTaxe(null);
+      setShowTaxeForm(false);
+      setTaxeForm({ code: '', nom: '', taux: '', description: '', actif: true });
+      toast.success("Groupe de taxe modifié avec succès");
+    },
+    onError: (error) => {
+      toast.error(error.message);
+    }
+  });
+
+  const deleteTaxeMutation = useMutation({
+    mutationFn: async (id) => {
+      const response = await fetch(`/api/groupes-taxe?id=${id}`, {
+        method: 'DELETE',
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Erreur lors de la suppression');
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['groupes-taxe'] });
+      toast.success("Groupe de taxe supprimé avec succès");
+    },
+    onError: (error) => {
+      toast.error(error.message);
+    }
+  });
+
+  const handleSaveTaxe = (e) => {
+    e.preventDefault();
+    if (editingTaxe) {
+      updateTaxeMutation.mutate({ ...taxeForm, id: editingTaxe.id });
+    } else {
+      createTaxeMutation.mutate(taxeForm);
+    }
+  };
+
+  const handleEditTaxe = (taxe) => {
+    setEditingTaxe(taxe);
+    setTaxeForm({
+      code: taxe.code,
+      nom: taxe.nom,
+      taux: taxe.taux.toString(),
+      description: taxe.description || '',
+      actif: taxe.actif,
+    });
+    setShowTaxeForm(true);
+  };
+
+  const handleCancelTaxeForm = () => {
+    setShowTaxeForm(false);
+    setEditingTaxe(null);
+    setTaxeForm({ code: '', nom: '', taux: '', description: '', actif: true });
+  };
+
   if (isLoading || loadingMecef) {
     return (
       <div className={`flex items-center justify-center h-screen transition-colors duration-300 ${
@@ -336,7 +456,7 @@ export default function Configuration() {
 
         {/* Onglets */}
         <Tabs defaultValue="general" className="w-full">
-          <TabsList className={`grid w-full grid-cols-2 ${
+          <TabsList className={`grid w-full grid-cols-3 ${
             isDarkMode ? 'bg-slate-800' : 'bg-white'
           }`}>
             <TabsTrigger value="general" className="flex items-center gap-2">
@@ -346,6 +466,10 @@ export default function Configuration() {
             <TabsTrigger value="mecef" className="flex items-center gap-2">
               <FileText className="w-4 h-4" />
               MeCef Bénin
+            </TabsTrigger>
+            <TabsTrigger value="taxes" className="flex items-center gap-2">
+              <Percent className="w-4 h-4" />
+              Groupe de Taxe
             </TabsTrigger>
           </TabsList>
 
@@ -766,6 +890,225 @@ export default function Configuration() {
                     </Button>
                   </div>
                 </form>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Onglet Groupe de Taxe */}
+          <TabsContent value="taxes" className="space-y-6 mt-6">
+            <Card className={`border-none shadow-lg transition-colors duration-300 ${
+              isDarkMode ? 'bg-slate-800/50' : 'bg-white'
+            }`}>
+              <CardHeader className="bg-gradient-to-r from-purple-600 to-purple-500 text-white rounded-t-lg">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle className="flex items-center gap-2">
+                      <Percent className="w-6 h-6" />
+                      Groupes de Taxe
+                    </CardTitle>
+                    <CardDescription className="text-purple-50">
+                      Gérez les différents taux de taxe pour vos produits et services
+                    </CardDescription>
+                  </div>
+                  {!showTaxeForm && (
+                    <Button
+                      onClick={() => setShowTaxeForm(true)}
+                      className="bg-white text-purple-600 hover:bg-purple-50"
+                    >
+                      <Plus className="w-4 h-4 mr-2" />
+                      Ajouter
+                    </Button>
+                  )}
+                </div>
+              </CardHeader>
+              
+              <CardContent className="p-6 space-y-6">
+                {/* Formulaire d'ajout/édition */}
+                {showTaxeForm && (
+                  <Card className={`border-2 ${
+                    isDarkMode ? 'border-purple-500 bg-slate-700' : 'border-purple-300 bg-purple-50'
+                  }`}>
+                    <CardContent className="p-4">
+                      <form onSubmit={handleSaveTaxe} className="space-y-4">
+                        <div className="grid md:grid-cols-2 gap-4">
+                          <div className="space-y-2">
+                            <Label htmlFor="taxe_code">Code *</Label>
+                            <Input
+                              id="taxe_code"
+                              value={taxeForm.code}
+                              onChange={(e) => setTaxeForm({ ...taxeForm, code: e.target.value })}
+                              placeholder="TVA_18"
+                              required
+                              disabled={!!editingTaxe}
+                              className={isDarkMode ? 'bg-slate-600 border-slate-500' : ''}
+                            />
+                          </div>
+
+                          <div className="space-y-2">
+                            <Label htmlFor="taxe_nom">Nom *</Label>
+                            <Input
+                              id="taxe_nom"
+                              value={taxeForm.nom}
+                              onChange={(e) => setTaxeForm({ ...taxeForm, nom: e.target.value })}
+                              placeholder="TVA 18%"
+                              required
+                              className={isDarkMode ? 'bg-slate-600 border-slate-500' : ''}
+                            />
+                          </div>
+                        </div>
+
+                        <div className="grid md:grid-cols-2 gap-4">
+                          <div className="space-y-2">
+                            <Label htmlFor="taxe_taux">Taux (%) *</Label>
+                            <Input
+                              id="taxe_taux"
+                              type="number"
+                              min="0"
+                              max="100"
+                              step="0.01"
+                              value={taxeForm.taux}
+                              onChange={(e) => setTaxeForm({ ...taxeForm, taux: e.target.value })}
+                              placeholder="18"
+                              required
+                              className={isDarkMode ? 'bg-slate-600 border-slate-500' : ''}
+                            />
+                          </div>
+
+                          <div className="space-y-2 flex items-end pb-2">
+                            <div className="flex items-center space-x-2">
+                              <input
+                                type="checkbox"
+                                id="taxe_actif"
+                                checked={taxeForm.actif}
+                                onChange={(e) => setTaxeForm({ ...taxeForm, actif: e.target.checked })}
+                                className="w-4 h-4"
+                              />
+                              <Label htmlFor="taxe_actif" className="cursor-pointer">
+                                Actif
+                              </Label>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="taxe_description">Description</Label>
+                          <Textarea
+                            id="taxe_description"
+                            value={taxeForm.description}
+                            onChange={(e) => setTaxeForm({ ...taxeForm, description: e.target.value })}
+                            placeholder="Description du groupe de taxe"
+                            rows={2}
+                            className={isDarkMode ? 'bg-slate-600 border-slate-500' : ''}
+                          />
+                        </div>
+
+                        <div className="flex justify-end gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={handleCancelTaxeForm}
+                          >
+                            Annuler
+                          </Button>
+                          <Button
+                            type="submit"
+                            disabled={createTaxeMutation.isPending || updateTaxeMutation.isPending}
+                            className="bg-gradient-to-r from-purple-600 to-purple-500"
+                          >
+                            <Save className="w-4 h-4 mr-2" />
+                            {editingTaxe ? 'Modifier' : 'Créer'}
+                          </Button>
+                        </div>
+                      </form>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* Liste des groupes de taxe */}
+                {loadingTaxes ? (
+                  <div className="flex justify-center py-8">
+                    <Loader2 className="w-8 h-8 animate-spin text-purple-500" />
+                  </div>
+                ) : groupesTaxe.length === 0 ? (
+                  <div className="text-center py-12">
+                    <Percent className={`w-16 h-16 mx-auto mb-4 ${
+                      isDarkMode ? 'text-slate-600' : 'text-slate-300'
+                    }`} />
+                    <p className={`text-lg ${
+                      isDarkMode ? 'text-slate-400' : 'text-slate-600'
+                    }`}>
+                      Aucun groupe de taxe enregistré
+                    </p>
+                    <p className={`text-sm mt-2 ${
+                      isDarkMode ? 'text-slate-500' : 'text-slate-500'
+                    }`}>
+                      Cliquez sur "Ajouter" pour créer votre premier groupe de taxe
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {groupesTaxe.map((taxe) => (
+                      <Card key={taxe.id} className={`${
+                        isDarkMode ? 'bg-slate-700' : 'bg-white'
+                      } ${!taxe.actif ? 'opacity-60' : ''}`}>
+                        <CardContent className="p-4">
+                          <div className="flex items-start justify-between">
+                            <div className="flex-1">
+                              <div className="flex items-center gap-3 mb-2">
+                                <h3 className={`text-lg font-semibold ${
+                                  isDarkMode ? 'text-white' : 'text-slate-900'
+                                }`}>
+                                  {taxe.nom}
+                                </h3>
+                                <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
+                                  {taxe.taux}%
+                                </span>
+                                {!taxe.actif && (
+                                  <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                                    Inactif
+                                  </span>
+                                )}
+                              </div>
+                              <p className={`text-sm mb-1 ${
+                                isDarkMode ? 'text-slate-400' : 'text-slate-600'
+                              }`}>
+                                Code: <span className="font-mono">{taxe.code}</span>
+                              </p>
+                              {taxe.description && (
+                                <p className={`text-sm ${
+                                  isDarkMode ? 'text-slate-500' : 'text-slate-500'
+                                }`}>
+                                  {taxe.description}
+                                </p>
+                              )}
+                            </div>
+                            <div className="flex gap-2">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleEditTaxe(taxe)}
+                              >
+                                <Edit2 className="w-4 h-4" />
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => {
+                                  if (confirm('Êtes-vous sûr de vouloir supprimer ce groupe de taxe ?')) {
+                                    deleteTaxeMutation.mutate(taxe.id);
+                                  }
+                                }}
+                                className="text-red-600 hover:bg-red-50"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </Button>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                )}
               </CardContent>
             </Card>
           </TabsContent>
