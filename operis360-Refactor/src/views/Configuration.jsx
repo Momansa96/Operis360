@@ -18,7 +18,6 @@ import {
   Save, 
   Building2, 
   AlertCircle, 
-  MessageCircle, 
   Upload, 
   Image as ImageIcon, 
   X,
@@ -54,8 +53,6 @@ const PAYS_AFRIQUE = [
   { nom: "France", code: "FR", zone: "Europe" },
   { nom: "Autre", code: "XX", zone: "Autre" }
 ];
-
-const SUPPORT_WHATSAPP = "+229 63 30 81 30";
 
 export default function Configuration() {
   const queryClient = useQueryClient();
@@ -315,26 +312,6 @@ export default function Configuration() {
             Paramètres de votre commerce et intégrations
           </p>
         </div>
-
-        {/* Contact Support */}
-        <Card className="border-none shadow-lg bg-gradient-to-r from-green-600 to-green-500">
-          <CardContent className="p-6">
-            <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-              <div className="text-white">
-                <h3 className="text-xl font-bold mb-1 flex items-center gap-2">
-                  <MessageCircle className="w-6 h-6" />
-                  Besoin d'aide ?
-                </h3>
-                <p className="text-green-50 mb-2">
-                  Contactez notre support via WhatsApp
-                </p>
-                <p className="text-xl font-semibold">
-                  {SUPPORT_WHATSAPP}
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
 
         {errorMessage && (
           <Card className="border-red-200 bg-red-50">
