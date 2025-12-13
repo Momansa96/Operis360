@@ -11,17 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Combobox } from "@/components/ui/combobox";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Plus, Save, Calculator, CheckCircle2, AlertCircle, Trash2 } from "lucide-react";
+import { Plus, Save, Calculator, CheckCircle2, AlertCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { createPageUrl } from "@/utils";
 import { formatCurrency, useAppConfig } from "../components/utils/CurrencyFormatter";
@@ -46,8 +36,6 @@ export default function Import() {
   const [formData, setFormData] = useState(INITIAL_DEPENSE);
   const [successMessage, setSuccessMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [depenseToDelete, setDepenseToDelete] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const { isDarkMode } = useTheme();
 
@@ -118,14 +106,6 @@ export default function Import() {
     },
   });
 
-  const deleteMutation = useMutation({
-    mutationFn: (id) => base44.entities.Depense.delete(id),
-    onSuccess: async () => {
-      // Recalculer automatiquement les classifications ABC après suppression
-      await recalculateABCMutation.mutateAsync();
-    },
-  });
-
   const handleChange = (field, value) => {
     const newData = { ...formData, [field]: value };
     
@@ -158,24 +138,6 @@ export default function Import() {
 
     // La classification ABC sera calculée automatiquement côté serveur après l'ajout
     createMutation.mutate(formData);
-  };
-
-  const handleDelete = (depense) => {
-    setDepenseToDelete(depense);
-    setDeleteDialogOpen(true);
-  };
-
-  const confirmDelete = () => {
-    if (depenseToDelete) {
-      deleteMutation.mutate(depenseToDelete.id);
-      setDeleteDialogOpen(false);
-      setDepenseToDelete(null);
-    }
-  };
-
-  const cancelDelete = () => {
-    setDeleteDialogOpen(false);
-    setDepenseToDelete(null);
   };
 
   return (
@@ -404,74 +366,9 @@ export default function Import() {
         {depenses.length > 0 && (
           <DepensesList
             depenses={depenses}
-            onDelete={handleDelete}
-            isDeleting={deleteMutation.isPending}
             config={config}
           />
         )}
-
-        <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle className="flex items-center gap-2">
-                <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
-                  <Trash2 className="w-6 h-6 text-red-600" />
-                </div>
-                <span>Confirmer la suppression</span>
-              </AlertDialogTitle>
-              <AlertDialogDescription className="pt-4">
-                {depenseToDelete && (
-                  <div className="space-y-2">
-                    <p className="text-base text-slate-700">
-                      Êtes-vous sûr de vouloir supprimer cette dépense ?
-                    </p>
-                    <div className="bg-slate-50 rounded-lg p-4 mt-4 space-y-1">
-                      <p className="text-sm">
-                        <span className="font-semibold text-slate-900">Désignation :</span>{' '}
-                        <span className="text-slate-700">{depenseToDelete.designation}</span>
-                      </p>
-                      <p className="text-sm">
-                        <span className="font-semibold text-slate-900">Fournisseur :</span>{' '}
-                        <span className="text-slate-700">{depenseToDelete.fournisseur}</span>
-                      </p>
-                      <p className="text-sm">
-                        <span className="font-semibold text-slate-900">Montant :</span>{' '}
-                        <span className="text-slate-700 font-bold">
-                          {formatMontant(depenseToDelete.montant)}
-                        </span>
-                      </p>
-                    </div>
-                    <p className="text-sm text-red-600 font-medium pt-2">
-                      Cette action est irréversible.
-                    </p>
-                  </div>
-                )}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel onClick={cancelDelete} className="border-slate-300">
-                Annuler
-              </AlertDialogCancel>
-              <AlertDialogAction
-                onClick={confirmDelete}
-                className="bg-red-600 hover:bg-red-700 text-white"
-                disabled={deleteMutation.isPending}
-              >
-                {deleteMutation.isPending ? (
-                  <>
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
-                    Suppression...
-                  </>
-                ) : (
-                  <>
-                    <Trash2 className="w-4 h-4 mr-2" />
-                    Supprimer
-                  </>
-                )}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
       </div>
     </div>
   );

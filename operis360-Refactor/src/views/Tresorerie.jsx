@@ -584,9 +584,10 @@ export default function Tresorerie() {
 
             <div className="grid lg:grid-cols-2 gap-6">
               <TresorerieChart factures={factures} achats={achats} depenses={depenses} config={config} />
-              <RecettesDepensesChart 
-                paiementsClients={paiementsClients} 
+              <RecettesDepensesChart
+                paiementsClients={paiementsClients}
                 paiementsFournisseurs={paiementsFournisseurs}
+                depenses={depenses}
                 config={config}
               />
             </div>
