@@ -79,6 +79,18 @@ export default function TableauBordGeneralFuturistic() {
     const solde_tresorerie = ca_paye - total_achats;
     const resultat_net = ca_total - total_depenses;
 
+    // Calculate monthly CA (current month only)
+    const now = new Date();
+    const debutMois = new Date(now.getFullYear(), now.getMonth(), 1);
+    const finMois = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
+    
+    const facturesMoisCourant = factures.filter(f => {
+      const dateEmission = new Date(f.date_emission);
+      return dateEmission >= debutMois && dateEmission <= finMois;
+    });
+    
+    const ca_mois_courant = facturesMoisCourant.reduce((sum, f) => sum + (f.montant_total || 0), 0);
+
     // Generate chart data for last 12 months
     const chartData = Array.from({ length: 12 }, (_, i) => ({
       value: Math.random() * 100000 + 50000,
@@ -87,6 +99,7 @@ export default function TableauBordGeneralFuturistic() {
     return {
       ca_total,
       ca_paye,
+      ca_mois_courant,
       total_depenses,
       total_achats,
       solde_tresorerie,
@@ -95,6 +108,7 @@ export default function TableauBordGeneralFuturistic() {
       nbFournisseurs: fournisseurs.length,
       nbProduits: produits.length,
       nbFactures: factures.length,
+      nbFacturesMois: facturesMoisCourant.length,
       chartData,
     };
   }, [factures, achats, depenses, clients, fournisseurs, produits]);
@@ -272,8 +286,8 @@ export default function TableauBordGeneralFuturistic() {
             {/* Goals Widget */}
             <RadialGoalWidget
               title="Objectif Mensuel"
-              current={stats.ca_total}
-              target={100000}
+              current={stats.ca_mois_courant}
+              target={1000000}
               color="blue"
             />
 
