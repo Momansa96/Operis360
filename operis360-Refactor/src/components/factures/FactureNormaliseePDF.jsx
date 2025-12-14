@@ -99,18 +99,18 @@ export default function FactureNormaliseePDF({ facture, client, normalisation, c
         {/* Contenu de la facture (pour PDF) */}
         <div 
           ref={factureRef} 
-          className="bg-white p-8 space-y-8 text-slate-900"
+          className="bg-white p-6 space-y-4 text-slate-900"
           style={{ minHeight: '1000px' }}
         >
           {/* SECTION 1 : En-tête */}
-          <div className="flex justify-between items-start pb-6 border-b-2 border-slate-300">
+          <div className="flex justify-between items-start pb-3 border-b border-slate-300">
             {/* Logo entreprise */}
             <div>
               {config_entreprise?.logo_url && (
                 <img 
                   src={config_entreprise.logo_url} 
                   alt="Logo" 
-                  className="h-20 object-contain"
+                  className="h-14 object-contain"
                   crossOrigin="anonymous"
                 />
               )}
@@ -118,16 +118,16 @@ export default function FactureNormaliseePDF({ facture, client, normalisation, c
             
             {/* Facture normalisée + Référence */}
             <div className="text-right">
-              <h1 className="text-2xl font-bold text-green-700 mb-2">
+              <h1 className="text-xl font-bold text-green-700 mb-1">
                 FACTURE NORMALISÉE
               </h1>
-              <div className="space-y-1">
-                <p className="text-sm">
+              <div className="text-xs leading-tight">
+                <p>
                   <span className="font-semibold text-slate-700">Référence:</span>{' '}
                   <span className="text-slate-900 font-bold">{facture.numero}</span>
                 </p>
-                <p className="text-sm">
-                  <span className="font-semibold text-slate-700">Date d'émission:</span>{' '}
+                <p>
+                  <span className="font-semibold text-slate-700">Date:</span>{' '}
                   <span className="text-slate-900">
                     {format(new Date(facture.date_emission), 'dd/MM/yyyy', { locale: fr })}
                   </span>
@@ -137,13 +137,13 @@ export default function FactureNormaliseePDF({ facture, client, normalisation, c
           </div>
 
           {/* SECTION 2 : Informations des parties */}
-          <div className="grid grid-cols-2 gap-6">
+          <div className="grid grid-cols-2 gap-4">
             {/* Vendeur (Entreprise) */}
-            <div className="space-y-2">
-              <h2 className="text-base font-bold text-slate-900 uppercase border-b border-slate-300 pb-1">
+            <div>
+              <h2 className="text-xs font-bold text-slate-900 uppercase border-b border-slate-300 pb-0.5 mb-1">
                 Vendeur
               </h2>
-              <div className="text-sm space-y-1">
+              <div className="text-xs leading-tight">
                 <p className="font-semibold text-slate-900">
                   {config_entreprise?.nom_commerce || config_entreprise?.nom_entreprise || 'ENTREPRISE'}
                 </p>
@@ -163,11 +163,11 @@ export default function FactureNormaliseePDF({ facture, client, normalisation, c
             </div>
 
             {/* Client */}
-            <div className="space-y-2">
-              <h2 className="text-base font-bold text-slate-900 uppercase border-b border-slate-300 pb-1">
+            <div>
+              <h2 className="text-xs font-bold text-slate-900 uppercase border-b border-slate-300 pb-0.5 mb-1">
                 Client
               </h2>
-              <div className="text-sm space-y-1">
+              <div className="text-xs leading-tight">
                 <p className="font-semibold text-slate-900">
                   {client?.nom || 'Client'}
                 </p>
@@ -188,37 +188,37 @@ export default function FactureNormaliseePDF({ facture, client, normalisation, c
           </div>
 
           {/* SECTION 3 : Informations de sécurité MECeF */}
-          <div className="border border-slate-300 p-5">
-            <h2 className="text-sm font-bold text-slate-900 uppercase mb-4 pb-2 border-b border-slate-300">
+          <div className="border border-slate-300 p-3">
+            <h2 className="text-xs font-bold text-slate-900 uppercase mb-2 pb-1 border-b border-slate-300">
               Éléments de sécurité de la facture normalisée
             </h2>
             
-            <div className="grid grid-cols-2 gap-8">
+            <div className="grid grid-cols-2 gap-4">
               {/* Informations à gauche */}
-              <div className="space-y-3 text-sm">
+              <div className="space-y-1.5 text-xs">
                 <div className="flex">
-                  <span className="w-32 text-slate-600">Date et heure :</span>
+                  <span className="w-28 text-slate-600">Date et heure :</span>
                   <span className="font-medium text-slate-900">{normalisation.dateTime || 'N/A'}</span>
                 </div>
                 <div className="flex">
-                  <span className="w-32 text-slate-600">Code MECeF :</span>
-                  <span className="font-mono text-xs text-slate-900 break-all">
+                  <span className="w-28 text-slate-600">Code MECeF :</span>
+                  <span className="font-mono text-[10px] text-slate-900 break-all">
                     {normalisation.codeMECeFDGI || 'N/A'}
                   </span>
                 </div>
                 <div className="flex">
-                  <span className="w-32 text-slate-600">Compteurs :</span>
+                  <span className="w-28 text-slate-600">Compteurs :</span>
                   <span className="font-medium text-slate-900">{normalisation.counters || 'N/A'}</span>
                 </div>
                 <div className="flex">
-                  <span className="w-32 text-slate-600">NIM :</span>
+                  <span className="w-28 text-slate-600">NIM :</span>
                   <span className="font-mono font-bold text-slate-900">
                     {normalisation.nim || 'N/A'}
                   </span>
                 </div>
                 <div className="flex">
-                  <span className="w-32 text-slate-600">Mode paiement :</span>
-                  <div className="space-y-1">
+                  <span className="w-28 text-slate-600">Mode paiement :</span>
+                  <div>
                     {paiements.length > 0 ? (
                       paiements.map((p, index) => (
                         <div key={index} className="text-slate-900">
@@ -239,10 +239,10 @@ export default function FactureNormaliseePDF({ facture, client, normalisation, c
                     <img 
                       src={qrCodeUrl} 
                       alt="QR Code MeCef" 
-                      className="w-[160px] h-[160px] border border-slate-400"
+                      className="w-[120px] h-[120px] border border-slate-400"
                       crossOrigin="anonymous"
                     />
-                    <p className="text-xs text-slate-600 mt-1">QR Code MeCef</p>
+                    <p className="text-[10px] text-slate-600 mt-0.5">QR Code MeCef</p>
                   </div>
                 )}
               </div>
@@ -250,21 +250,21 @@ export default function FactureNormaliseePDF({ facture, client, normalisation, c
           </div>
 
           {/* SECTION 4 : Détails de la facture */}
-          <div className="space-y-4">
-            <h2 className="text-base font-bold text-slate-900 uppercase border-b border-slate-300 pb-1">
+          <div className="space-y-2">
+            <h2 className="text-xs font-bold text-slate-900 uppercase border-b border-slate-300 pb-0.5">
               Détails de la facture
             </h2>
 
             {/* Tableau des articles */}
-            <div className="border border-slate-300 rounded-lg overflow-hidden">
-              <table className="w-full text-sm">
+            <div className="border border-slate-300 overflow-hidden">
+              <table className="w-full text-xs">
                 <thead className="bg-slate-700 text-white">
                   <tr>
-                    <th className="px-4 py-3 text-left">Article</th>
-                    <th className="px-4 py-3 text-right">Prix unitaire</th>
-                    <th className="px-4 py-3 text-center">Quantité</th>
-                    <th className="px-4 py-3 text-center">Taxe</th>
-                    <th className="px-4 py-3 text-right">Montant</th>
+                    <th className="px-2 py-1.5 text-left">Article</th>
+                    <th className="px-2 py-1.5 text-right">P.U.</th>
+                    <th className="px-2 py-1.5 text-center">Qté</th>
+                    <th className="px-2 py-1.5 text-center">Taxe</th>
+                    <th className="px-2 py-1.5 text-right">Montant</th>
                   </tr>
                 </thead>
                 <tbody className="bg-white">
@@ -276,15 +276,15 @@ export default function FactureNormaliseePDF({ facture, client, normalisation, c
                     
                     return (
                       <tr key={index} className="border-b border-slate-200">
-                        <td className="px-4 py-2">{item.produit_nom || item.nom || 'Article'}</td>
-                        <td className="px-4 py-2 text-right">{formatMontant(prix)}</td>
-                        <td className="px-4 py-2 text-center">{qte}</td>
-                        <td className="px-4 py-2 text-center">
-                          <span className="px-2 py-1 bg-green-100 text-green-800 rounded text-xs font-semibold">
+                        <td className="px-2 py-1">{item.produit_nom || item.nom || 'Article'}</td>
+                        <td className="px-2 py-1 text-right">{formatMontant(prix)}</td>
+                        <td className="px-2 py-1 text-center">{qte}</td>
+                        <td className="px-2 py-1 text-center">
+                          <span className="px-1.5 py-0.5 bg-green-100 text-green-800 rounded text-[10px] font-semibold">
                             {taxGroup}
                           </span>
                         </td>
-                        <td className="px-4 py-2 text-right font-semibold">{formatMontant(total)}</td>
+                        <td className="px-2 py-1 text-right font-semibold">{formatMontant(total)}</td>
                       </tr>
                     );
                   })}
@@ -293,8 +293,8 @@ export default function FactureNormaliseePDF({ facture, client, normalisation, c
             </div>
 
             {/* Totaux */}
-            <div className="flex justify-end">
-              <div className="w-96 space-y-2 text-sm border-t-2 border-slate-300 pt-3">
+            <div className="flex justify-end mt-2">
+              <div className="w-80 space-y-1 text-xs border-t border-slate-300 pt-2">
                 <div className="flex justify-between">
                   <span className="font-medium text-slate-700">Sous-total HT:</span>
                   <span className="font-semibold text-slate-900">
@@ -317,9 +317,9 @@ export default function FactureNormaliseePDF({ facture, client, normalisation, c
                     </span>
                   </div>
                 )}
-                <div className="flex justify-between pt-2 border-t-2 border-slate-400">
-                  <span className="text-lg font-bold text-slate-900">TOTAL TTC:</span>
-                  <span className="text-xl font-bold text-green-700">
+                <div className="flex justify-between pt-1 border-t border-slate-400">
+                  <span className="text-sm font-bold text-slate-900">TOTAL TTC:</span>
+                  <span className="text-sm font-bold text-green-700">
                     {formatMontant(normalisation.total || facture.montant_total)}
                   </span>
                 </div>
@@ -328,8 +328,8 @@ export default function FactureNormaliseePDF({ facture, client, normalisation, c
           </div>
 
           {/* Pied de page */}
-          <div className="text-center text-xs text-slate-500 pt-6 mt-6 border-t border-slate-200">
-            <p className="font-medium">Facture normalisée par la Direction Générale des Impôts du Bénin (MeCef)</p>
+          <div className="text-center text-[10px] text-slate-500 pt-3 mt-3 border-t border-slate-200">
+            <p>Facture normalisée par la Direction Générale des Impôts du Bénin (MeCef)</p>
           </div>
         </div>
 
