@@ -145,20 +145,24 @@ export async function POST(request: Request) {
     const produitsMap = new Map(produits.map(p => [p.id, p]));
 
     // 5. Transformer les items au format MeCef
-    const mecefItems = items.map((item: any) => {
+    const mecefItems = items.map((item: any, index: number) => {
       const produit = item.produit_id ? produitsMap.get(item.produit_id) : null;
       
+      // DEBUG: Logger l'item brut
+      console.log(`📦 Item ${index + 1}:`, JSON.stringify(item, null, 2));
+      
       // Prix unitaire (arrondi)
-      const prix = Math.round(
-        parseFloat(
-          item.prix_unitaire_ht || 
-          item.prix || 
-          item.prix_unitaire || 
-          item.prixUnitaire || 
-          item.prix_vente || 
-          0
-        )
+      const prixBrut = parseFloat(
+        item.prix_unitaire_ht || 
+        item.prix || 
+        item.prix_unitaire || 
+        item.prixUnitaire || 
+        item.prix_vente || 
+        0
       );
+      const prix = Math.round(prixBrut);
+      
+      console.log(`💰 Prix brut: ${prixBrut}, Prix arrondi: ${prix}`);
       
       // Quantité
       const quantite = parseFloat(
@@ -167,6 +171,8 @@ export async function POST(request: Request) {
         item.qte || 
         1
       );
+      
+      console.log(`📊 Quantité: ${quantite}`);
       
       // Groupe de taxe (A, B, C, D, E, F)
       let taxGroup = 'B'; // Par défaut: Groupe B (TVA 18%)
@@ -178,12 +184,16 @@ export async function POST(request: Request) {
         }
       }
       
-      return {
+      const mecefItem = {
         name: item.produit_nom || item.nom || item.name || item.designation || 'Produit',
         price: prix,
         quantity: quantite,
         taxGroup: taxGroup,
       };
+      
+      console.log(`✅ Item MeCef ${index + 1}:`, mecefItem);
+      
+      return mecefItem;
     });
 
     // 6. Mapper les paiements
