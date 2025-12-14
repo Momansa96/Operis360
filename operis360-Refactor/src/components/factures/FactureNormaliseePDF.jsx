@@ -188,7 +188,7 @@ export default function FactureNormaliseePDF({ facture, client, normalisation, c
           </div>
 
           {/* SECTION 3 : Informations de sécurité MECeF */}
-          <div className="border border-slate-300 p-3">
+          <div className="p-3">
             <h2 className="text-xs font-bold text-slate-900 uppercase mb-2 pb-1 border-b border-slate-300">
               Éléments de sécurité de la facture normalisée
             </h2>
