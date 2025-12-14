@@ -56,7 +56,7 @@ export default function ConfirmerNormalisationDialog({
     onError: (error) => {
       console.error('❌ [ÉTAPE 2] Erreur:', error);
       setError(error.message);
-      toast.error('Erreur lors de la confirmation');
+      toast.error(`Erreur MeCef: ${error.message}`);
     }
   });
 

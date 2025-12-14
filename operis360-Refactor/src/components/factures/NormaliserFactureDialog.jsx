@@ -56,7 +56,7 @@ export default function NormaliserFactureDialog({ facture, client, onClose, onCo
     onError: (error) => {
       console.error('❌ [ÉTAPE 1] Erreur:', error);
       setError(error.message);
-      toast.error('Erreur lors de l\'envoi à MeCef');
+      toast.error(`Erreur MeCef: ${error.message}`);
     }
   });
 

@@ -109,7 +109,21 @@ export async function PUT(request: Request) {
     const confirmResult = await mecefResponse.json();
     console.log('✅ [ÉTAPE 2] Confirmation MeCef réussie:', confirmResult);
 
-    // 5. Enregistrer les données MeCef dans la facture
+    // 5. Vérifier si MeCef retourne une erreur (même avec status 200)
+    if (confirmResult.errorCode || confirmResult.errorDesc) {
+      const errorMessage = confirmResult.errorDesc 
+        ? `Erreur MeCef (Code ${confirmResult.errorCode}): ${confirmResult.errorDesc}`
+        : `Erreur MeCef (Code ${confirmResult.errorCode})`;
+      
+      console.error('❌ Erreur confirmation MeCef:', errorMessage);
+      
+      return NextResponse.json(
+        { error: errorMessage },
+        { status: 400 }
+      );
+    }
+
+    // 6. Enregistrer les données MeCef dans la facture
     const updatedFacture = await prisma.facture.update({
       where: { id: facture_id },
       data: {
@@ -126,7 +140,7 @@ export async function PUT(request: Request) {
 
     console.log('💾 Facture mise à jour avec les données MeCef:', updatedFacture.numero);
 
-    // 6. Retourner la réponse complète
+    // 7. Retourner la réponse complète
     return NextResponse.json({
       success: true,
       message: 'Facture normalisée avec succès !',

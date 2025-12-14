@@ -280,7 +280,21 @@ export async function POST(request: Request) {
     const mecefResult = await mecefResponse.json();
     console.log('✅ [ÉTAPE 1] Réponse MeCef:', mecefResult);
 
-    // 10. Retourner le UID et les détails pour la confirmation (Étape 2)
+    // 10. Vérifier si MeCef retourne une erreur (même avec status 200)
+    if (mecefResult.errorCode || mecefResult.errorDesc) {
+      const errorMessage = mecefResult.errorDesc 
+        ? `Erreur MeCef (Code ${mecefResult.errorCode}): ${mecefResult.errorDesc}`
+        : `Erreur MeCef (Code ${mecefResult.errorCode})`;
+      
+      console.error('❌ Erreur MeCef:', errorMessage);
+      
+      return NextResponse.json(
+        { error: errorMessage },
+        { status: 400 }
+      );
+    }
+
+    // 11. Retourner le UID et les détails pour la confirmation (Étape 2)
     // NE PAS enregistrer dans la BD pour l'instant !
     return NextResponse.json({
       success: true,
