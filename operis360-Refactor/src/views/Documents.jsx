@@ -283,11 +283,10 @@ export default function Documents() {
                                 variant="default"
                                 size="sm"
                                 onClick={async () => {
-                                  // Charger la facture complète
+                                  // Charger la facture complète avec le client
                                   const response = await fetch(`/api/factures/${facture.id}`);
                                   if (response.ok) {
                                     const factureComplete = await response.json();
-                                    const clientFacture = clients.find(c => c.id === facture.client_id);
                                     
                                     // Parser la réponse MeCef si disponible
                                     let mecefResponse = {};
@@ -301,7 +300,7 @@ export default function Documents() {
                                     
                                     setAfficherFactureNormalisee({
                                       facture: factureComplete,
-                                      client: clientFacture,
+                                      client: factureComplete.client,
                                       normalisation: {
                                         nim: factureComplete.mecef_nim,
                                         codeMECeFDGI: factureComplete.mecef_code,
@@ -610,7 +609,7 @@ export default function Documents() {
           facture={afficherFactureNormalisee.facture}
           client={afficherFactureNormalisee.client}
           normalisation={afficherFactureNormalisee.normalisation}
-          config_entreprise={configEntreprise}
+          config_entreprise={configEntreprise?.[0]}
           onClose={() => setAfficherFactureNormalisee(null)}
         />
       )}

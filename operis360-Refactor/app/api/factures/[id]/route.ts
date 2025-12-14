@@ -20,6 +20,7 @@ export async function GET(
     const data = await prisma.facture.findUnique({
       where: { id },
       include: {
+        client: true,
         paiements: {
           orderBy: { date_paiement: 'desc' },
         },
