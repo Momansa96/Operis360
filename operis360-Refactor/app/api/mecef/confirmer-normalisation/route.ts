@@ -130,10 +130,22 @@ export async function PUT(request: Request) {
       });
 
       if (existingFacture && existingFacture.id !== facture_id) {
+        console.error(`❌ Conflit NIM: ${confirmResult.nim} déjà utilisé par ${existingFacture.numero} (ID: ${existingFacture.id})`);
+        console.error(`   Facture actuelle: ${facture.numero} (ID: ${facture_id})`);
+        
         return NextResponse.json(
-          { error: `Ce NIM (${confirmResult.nim}) est déjà utilisé par une autre facture (${existingFacture.numero})` },
+          { 
+            error: `Ce NIM (${confirmResult.nim}) est déjà utilisé par la facture ${existingFacture.numero}. ` +
+                   `Vous ne pouvez pas normaliser deux fois la même facture. ` +
+                   `Si vous souhaitez voir la facture déjà normalisée, cliquez sur "Voir facture normalisée" au lieu de "Normaliser cette facture".`
+          },
           { status: 400 }
         );
+      }
+      
+      // Si c'est la même facture (re-normalisation), c'est OK - on va juste mettre à jour
+      if (existingFacture && existingFacture.id === facture_id) {
+        console.log(`ℹ️ Re-normalisation de la même facture ${facture.numero} détectée - mise à jour des données`);
       }
     }
 
