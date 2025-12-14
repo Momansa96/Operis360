@@ -175,8 +175,8 @@ model Facture {
   
   // Normalisation MeCef (DGI Bénin)
   mecef_uid              String?    // UUID retourné par MeCef lors de l'envoi initial
-  mecef_nim              String?    @unique // Numéro d'Identification MeCef (ex: IN01000005)
-  mecef_code             String?    // Code MECeF DGI (ex: X537-E4DB-AJUU-HHXN-FWIS-FEKJ)
+  mecef_nim              String?    // Numéro d'Identification MeCef (ex: IN01000005) - peut se répéter
+  mecef_code             String?    @unique // Code MECeF DGI (ex: X537-E4DB-AJUU-HHXN-FWIS-FEKJ) - UNIQUE par transaction
   mecef_qr_code          String?    // Données du QR code (ex: F;IN01000005;X537E4DBAJUUHHXNFWISFEKJ;...)
   mecef_counters         String?    // Compteur MeCef (ex: 64/64 FV)
   mecef_date_time        String?    // Date/heure de normalisation (format: dd/MM/yyyy HH:mm:ss)
@@ -192,6 +192,7 @@ model Facture {
   @@index([numero])
   @@index([statut])
   @@index([mecef_nim])
+  @@index([mecef_code])
   @@index([mecef_normalized_at])
 }
 

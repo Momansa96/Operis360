@@ -123,29 +123,27 @@ export async function PUT(request: Request) {
       );
     }
 
-    // 6. Vérifier si ce NIM existe déjà dans une autre facture
-    if (confirmResult.nim) {
-      const existingFacture = await prisma.facture.findUnique({
-        where: { mecef_nim: confirmResult.nim },
+    // 6. Vérifier si ce Code MECeF existe déjà dans une autre facture
+    // Note: Le NIM peut se répéter, mais le codeMECeFDGI est unique par transaction
+    if (confirmResult.codeMECeFDGI) {
+      const existingFacture = await prisma.facture.findFirst({
+        where: { 
+          mecef_code: confirmResult.codeMECeFDGI,
+          id: { not: facture_id }, // Exclure la facture actuelle
+        },
       });
 
-      if (existingFacture && existingFacture.id !== facture_id) {
-        console.error(`❌ Conflit NIM: ${confirmResult.nim} déjà utilisé par ${existingFacture.numero} (ID: ${existingFacture.id})`);
+      if (existingFacture) {
+        console.error(`❌ Conflit Code MECeF: ${confirmResult.codeMECeFDGI} déjà utilisé par ${existingFacture.numero} (ID: ${existingFacture.id})`);
         console.error(`   Facture actuelle: ${facture.numero} (ID: ${facture_id})`);
         
         return NextResponse.json(
           { 
-            error: `Ce NIM (${confirmResult.nim}) est déjà utilisé par la facture ${existingFacture.numero}. ` +
-                   `Vous ne pouvez pas normaliser deux fois la même facture. ` +
-                   `Si vous souhaitez voir la facture déjà normalisée, cliquez sur "Voir facture normalisée" au lieu de "Normaliser cette facture".`
+            error: `Ce Code MECeF (${confirmResult.codeMECeFDGI}) est déjà utilisé par la facture ${existingFacture.numero}. ` +
+                   `Vous ne pouvez pas normaliser deux fois la même facture.`
           },
           { status: 400 }
         );
-      }
-      
-      // Si c'est la même facture (re-normalisation), c'est OK - on va juste mettre à jour
-      if (existingFacture && existingFacture.id === facture_id) {
-        console.log(`ℹ️ Re-normalisation de la même facture ${facture.numero} détectée - mise à jour des données`);
       }
     }
 
