@@ -188,61 +188,61 @@ export default function FactureNormaliseePDF({ facture, client, normalisation, c
           </div>
 
           {/* SECTION 3 : Informations de sécurité MECeF */}
-          <div className="bg-green-50 border-2 border-green-600 rounded-lg p-5">
-            <h2 className="text-base font-bold text-green-900 uppercase mb-4 border-b border-green-300 pb-2">
+          <div className="border border-slate-300 p-5">
+            <h2 className="text-sm font-bold text-slate-900 uppercase mb-4 pb-2 border-b border-slate-300">
               Éléments de sécurité de la facture normalisée
             </h2>
             
-            <div className="grid grid-cols-2 gap-6">
+            <div className="grid grid-cols-2 gap-8">
               {/* Informations à gauche */}
-              <div className="space-y-2 text-sm">
-                <div>
-                  <p className="font-semibold text-slate-700">Date et heure</p>
-                  <p className="text-slate-900">{normalisation.dateTime || 'N/A'}</p>
+              <div className="space-y-3 text-sm">
+                <div className="flex">
+                  <span className="w-32 text-slate-600">Date et heure :</span>
+                  <span className="font-medium text-slate-900">{normalisation.dateTime || 'N/A'}</span>
                 </div>
-                <div>
-                  <p className="font-semibold text-slate-700">Code MECeF (DGI)</p>
-                  <p className="text-green-700 font-mono text-xs break-all">
+                <div className="flex">
+                  <span className="w-32 text-slate-600">Code MECeF :</span>
+                  <span className="font-mono text-xs text-slate-900 break-all">
                     {normalisation.codeMECeFDGI || 'N/A'}
-                  </p>
+                  </span>
                 </div>
-                <div>
-                  <p className="font-semibold text-slate-700">Compteurs</p>
-                  <p className="text-slate-900">{normalisation.counters || 'N/A'}</p>
+                <div className="flex">
+                  <span className="w-32 text-slate-600">Compteurs :</span>
+                  <span className="font-medium text-slate-900">{normalisation.counters || 'N/A'}</span>
                 </div>
-                <div>
-                  <p className="font-semibold text-slate-700">NIM</p>
-                  <p className="text-green-700 font-mono font-bold">
+                <div className="flex">
+                  <span className="w-32 text-slate-600">NIM :</span>
+                  <span className="font-mono font-bold text-slate-900">
                     {normalisation.nim || 'N/A'}
-                  </p>
+                  </span>
                 </div>
-                <div>
-                  <p className="font-semibold text-slate-700">Mode de paiement</p>
+                <div className="flex">
+                  <span className="w-32 text-slate-600">Mode paiement :</span>
                   <div className="space-y-1">
                     {paiements.length > 0 ? (
                       paiements.map((p, index) => (
-                        <p key={index} className="text-slate-900">
-                          {p.mode_paiement}: {formatMontant(p.montant)}
-                        </p>
+                        <div key={index} className="text-slate-900">
+                          {p.mode_paiement} - {formatMontant(p.montant)}
+                        </div>
                       ))
                     ) : (
-                      <p className="text-slate-900">Espèces: {formatMontant(facture.montant_total)}</p>
+                      <span className="text-slate-900">Espèces</span>
                     )}
                   </div>
                 </div>
               </div>
 
               {/* QR Code à droite */}
-              <div className="flex items-center justify-center">
+              <div className="flex items-start justify-end">
                 {qrCodeUrl && (
                   <div className="text-center">
                     <img 
                       src={qrCodeUrl} 
                       alt="QR Code MeCef" 
-                      className="w-[180px] h-[180px] border-2 border-green-700 rounded shadow-lg"
+                      className="w-[160px] h-[160px] border border-slate-400"
                       crossOrigin="anonymous"
                     />
-                    <p className="text-xs text-green-800 font-semibold mt-2">QR Code MeCef</p>
+                    <p className="text-xs text-slate-600 mt-1">QR Code MeCef</p>
                   </div>
                 )}
               </div>
