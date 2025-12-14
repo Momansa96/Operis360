@@ -14,8 +14,6 @@ import {
   TrendingUp, 
   Calendar,
   DollarSign,
-  Users,
-  BarChart3,
   Eye,
   Filter,
   FileSpreadsheet
@@ -128,8 +126,6 @@ export default function HistoriqueMeCef() {
   }
 
   const stats = data?.stats || {};
-  const graphique = data?.graphique || [];
-  const topClients = data?.topClients || [];
 
   return (
     <div className={`min-h-screen p-6 transition-colors duration-300 ${
@@ -231,98 +227,6 @@ export default function HistoriqueMeCef() {
                   <DollarSign className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
                 </div>
               </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Graphique + Top Clients */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          
-          {/* Graphique des normalisations par mois */}
-          <Card className={`lg:col-span-2 ${isDarkMode ? 'bg-slate-800 border-slate-700' : 'bg-white'}`}>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <BarChart3 className="w-5 h-5 text-blue-600" />
-                <span className={isDarkMode ? 'text-white' : 'text-slate-900'}>
-                  Normalisations par mois (12 derniers mois)
-                </span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {graphique.length > 0 ? (
-                <div className="space-y-3">
-                  {graphique.map((item, index) => {
-                    const maxCount = Math.max(...graphique.map(g => g.count));
-                    const percentage = maxCount > 0 ? (item.count / maxCount) * 100 : 0;
-                    
-                    return (
-                      <div key={index} className="flex items-center gap-3">
-                        <span className={`text-xs w-16 ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>
-                          {item.label}
-                        </span>
-                        <div className="flex-1 h-8 bg-slate-100 dark:bg-slate-700 rounded overflow-hidden relative">
-                          <div 
-                            className="h-full bg-gradient-to-r from-blue-500 to-blue-600 transition-all duration-500 flex items-center justify-end pr-2"
-                            style={{ width: `${percentage}%` }}
-                          >
-                            {item.count > 0 && (
-                              <span className="text-xs font-semibold text-white">{item.count}</span>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <p className={`text-center py-8 ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-                  Aucune donnée pour le graphique
-                </p>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Top 5 Clients */}
-          <Card className={`${isDarkMode ? 'bg-slate-800 border-slate-700' : 'bg-white'}`}>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Users className="w-5 h-5 text-green-600" />
-                <span className={isDarkMode ? 'text-white' : 'text-slate-900'}>
-                  Top 5 Clients
-                </span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {topClients.length > 0 ? (
-                <div className="space-y-3">
-                  {topClients.map((client, index) => (
-                    <div 
-                      key={index}
-                      className={`p-3 rounded-lg ${
-                        isDarkMode ? 'bg-slate-700/50' : 'bg-slate-50'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between mb-1">
-                        <span className={`font-semibold text-sm ${
-                          isDarkMode ? 'text-white' : 'text-slate-900'
-                        }`}>
-                          {client.nom}
-                        </span>
-                        <Badge className="bg-green-600 text-white">
-                          {client.count}
-                        </Badge>
-                      </div>
-                      <p className={`text-xs ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>
-                        {formatMontant(client.montant)}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className={`text-center py-8 text-sm ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-                  Aucun client
-                </p>
-              )}
             </CardContent>
           </Card>
         </div>
