@@ -229,6 +229,7 @@ export async function POST(request: Request) {
         name: session.user.name || 'Opérateur',
       },
       payment: payments,
+      reference: facture.numero, // Ajouter le numéro de facture comme référence unique
     };
 
     console.log('📤 [ÉTAPE 1] Envoi à MeCef:', JSON.stringify(invoiceData, null, 2));
