@@ -207,6 +207,12 @@ export default function FactureNormaliseePDF({ facture, client, normalisation, c
                   </span>
                 </div>
                 <div className="flex">
+                  <span className="w-28 text-slate-600">QR Code :</span>
+                  <span className="font-mono text-[10px] text-slate-900 break-all">
+                    {normalisation.qrCode || 'N/A'}
+                  </span>
+                </div>
+                <div className="flex">
                   <span className="w-28 text-slate-600">Compteurs :</span>
                   <span className="font-medium text-slate-900">{normalisation.counters || 'N/A'}</span>
                 </div>
