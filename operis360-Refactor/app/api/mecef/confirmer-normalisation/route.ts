@@ -123,7 +123,21 @@ export async function PUT(request: Request) {
       );
     }
 
-    // 6. Enregistrer les données MeCef dans la facture
+    // 6. Vérifier si ce NIM existe déjà dans une autre facture
+    if (confirmResult.nim) {
+      const existingFacture = await prisma.facture.findUnique({
+        where: { mecef_nim: confirmResult.nim },
+      });
+
+      if (existingFacture && existingFacture.id !== facture_id) {
+        return NextResponse.json(
+          { error: `Ce NIM (${confirmResult.nim}) est déjà utilisé par une autre facture (${existingFacture.numero})` },
+          { status: 400 }
+        );
+      }
+    }
+
+    // 7. Enregistrer les données MeCef dans la facture
     const updatedFacture = await prisma.facture.update({
       where: { id: facture_id },
       data: {
@@ -140,7 +154,7 @@ export async function PUT(request: Request) {
 
     console.log('💾 Facture mise à jour avec les données MeCef:', updatedFacture.numero);
 
-    // 7. Retourner la réponse complète
+    // 8. Retourner la réponse complète
     return NextResponse.json({
       success: true,
       message: 'Facture normalisée avec succès !',
