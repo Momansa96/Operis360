@@ -107,18 +107,30 @@ export default function HistoriqueMeCef() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-500" />
+      <div className={`flex items-center justify-center h-screen transition-colors duration-300 ${
+        isDarkMode 
+          ? 'bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950' 
+          : 'bg-gradient-to-br from-slate-50 to-slate-100'
+      }`}>
+        <div className={`animate-spin rounded-full h-12 w-12 border-b-2 transition-colors duration-300 ${
+          isDarkMode ? 'border-green-500' : 'border-green-600'
+        }`}></div>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="flex items-center justify-center h-screen">
-        <Card className="max-w-md">
+      <div className={`flex items-center justify-center h-screen transition-colors duration-300 ${
+        isDarkMode 
+          ? 'bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950' 
+          : 'bg-gradient-to-br from-slate-50 to-slate-100'
+      }`}>
+        <Card className={isDarkMode ? 'bg-slate-800 border-slate-700' : 'bg-white'}>
           <CardContent className="pt-6">
-            <p className="text-red-600">Erreur de chargement : {error.message}</p>
+            <p className={`${isDarkMode ? 'text-red-400' : 'text-red-600'}`}>
+              Erreur de chargement : {error.message}
+            </p>
           </CardContent>
         </Card>
       </div>
@@ -128,8 +140,10 @@ export default function HistoriqueMeCef() {
   const stats = data?.stats || {};
 
   return (
-    <div className={`min-h-screen p-6 transition-colors duration-300 ${
-      isDarkMode ? 'bg-slate-900' : 'bg-gradient-to-br from-slate-50 via-blue-50 to-slate-100'
+    <div className={`min-h-screen p-4 sm:p-6 lg:p-8 transition-colors duration-300 ${
+      isDarkMode 
+        ? 'bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950' 
+        : 'bg-gradient-to-br from-slate-50 via-blue-50 to-slate-100'
     }`}>
       <div className="max-w-7xl mx-auto space-y-6">
         
