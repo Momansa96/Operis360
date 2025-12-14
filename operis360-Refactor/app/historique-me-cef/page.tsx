@@ -1,10 +1,12 @@
-import HistoriqueMeCef from '@/views/HistoriqueMeCef';
+'use client';
 
-export const metadata = {
-  title: 'Historique MeCef | Operis360',
-  description: 'Historique des factures normalisées avec MeCef DGI Bénin',
-};
+import HistoriqueMeCef from '@/views/HistoriqueMeCef';
+import LayoutWrapper from '@/Layout';
 
 export default function HistoriqueMeCefPage() {
-  return <HistoriqueMeCef />;
+  return (
+    <LayoutWrapper currentPageName="HistoriqueMeCef">
+      <HistoriqueMeCef />
+    </LayoutWrapper>
+  );
 }
