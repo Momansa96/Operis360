@@ -193,37 +193,37 @@ export default function FactureNormaliseePDF({ facture, client, normalisation, c
               Éléments de sécurité de la facture normalisée
             </h2>
             
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-[65%_35%] gap-4">
               {/* Informations à gauche */}
               <div className="space-y-1.5 text-xs">
                 <div className="flex">
-                  <span className="w-28 text-slate-600">Date et heure :</span>
+                  <span className="w-32 text-slate-600">Date et heure :</span>
                   <span className="font-medium text-slate-900">{normalisation.dateTime || 'N/A'}</span>
                 </div>
                 <div className="flex">
-                  <span className="w-28 text-slate-600">Code MECeF :</span>
+                  <span className="w-32 text-slate-600">Code MECeF :</span>
                   <span className="font-mono text-[10px] text-slate-900 break-all">
                     {normalisation.codeMECeFDGI || 'N/A'}
                   </span>
                 </div>
                 <div className="flex">
-                  <span className="w-28 text-slate-600">QR Code :</span>
+                  <span className="w-32 text-slate-600">QR Code :</span>
                   <span className="font-mono text-[10px] text-slate-900 break-all">
                     {normalisation.qrCode || 'N/A'}
                   </span>
                 </div>
                 <div className="flex">
-                  <span className="w-28 text-slate-600">Compteurs :</span>
+                  <span className="w-32 text-slate-600">Compteurs :</span>
                   <span className="font-medium text-slate-900">{normalisation.counters || 'N/A'}</span>
                 </div>
                 <div className="flex">
-                  <span className="w-28 text-slate-600">NIM :</span>
+                  <span className="w-32 text-slate-600">NIM :</span>
                   <span className="font-mono font-bold text-slate-900">
                     {normalisation.nim || 'N/A'}
                   </span>
                 </div>
                 <div className="flex">
-                  <span className="w-28 text-slate-600">Mode paiement :</span>
+                  <span className="w-32 text-slate-600">Mode paiement :</span>
                   <div>
                     {paiements.length > 0 ? (
                       paiements.map((p, index) => (
