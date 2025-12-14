@@ -3,29 +3,40 @@ import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 
 // Mapping des modes de paiement vers les codes MeCef
+// Types acceptés par MeCef : ESPECES, VIREMENT, CARTEBANCAIRE, MOBILEMONEY, CHEQUES, CREDIT, AUTRE
 const PAYMENT_MODE_MAPPING: { [key: string]: string } = {
   'Espèces': 'ESPECES',
   'Espèce': 'ESPECES',
   'Cash': 'ESPECES',
   'ESPECES': 'ESPECES',
   
-  'Chèque': 'CHEQUE',
-  'Cheque': 'CHEQUE',
-  'CHEQUE': 'CHEQUE',
+  'Chèque': 'CHEQUES',
+  'Cheque': 'CHEQUES',
+  'CHEQUE': 'CHEQUES',
+  'CHEQUES': 'CHEQUES',
   
-  'Carte': 'CARTE',
-  'Carte bancaire': 'CARTE',
-  'CARTE': 'CARTE',
+  'Carte': 'CARTEBANCAIRE',
+  'Carte bancaire': 'CARTEBANCAIRE',
+  'CARTE': 'CARTEBANCAIRE',
+  'CARTEBANCAIRE': 'CARTEBANCAIRE',
   
   'Virement': 'VIREMENT',
   'Virement bancaire': 'VIREMENT',
   'VIREMENT': 'VIREMENT',
   
-  'Mobile Money': 'MOBILE_MONEY',
-  'Mobile': 'MOBILE_MONEY',
-  'MOBILE_MONEY': 'MOBILE_MONEY',
-  'MTN': 'MOBILE_MONEY',
-  'Moov': 'MOBILE_MONEY',
+  'Mobile Money': 'MOBILEMONEY',
+  'Mobile': 'MOBILEMONEY',
+  'MOBILE_MONEY': 'MOBILEMONEY',
+  'MOBILEMONEY': 'MOBILEMONEY',
+  'MTN': 'MOBILEMONEY',
+  'Moov': 'MOBILEMONEY',
+  
+  'Crédit': 'CREDIT',
+  'Credit': 'CREDIT',
+  'CREDIT': 'CREDIT',
+  
+  'Autre': 'AUTRE',
+  'AUTRE': 'AUTRE',
 };
 
 /**
