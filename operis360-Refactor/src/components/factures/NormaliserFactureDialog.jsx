@@ -4,6 +4,8 @@ import React, { useState } from 'react';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Send, Loader2, AlertCircle, FileText } from 'lucide-react';
 import { toast } from 'sonner';
@@ -21,13 +23,17 @@ export default function NormaliserFactureDialog({ facture, client, onClose, onCo
   const formatMontant = (montant) => formatCurrency(montant, config);
   
   const [error, setError] = useState(null);
+  const [clientIfu, setClientIfu] = useState(client?.ifu || '');
 
   const normaliseMutation = useMutation({
-    mutationFn: async (factureId) => {
+    mutationFn: async ({ factureId, ifu }) => {
       const response = await fetch('/api/mecef/normaliser-facture', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ facture_id: factureId }),
+        body: JSON.stringify({ 
+          facture_id: factureId,
+          client_ifu: ifu || undefined // Envoyer l'IFU s'il est renseigné
+        }),
       });
       
       if (!response.ok) {
@@ -62,7 +68,10 @@ export default function NormaliserFactureDialog({ facture, client, onClose, onCo
 
   const handleNormaliser = () => {
     setError(null);
-    normaliseMutation.mutate(facture.id);
+    normaliseMutation.mutate({ 
+      factureId: facture.id,
+      ifu: clientIfu 
+    });
   };
 
   return (
@@ -104,6 +113,24 @@ export default function NormaliserFactureDialog({ facture, client, onClose, onCo
                 🟢 Payée
               </span>
             </div>
+          </div>
+
+          {/* Champ IFU du client (optionnel) */}
+          <div className="space-y-2">
+            <Label htmlFor="client-ifu" className="text-sm font-medium">
+              IFU du client (optionnel)
+            </Label>
+            <Input
+              id="client-ifu"
+              value={clientIfu}
+              onChange={(e) => setClientIfu(e.target.value)}
+              placeholder="Identifiant Fiscal Unique (ex: 99999000000002)"
+              className="font-mono"
+              maxLength={20}
+            />
+            <p className="text-xs text-slate-500">
+              Si le client possède un IFU, vous pouvez le renseigner ici pour la normalisation MeCef.
+            </p>
           </div>
 
           {/* Alert d'information */}

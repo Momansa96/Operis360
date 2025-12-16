@@ -33,6 +33,54 @@ export async function GET(request: Request) {
           },
         },
         paiements: true,
+        avoirs: {
+          where: {
+            mecef_nim: {
+              not: null, // Seulement les avoirs normalisés
+            },
+          },
+          select: {
+            id: true,
+            numero: true,
+            montant_total: true,
+            motif: true,
+            statut: true,
+            created_date: true,
+            mecef_nim: true,
+          },
+        },
+      },
+      orderBy: {
+        mecef_normalized_at: 'desc',
+      },
+    });
+
+    // Récupérer tous les avoirs normalisés
+    const avoirs = await prisma.avoir.findMany({
+      where: {
+        created_by: userId,
+        mecef_nim: {
+          not: null, // Avoirs normalisés MeCef
+        },
+      },
+      include: {
+        client: {
+          select: {
+            id: true,
+            nom: true,
+            telephone: true,
+            ifu: true,
+          },
+        },
+        facture: {
+          select: {
+            numero: true,
+            mecef_nim: true,
+            mecef_code: true,
+            mecef_qr_code: true,
+            date_emission: true,
+          },
+        },
       },
       orderBy: {
         mecef_normalized_at: 'desc',
@@ -115,32 +163,70 @@ export async function GET(request: Request) {
       .sort((a, b) => b.count - a.count)
       .slice(0, 5);
 
+    // Mapper les factures avec indication des avoirs
+    const facturesData = facturesNormalisees.map(facture => ({
+      type: 'facture' as const,
+      id: facture.id,
+      numero: facture.numero,
+      client_id: facture.client_id,
+      client_nom: facture.client?.nom || 'Client inconnu',
+      client_ifu: facture.client?.ifu || null,
+      date_emission: facture.date_emission,
+      montant_total: facture.montant_total,
+      mecef_nim: facture.mecef_nim,
+      mecef_code: facture.mecef_code,
+      mecef_qr_code: facture.mecef_qr_code,
+      mecef_counters: facture.mecef_counters,
+      mecef_date_time: facture.mecef_date_time,
+      mecef_normalized_at: facture.mecef_normalized_at,
+      avoirs_count: facture.avoirs?.length || 0, // Nombre d'avoirs normalisés
+      has_avoir: (facture.avoirs?.length || 0) > 0, // Indicateur si la facture a déjà un avoir
+    }));
+
+    // Mapper les avoirs normalisés avec leurs propres données MeCef
+    const avoirsData = avoirs.map(avoir => ({
+      type: 'avoir' as const,
+      id: avoir.id,
+      numero: avoir.numero,
+      client_id: avoir.client_id,
+      client_nom: avoir.client?.nom || 'Client inconnu',
+      client_ifu: avoir.client?.ifu || null,
+      date_emission: avoir.date_emission,
+      montant_total: -avoir.montant_total, // Négatif pour un avoir
+      motif: avoir.motif,
+      statut: avoir.statut,
+      facture_numero: avoir.facture?.numero,
+      facture_mecef_nim: avoir.facture?.mecef_nim,
+      facture_mecef_code: avoir.facture?.mecef_code,
+      // Données MeCef propres à l'avoir
+      mecef_nim: avoir.mecef_nim,
+      mecef_code: avoir.mecef_code,
+      mecef_qr_code: avoir.mecef_qr_code,
+      mecef_counters: avoir.mecef_counters,
+      mecef_date_time: avoir.mecef_date_time,
+      mecef_normalized_at: avoir.mecef_normalized_at,
+    }));
+
+    // Combiner et trier par date
+    const documents = [...facturesData, ...avoirsData].sort((a, b) => {
+      const dateA = new Date(a.mecef_normalized_at || 0).getTime();
+      const dateB = new Date(b.mecef_normalized_at || 0).getTime();
+      return dateB - dateA; // Plus récent en premier
+    });
+
     // Retourner les données
     return NextResponse.json({
       success: true,
       stats: {
         total: totalNormalisees,
+        totalAvoirs: avoirs.length,
         ceMois: normalisesCeMois,
         cetteSemaine: normalisesCetteSemaine,
         montantTotal: montantTotal,
       },
       graphique: graphiqueData,
       topClients,
-      factures: facturesNormalisees.map(facture => ({
-        id: facture.id,
-        numero: facture.numero,
-        client_id: facture.client_id,
-        client_nom: facture.client?.nom || 'Client inconnu',
-        client_ifu: facture.client?.ifu || null,
-        date_emission: facture.date_emission,
-        montant_total: facture.montant_total,
-        mecef_nim: facture.mecef_nim,
-        mecef_code: facture.mecef_code,
-        mecef_qr_code: facture.mecef_qr_code,
-        mecef_counters: facture.mecef_counters,
-        mecef_date_time: facture.mecef_date_time,
-        mecef_normalized_at: facture.mecef_normalized_at,
-      })),
+      factures: documents, // Maintenant contient factures ET avoirs
     });
 
   } catch (error) {

@@ -29,11 +29,11 @@ export default function ConfirmerNormalisationDialog({
   const [error, setError] = React.useState(null);
 
   const confirmMutation = useMutation({
-    mutationFn: async ({ uid, facture_id }) => {
+    mutationFn: async ({ uid, facture_id, mecefData }) => {
       const response = await fetch('/api/mecef/confirmer-normalisation', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ uid, facture_id }),
+        body: JSON.stringify({ uid, facture_id, mecefData }),
       });
       
       if (!response.ok) {
@@ -65,6 +65,7 @@ export default function ConfirmerNormalisationDialog({
     confirmMutation.mutate({
       uid: uid,
       facture_id: facture.id,
+      mecefData: mecefData, // Passer les données de l'ÉTAPE 1
     });
   };
 

@@ -40,6 +40,14 @@ export default function FactureNormaliseePDF({ facture, client, normalisation, c
     ? `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(normalisation.qrCode)}`
     : null;
 
+  // Log pour déboguer les données MeCef
+  React.useEffect(() => {
+    console.log('📊 Données normalisation:', normalisation);
+    console.log('   └─ TVA B (tb):', normalisation?.tb);
+    console.log('   └─ HT B (tab):', normalisation?.tab);
+    console.log('   └─ Total:', normalisation?.total);
+  }, [normalisation]);
+
   // Générer le PDF
   const handleDownloadPDF = async () => {
     if (!factureRef.current) return;
@@ -301,28 +309,85 @@ export default function FactureNormaliseePDF({ facture, client, normalisation, c
             {/* Totaux */}
             <div className="flex justify-end mt-2">
               <div className="w-80 space-y-1 text-xs border-t border-slate-300 pt-2">
-                <div className="flex justify-between">
-                  <span className="font-medium text-slate-700">Sous-total HT:</span>
-                  <span className="font-semibold text-slate-900">
-                    {formatMontant(facture.montant_total)}
-                  </span>
-                </div>
-                {normalisation.vab > 0 && (
-                  <div className="flex justify-between">
-                    <span className="font-medium text-slate-700">TVA ({normalisation.tb}%):</span>
-                    <span className="font-semibold text-slate-900">
-                      {formatMontant(normalisation.vab)}
-                    </span>
-                  </div>
-                )}
-                {normalisation.aib > 0 && (
-                  <div className="flex justify-between">
-                    <span className="font-medium text-slate-700">AIB:</span>
-                    <span className="font-semibold text-slate-900">
-                      {formatMontant(normalisation.aib)}
-                    </span>
-                  </div>
-                )}
+                {/* Sous-total HT - Calculé à partir des données MeCef */}
+                {(() => {
+                  const totalHT = (normalisation?.taa || 0) + (normalisation?.tab || 0) + 
+                                  (normalisation?.tac || 0) + (normalisation?.tad || 0);
+                  const totalTVA = (normalisation?.ta || 0) + (normalisation?.tb || 0) + 
+                                   (normalisation?.tc || 0) + (normalisation?.td || 0);
+                  
+                  return (
+                    <>
+                      {totalHT > 0 && (
+                        <div className="flex justify-between">
+                          <span className="font-medium text-slate-700">Sous-total HT:</span>
+                          <span className="font-semibold text-slate-900">
+                            {formatMontant(totalHT)}
+                          </span>
+                        </div>
+                      )}
+                      
+                      {/* Afficher la TVA groupe A si > 0 */}
+                      {(normalisation?.ta || 0) > 0 && (
+                        <div className="flex justify-between">
+                          <span className="font-medium text-slate-700">TVA Groupe A (0%):</span>
+                          <span className="font-semibold text-slate-900">
+                            {formatMontant(normalisation.ta)}
+                          </span>
+                        </div>
+                      )}
+                      
+                      {/* Afficher la TVA groupe B si > 0 */}
+                      {(normalisation?.tb || 0) > 0 && (
+                        <div className="flex justify-between">
+                          <span className="font-medium text-slate-700">TVA Groupe B (18%):</span>
+                          <span className="font-semibold text-slate-900">
+                            {formatMontant(normalisation.tb)}
+                          </span>
+                        </div>
+                      )}
+                      
+                      {/* Afficher la TVA groupe C si > 0 */}
+                      {(normalisation?.tc || 0) > 0 && (
+                        <div className="flex justify-between">
+                          <span className="font-medium text-slate-700">TVA Groupe C (0%):</span>
+                          <span className="font-semibold text-slate-900">
+                            {formatMontant(normalisation.tc)}
+                          </span>
+                        </div>
+                      )}
+                      
+                      {/* Afficher la TVA groupe D si > 0 */}
+                      {(normalisation?.td || 0) > 0 && (
+                        <div className="flex justify-between">
+                          <span className="font-medium text-slate-700">TVA Groupe D (18%):</span>
+                          <span className="font-semibold text-slate-900">
+                            {formatMontant(normalisation.td)}
+                          </span>
+                        </div>
+                      )}
+                      
+                      {/* AIB */}
+                      {(normalisation?.aib || 0) > 0 && (
+                        <div className="flex justify-between">
+                          <span className="font-medium text-slate-700">AIB:</span>
+                          <span className="font-semibold text-slate-900">
+                            {formatMontant(normalisation.aib)}
+                          </span>
+                        </div>
+                      )}
+                      
+                      {/* Total TVA si > 0 */}
+                      {totalTVA > 0 && (
+                        <div className="flex justify-between font-semibold text-slate-700">
+                          <span>Total TVA:</span>
+                          <span>{formatMontant(totalTVA)}</span>
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
+                
                 <div className="flex justify-between pt-1 border-t border-slate-400">
                   <span className="text-sm font-bold text-slate-900">TOTAL TTC:</span>
                   <span className="text-sm font-bold text-green-700">

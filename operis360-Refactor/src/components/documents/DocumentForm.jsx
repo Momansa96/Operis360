@@ -45,7 +45,21 @@ export default function DocumentForm({ type, onClose, document, isEdit = false }
 
   const { data: produits = [] } = useQuery({
     queryKey: ['produits'],
-    queryFn: () => base44.entities.Produit.list(),
+    queryFn: async () => {
+      // Charger les produits avec leurs groupes de taxe
+      const response = await fetch('/api/produits');
+      if (!response.ok) throw new Error('Erreur chargement produits');
+      return response.json();
+    },
+  });
+
+  const { data: groupesTaxe = [] } = useQuery({
+    queryKey: ['groupes-taxe'],
+    queryFn: async () => {
+      const response = await fetch('/api/groupes-taxe');
+      if (!response.ok) throw new Error('Erreur chargement groupes de taxe');
+      return response.json();
+    },
   });
 
   const { data: config } = useQuery({
@@ -122,6 +136,7 @@ export default function DocumentForm({ type, onClose, document, isEdit = false }
         remise: 0,
         appliquer_tva: false,
         tva: config?.taux_tva_defaut || 18,
+        groupe_taxe_code: null,
         total_ht: 0,
       }]
     });
@@ -136,7 +151,25 @@ export default function DocumentForm({ type, onClose, document, isEdit = false }
       if (produit) {
         newLignes[index].produit_nom = produit.nom;
         newLignes[index].prix_unitaire_ht = produit.prix_vente_ht || 0;
-        newLignes[index].tva = produit.tva || config?.taux_tva_defaut || 18;
+        
+        // Appliquer la TVA du groupe de taxation du produit
+        if (produit.groupe_taxe_id) {
+          const groupeTaxe = groupesTaxe.find(g => g.id === produit.groupe_taxe_id);
+          if (groupeTaxe) {
+            newLignes[index].tva = groupeTaxe.taux;
+            newLignes[index].groupe_taxe_code = groupeTaxe.code;
+            // Cocher automatiquement "Appliquer la TVA" si le taux > 0
+            newLignes[index].appliquer_tva = groupeTaxe.taux > 0;
+            console.log(`✅ TVA ${groupeTaxe.taux}% appliquée depuis groupe ${groupeTaxe.nom} (${groupeTaxe.code})`);
+          } else {
+            newLignes[index].tva = config?.taux_tva_defaut || 18;
+            newLignes[index].appliquer_tva = (config?.taux_tva_defaut || 18) > 0;
+          }
+        } else {
+          // Si pas de groupe de taxe, utiliser la TVA par défaut
+          newLignes[index].tva = config?.taux_tva_defaut || 18;
+          newLignes[index].appliquer_tva = (config?.taux_tva_defaut || 18) > 0;
+        }
       }
     }
 
@@ -196,18 +229,18 @@ export default function DocumentForm({ type, onClose, document, isEdit = false }
   const totals = calculateTotals();
 
   return (
-    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 overflow-y-auto">
-      <Card className="w-full max-w-4xl my-8">
-        <CardHeader>
+    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-2 overflow-y-auto">
+      <Card className="w-full max-w-4xl my-4 max-h-[95vh] flex flex-col">
+        <CardHeader className="py-3 px-4 flex-shrink-0">
           <div className="flex justify-between items-center">
-            <CardTitle>{isEdit ? 'Modifier' : 'Nouveau'} {isDevis ? 'devis' : 'facture'}</CardTitle>
+            <CardTitle className="text-lg">{isEdit ? 'Modifier' : 'Nouveau'} {isDevis ? 'devis' : 'facture'}</CardTitle>
             <Button variant="ghost" size="icon" onClick={onClose}>
               <X className="w-4 h-4" />
             </Button>
           </div>
         </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-6">
+        <CardContent className="flex-1 overflow-y-auto px-4 py-3">
+          <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid md:grid-cols-2 gap-4">
               <div>
                 <Label>Client *</Label>
@@ -250,25 +283,25 @@ export default function DocumentForm({ type, onClose, document, isEdit = false }
             </div>
 
             <div>
-              <div className="flex justify-between items-center mb-4">
-                <Label>Lignes du document *</Label>
+              <div className="flex justify-between items-center mb-2">
+                <Label className="text-sm font-semibold">Lignes du document *</Label>
                 <Button type="button" variant="outline" size="sm" onClick={addLigne}>
-                  <Plus className="w-4 h-4 mr-2" />
-                  Ajouter une ligne
+                  <Plus className="w-3 h-3 mr-1" />
+                  <span className="text-xs">Ajouter</span>
                 </Button>
               </div>
 
-              <div className="space-y-4">
+              <div className="space-y-2 max-h-[40vh] overflow-y-auto pr-1">
                 {formData.lignes.map((ligne, index) => (
-                  <div key={index} className="p-4 bg-slate-50 rounded-lg space-y-3">
-                    <div className="grid md:grid-cols-6 gap-3">
-                      <div className="md:col-span-2">
-                        <Label className="text-xs">Produit *</Label>
+                  <div key={index} className="p-2 bg-slate-50 rounded-lg space-y-2 border border-slate-200">
+                    <div className="grid grid-cols-12 gap-2 text-xs">
+                      <div className="col-span-3">
+                        <Label className="text-[10px]">Produit *</Label>
                         <Select
                           value={ligne.produit_id}
                           onValueChange={(value) => updateLigne(index, 'produit_id', value)}
                         >
-                          <SelectTrigger>
+                          <SelectTrigger className="h-8 text-xs">
                             <SelectValue placeholder="Sélectionner" />
                           </SelectTrigger>
                           <SelectContent>
@@ -281,30 +314,32 @@ export default function DocumentForm({ type, onClose, document, isEdit = false }
                         </Select>
                       </div>
 
-                      <div>
-                        <Label className="text-xs">Quantité *</Label>
+                      <div className="col-span-2">
+                        <Label className="text-[10px]">Qté *</Label>
                         <Input
                           type="number"
                           value={ligne.quantite}
                           onChange={(e) => updateLigne(index, 'quantite', e.target.value)}
                           min="0"
                           step="0.01"
+                          className="h-8 text-xs"
                         />
                       </div>
 
-                      <div>
-                        <Label className="text-xs">Prix unit. HT *</Label>
+                      <div className="col-span-2">
+                        <Label className="text-[10px]">P.U. HT *</Label>
                         <Input
                           type="number"
                           value={ligne.prix_unitaire_ht}
                           onChange={(e) => updateLigne(index, 'prix_unitaire_ht', e.target.value)}
                           min="0"
                           step="0.01"
+                          className="h-8 text-xs"
                         />
                       </div>
 
-                      <div>
-                        <Label className="text-xs">Remise (%)</Label>
+                      <div className="col-span-2">
+                        <Label className="text-[10px]">Rem. %</Label>
                         <Input
                           type="number"
                           value={ligne.remise || 0}
@@ -313,36 +348,44 @@ export default function DocumentForm({ type, onClose, document, isEdit = false }
                           max="100"
                           step="0.01"
                           placeholder="0"
+                          className="h-8 text-xs"
                         />
                       </div>
 
-                      <div className="md:col-span-2">
-                        <Label className="text-xs">Total HT</Label>
+                      <div className="col-span-3">
+                        <Label className="text-[10px]">Total HT</Label>
                         <Input
                           type="number"
                           value={ligne.total_ht.toFixed(2)}
                           disabled
-                          className="font-semibold bg-white"
+                          className="h-8 text-xs font-semibold bg-white"
                         />
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between border-t pt-3">
-                      <div className="flex items-center gap-3">
-                        <div className="flex items-center space-x-2">
+                    <div className="flex items-center justify-between border-t pt-2">
+                      <div className="flex items-center gap-2">
+                        <div className="flex items-center space-x-1">
                           <Checkbox
                             id={`tva-${index}`}
                             checked={ligne.appliquer_tva || false}
                             onCheckedChange={(checked) => updateLigne(index, 'appliquer_tva', checked)}
+                            className="h-3 w-3"
                           />
-                          <Label htmlFor={`tva-${index}`} className="text-sm font-normal cursor-pointer">
-                            Appliquer la TVA
+                          <Label htmlFor={`tva-${index}`} className="text-[10px] font-normal cursor-pointer whitespace-nowrap">
+                            TVA
                           </Label>
                         </div>
 
                         {ligne.appliquer_tva && (
-                          <div className="flex items-center gap-2">
-                            <Label className="text-xs whitespace-nowrap">Taux TVA (%):</Label>
+                          <div className="flex items-center gap-1">
+                            <Label className="text-[10px] whitespace-nowrap">
+                              {ligne.groupe_taxe_code && (
+                                <span className="font-semibold text-green-600">
+                                  ({ligne.groupe_taxe_code})
+                                </span>
+                              )}
+                            </Label>
                             <Input
                               type="number"
                               value={ligne.tva || 0}
@@ -351,62 +394,62 @@ export default function DocumentForm({ type, onClose, document, isEdit = false }
                               max="100"
                               step="0.01"
                               placeholder="18"
-                              className="w-20"
+                              className="w-12 h-6 text-[10px] px-1"
                             />
+                            <span className="text-[10px]">%</span>
                           </div>
                         )}
                       </div>
 
-                      <div className="flex justify-end">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => removeLigne(index)}
-                        >
-                          <Trash2 className="w-4 h-4 mr-2" />
-                          Supprimer
-                        </Button>
-                      </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => removeLigne(index)}
+                        className="h-6 px-2"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </Button>
                     </div>
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="bg-slate-50 p-4 rounded-lg space-y-2">
-              <div className="flex justify-between text-sm">
+            <div className="bg-slate-50 p-3 rounded-lg space-y-1 border border-slate-200">
+              <div className="flex justify-between text-xs">
                 <span>Total HT:</span>
                 <span className="font-semibold">{totals.montant_ht.toFixed(2)} FCFA</span>
               </div>
-              <div className="flex justify-between text-sm">
+              <div className="flex justify-between text-xs">
                 <span>TVA:</span>
                 <span className="font-semibold">{totals.montant_tva.toFixed(2)} FCFA</span>
               </div>
-              <div className="flex justify-between text-lg font-bold border-t pt-2">
+              <div className="flex justify-between text-sm font-bold border-t pt-1">
                 <span>Total TTC:</span>
                 <span>{totals.montant_ttc.toFixed(2)} FCFA</span>
               </div>
             </div>
 
             <div>
-              <Label>Notes</Label>
+              <Label className="text-sm">Notes</Label>
               <Textarea
                 value={formData.notes}
                 onChange={(e) => setFormData({...formData, notes: e.target.value})}
-                rows={3}
+                rows={2}
                 placeholder="Notes ou conditions particulières..."
+                className="text-xs"
               />
             </div>
 
-            <div className="flex justify-end gap-3">
-              <Button type="button" variant="outline" onClick={onClose}>
+            <div className="flex justify-end gap-2 pt-2 border-t sticky bottom-0 bg-white">
+              <Button type="button" variant="outline" onClick={onClose} size="sm">
                 Annuler
               </Button>
-              <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending}>
+              <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending} size="sm">
                 {isEdit
                   ? (updateMutation.isPending ? 'Modification...' : 'Modifier')
-                  : (createMutation.isPending ? 'Création...' : `Créer le ${isDevis ? 'devis' : 'la facture'}`)}
+                  : (createMutation.isPending ? 'Création...' : `Créer`)}
               </Button>
             </div>
           </form>

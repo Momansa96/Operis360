@@ -267,7 +267,7 @@ export default function Documents() {
                                 Paiement
                               </Button>
                             )}
-                            {facture.statut === 'Payée' && !facture.mecef_nim && (
+                            {facture.statut === 'Payée' && !facture.mecef_nim && configEntreprise?.[0]?.pays === 'Bénin' && (
                               <Button
                                 variant="default"
                                 size="sm"

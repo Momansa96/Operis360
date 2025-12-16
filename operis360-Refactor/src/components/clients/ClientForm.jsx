@@ -12,6 +12,8 @@ export default function ClientForm({ client, onSubmit, onCancel, isProcessing })
     nom: '',
     prenom: '',
     telephone: '',
+    email: '',
+    adresse: '',
     ville: '',
     pays: 'Bénin',
     type_client: 'Particulier',
@@ -91,6 +93,29 @@ export default function ClientForm({ client, onSubmit, onCancel, isProcessing })
               />
             </div>
             <div>
+              <Label htmlFor="email">Email</Label>
+              <Input
+                id="email"
+                type="email"
+                value={formData.email}
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                placeholder="exemple@email.com"
+              />
+            </div>
+          </div>
+
+          <div>
+            <Label htmlFor="adresse">Adresse</Label>
+            <Input
+              id="adresse"
+              value={formData.adresse}
+              onChange={(e) => setFormData({ ...formData, adresse: e.target.value })}
+              placeholder="Rue, quartier, etc."
+            />
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-4">
+            <div>
               <Label htmlFor="ville">Ville</Label>
               <Input
                 id="ville"
@@ -98,15 +123,14 @@ export default function ClientForm({ client, onSubmit, onCancel, isProcessing })
                 onChange={(e) => setFormData({ ...formData, ville: e.target.value })}
               />
             </div>
-          </div>
-
-          <div>
-            <Label htmlFor="pays">Pays</Label>
-            <Input
-              id="pays"
-              value={formData.pays}
-              onChange={(e) => setFormData({ ...formData, pays: e.target.value })}
-            />
+            <div>
+              <Label htmlFor="pays">Pays</Label>
+              <Input
+                id="pays"
+                value={formData.pays}
+                onChange={(e) => setFormData({ ...formData, pays: e.target.value })}
+              />
+            </div>
           </div>
 
           {formData.type_client === 'Entreprise' && (

@@ -16,12 +16,20 @@ import {
   DollarSign,
   Eye,
   Filter,
-  FileSpreadsheet
+  FileSpreadsheet,
+  Loader2,
+  FileX,
+  Trash2
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { formatCurrency, useAppConfig } from '../components/utils/CurrencyFormatter';
 import { toast } from 'sonner';
+import FactureNormaliseePDF from '../components/factures/FactureNormaliseePDF';
+import NormaliserAvoirDialog from '../components/avoirs/NormaliserAvoirDialog';
+import ConfirmerAvoirDialog from '../components/avoirs/ConfirmerAvoirDialog';
+import AvoirPDF from '../components/avoirs/AvoirPDF';
+import SupprimerMecefDialog from '../components/mecef/SupprimerMecefDialog';
 
 export default function HistoriqueMeCef() {
   const { isDarkMode } = useTheme();
@@ -30,6 +38,17 @@ export default function HistoriqueMeCef() {
 
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedPeriod, setSelectedPeriod] = useState('all'); // all, month, week
+  const [afficherFactureNormalisee, setAfficherFactureNormalisee] = useState(null);
+  const [loadingFactureId, setLoadingFactureId] = useState(null);
+  const [loadingAvoirFactureId, setLoadingAvoirFactureId] = useState(null);
+  const [afficherAvoir, setAfficherAvoir] = useState(null); // { avoir, facture, client }
+  
+  // États pour la création d'avoir normalisé (2 étapes)
+  const [normaliserAvoir, setNormaliserAvoir] = useState(null); // Étape 1
+  const [confirmerAvoir, setConfirmerAvoir] = useState(null); // Étape 2
+
+  // État pour la suppression
+  const [supprimerDocument, setSupprimerDocument] = useState(null); // { document, type: 'facture' | 'avoir' }
 
   // Charger les données de l'historique
   const { data, isLoading, error } = useQuery({
@@ -41,20 +60,47 @@ export default function HistoriqueMeCef() {
     },
   });
 
-  // Filtrer les factures selon la recherche et la période
+  // Charger la configuration de l'entreprise
+  const { data: configEntreprise } = useQuery({
+    queryKey: ['configuration'],
+    queryFn: async () => {
+      const response = await fetch('/api/configuration');
+      if (!response.ok) throw new Error('Erreur chargement configuration');
+      return response.json();
+    },
+  });
+
+  // Filtrer les documents (factures et avoirs) selon la recherche et la période
   const facturesFiltrees = React.useMemo(() => {
     if (!data?.factures) return [];
     
     let filtered = data.factures;
 
-    // Filtre par recherche (NIM, numéro, client)
+    // Filtre par recherche (NIM, numéro, client, motif)
     if (searchTerm) {
       const term = searchTerm.toLowerCase();
-      filtered = filtered.filter(f => 
-        f.mecef_nim?.toLowerCase().includes(term) ||
-        f.numero?.toLowerCase().includes(term) ||
-        f.client_nom?.toLowerCase().includes(term)
-      );
+      filtered = filtered.filter(doc => {
+        // Recherche commune
+        const matchBase = 
+          doc.numero?.toLowerCase().includes(term) ||
+          doc.client_nom?.toLowerCase().includes(term);
+        
+        // Recherche spécifique aux factures
+        if (doc.type === 'facture') {
+          return matchBase || doc.mecef_nim?.toLowerCase().includes(term);
+        }
+        
+        // Recherche spécifique aux avoirs
+        if (doc.type === 'avoir') {
+          return matchBase || 
+            doc.motif?.toLowerCase().includes(term) ||
+            doc.facture_numero?.toLowerCase().includes(term) ||
+            doc.mecef_nim?.toLowerCase().includes(term) ||
+            doc.facture_mecef_nim?.toLowerCase().includes(term);
+        }
+        
+        return matchBase;
+      });
     }
 
     // Filtre par période
@@ -79,21 +125,24 @@ export default function HistoriqueMeCef() {
   // Export Excel (simple CSV)
   const handleExportExcel = () => {
     if (!facturesFiltrees.length) {
-      toast.error('Aucune facture à exporter');
+      toast.error('Aucun document à exporter');
       return;
     }
 
-    const headers = ['N° Facture', 'NIM', 'Client', 'IFU Client', 'Date Émission', 'Date Normalisation', 'Montant', 'Code MeCef'];
-    const rows = facturesFiltrees.map(f => [
-      f.numero,
-      f.mecef_nim || '',
-      f.client_nom,
-      f.client_ifu || '',
-      f.date_emission ? format(new Date(f.date_emission), 'dd/MM/yyyy') : '',
-      f.mecef_normalized_at ? format(new Date(f.mecef_normalized_at), 'dd/MM/yyyy HH:mm') : '',
-      f.montant_total,
-      f.mecef_code || '',
-    ]);
+    const headers = ['Type', 'N° Document', 'NIM / Référence', 'Client', 'IFU Client', 'Date', 'Montant', 'Code MeCef / Motif'];
+    const rows = facturesFiltrees.map(doc => {
+      const isAvoir = doc.type === 'avoir';
+      return [
+        isAvoir ? 'AVOIR' : 'FACTURE',
+        doc.numero,
+        isAvoir ? (doc.facture_mecef_nim || '') : (doc.mecef_nim || ''),
+        doc.client_nom,
+        doc.client_ifu || '',
+        doc.date_emission ? format(new Date(doc.date_emission), 'dd/MM/yyyy') : '',
+        doc.montant_total,
+        isAvoir ? (doc.motif || '') : (doc.mecef_code || ''),
+      ];
+    });
 
     const csv = [headers, ...rows].map(row => row.join(';')).join('\n');
     const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
@@ -137,7 +186,7 @@ export default function HistoriqueMeCef() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className={`text-3xl font-bold ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
-              📊 Historique MeCef
+              Historique MeCef
             </h1>
             <p className={`text-sm mt-1 ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>
               Factures normalisées par la DGI Bénin
@@ -160,11 +209,16 @@ export default function HistoriqueMeCef() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className={`text-sm font-medium ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>
-                    Total Normalisées
+                    Documents Normalisés
                   </p>
                   <p className={`text-3xl font-bold mt-2 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
                     {stats.total || 0}
                   </p>
+                  {stats.totalAvoirs > 0 && (
+                    <p className={`text-xs mt-1 ${isDarkMode ? 'text-slate-500' : 'text-slate-500'}`}>
+                      dont {stats.totalAvoirs} avoir{stats.totalAvoirs > 1 ? 's' : ''}
+                    </p>
+                  )}
                 </div>
                 <div className="h-12 w-12 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
                   <FileText className="w-6 h-6 text-green-600 dark:text-green-400" />
@@ -236,7 +290,7 @@ export default function HistoriqueMeCef() {
           <CardHeader>
             <div className="flex items-center justify-between">
               <CardTitle className={isDarkMode ? 'text-white' : 'text-slate-900'}>
-                Liste des factures normalisées ({facturesFiltrees.length})
+                Documents normalisés ({facturesFiltrees.length})
               </CardTitle>
             </div>
             
@@ -246,7 +300,7 @@ export default function HistoriqueMeCef() {
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <Input
                   type="text"
-                  placeholder="Rechercher par NIM, n° facture ou client..."
+                  placeholder="Rechercher par NIM, n° document, client ou motif..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="pl-10"
@@ -284,10 +338,10 @@ export default function HistoriqueMeCef() {
               <div className="text-center py-12">
                 <FileText className="w-16 h-16 mx-auto text-slate-300 dark:text-slate-600 mb-4" />
                 <p className={`text-lg font-medium ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>
-                  Aucune facture normalisée trouvée
+                  Aucun document trouvé
                 </p>
                 <p className={`text-sm mt-2 ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-                  {searchTerm ? 'Essayez de modifier votre recherche' : 'Normalisez votre première facture !'}
+                  {searchTerm ? 'Essayez de modifier votre recherche' : 'Normalisez votre première facture pour commencer !'}
                 </p>
               </div>
             ) : (
@@ -330,53 +384,265 @@ export default function HistoriqueMeCef() {
                     </tr>
                   </thead>
                   <tbody>
-                    {facturesFiltrees.map((facture) => (
-                      <tr 
-                        key={facture.id}
-                        className={`border-b transition-colors ${
-                          isDarkMode 
-                            ? 'border-slate-700 hover:bg-slate-700/50' 
-                            : 'border-slate-100 hover:bg-slate-50'
-                        }`}
-                      >
-                        <td className={`py-3 px-4 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
-                          <span className="font-semibold">{facture.numero}</span>
-                        </td>
-                        <td className="py-3 px-4">
-                          <code className={`text-xs font-mono px-2 py-1 rounded ${
-                            isDarkMode ? 'bg-green-900/30 text-green-400' : 'bg-green-100 text-green-700'
+                    {facturesFiltrees.map((document) => {
+                      const isAvoir = document.type === 'avoir';
+                      return (
+                        <tr 
+                          key={`${document.type}-${document.id}`}
+                          className={`border-b transition-colors ${
+                            isDarkMode 
+                              ? 'border-slate-700 hover:bg-slate-700/50' 
+                              : 'border-slate-100 hover:bg-slate-50'
+                          }`}
+                        >
+                          <td className={`py-3 px-4 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
+                            <div className="flex items-center gap-2">
+                              <span className="font-semibold">{document.numero}</span>
+                              {isAvoir && (
+                                <Badge variant="outline" className="text-xs bg-orange-100 text-orange-700 border-orange-300 dark:bg-orange-900/30 dark:text-orange-400">
+                                  AVOIR
+                                </Badge>
+                              )}
+                              {!isAvoir && document.has_avoir && (
+                                <Badge variant="outline" className="text-xs bg-blue-100 text-blue-700 border-blue-300 dark:bg-blue-900/30 dark:text-blue-400">
+                                  AVOIR CRÉÉ
+                                </Badge>
+                              )}
+                            </div>
+                            {isAvoir && document.facture_numero && (
+                              <div className="text-xs text-slate-500 mt-1">
+                                Facture: {document.facture_numero}
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-3 px-4">
+                            {isAvoir ? (
+                              document.mecef_nim ? (
+                                <code className={`text-xs font-mono px-2 py-1 rounded ${
+                                  isDarkMode ? 'bg-orange-900/30 text-orange-400' : 'bg-orange-100 text-orange-700'
+                                }`}>
+                                  {document.mecef_nim}
+                                </code>
+                              ) : (
+                                <span className="text-xs text-slate-400">-</span>
+                              )
+                            ) : (
+                              <code className={`text-xs font-mono px-2 py-1 rounded ${
+                                isDarkMode ? 'bg-green-900/30 text-green-400' : 'bg-green-100 text-green-700'
+                              }`}>
+                                {document.mecef_nim}
+                              </code>
+                            )}
+                          </td>
+                          <td className={`py-3 px-4 ${isDarkMode ? 'text-slate-300' : 'text-slate-700'}`}>
+                            {document.client_nom}
+                            {isAvoir && document.motif && (
+                              <div className="text-xs text-slate-500 mt-1 line-clamp-1" title={document.motif}>
+                                {document.motif}
+                              </div>
+                            )}
+                          </td>
+                          <td className={`py-3 px-4 text-sm ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>
+                            {document.mecef_normalized_at 
+                              ? format(new Date(document.mecef_normalized_at), 'dd/MM/yyyy HH:mm', { locale: fr })
+                              : '-'
+                            }
+                          </td>
+                          <td className={`py-3 px-4 text-right font-semibold ${
+                            isAvoir 
+                              ? 'text-orange-600 dark:text-orange-400' 
+                              : (isDarkMode ? 'text-white' : 'text-slate-900')
                           }`}>
-                            {facture.mecef_nim}
-                          </code>
-                        </td>
-                        <td className={`py-3 px-4 ${isDarkMode ? 'text-slate-300' : 'text-slate-700'}`}>
-                          {facture.client_nom}
-                        </td>
-                        <td className={`py-3 px-4 text-sm ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>
-                          {facture.mecef_normalized_at 
-                            ? format(new Date(facture.mecef_normalized_at), 'dd/MM/yyyy HH:mm', { locale: fr })
-                            : '-'
-                          }
-                        </td>
-                        <td className={`py-3 px-4 text-right font-semibold ${
-                          isDarkMode ? 'text-white' : 'text-slate-900'
-                        }`}>
-                          {formatMontant(facture.montant_total)}
-                        </td>
-                        <td className="py-3 px-4 text-center">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              // TODO: Ouvrir le dialog de facture normalisée
-                              toast.info('Fonctionnalité à venir');
-                            }}
-                          >
-                            <Eye className="w-4 h-4" />
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
+                            {formatMontant(document.montant_total)}
+                          </td>
+                          <td className="py-3 px-4">
+                            <div className="flex items-center justify-center gap-2">
+                              {/* Voir facture - seulement pour les factures */}
+                              {!isAvoir && (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={loadingFactureId === document.id}
+                                  onClick={async () => {
+                                    try {
+                                      setLoadingFactureId(document.id);
+                                      
+                                      // Charger la facture complète avec le client
+                                      const response = await fetch(`/api/factures/${document.id}`);
+                                      if (response.ok) {
+                                        const factureComplete = await response.json();
+                                        
+                                        // Parser les données MeCef complètes depuis mecef_response_json
+                                        let mecefData = {};
+                                        console.log('🔍 mecef_response_json brut:', factureComplete.mecef_response_json);
+                                        
+                                        if (factureComplete.mecef_response_json) {
+                                          try {
+                                            mecefData = typeof factureComplete.mecef_response_json === 'string'
+                                              ? JSON.parse(factureComplete.mecef_response_json)
+                                              : factureComplete.mecef_response_json;
+                                            console.log('✅ mecefData parsé:', mecefData);
+                                            console.log('   └─ TVA B (tb):', mecefData.tb);
+                                            console.log('   └─ HT B (tab):', mecefData.tab);
+                                            console.log('   └─ Total:', mecefData.total);
+                                          } catch (e) {
+                                            console.error('❌ Erreur parsing mecef_response_json:', e);
+                                          }
+                                        } else {
+                                          console.warn('⚠️ mecef_response_json est vide ou null');
+                                        }
+                                        
+                                        const normalisationData = {
+                                          nim: factureComplete.mecef_nim,
+                                          codeMECeFDGI: factureComplete.mecef_code,
+                                          qrCode: factureComplete.mecef_qr_code,
+                                          counters: factureComplete.mecef_counters,
+                                          dateTime: factureComplete.mecef_date_time,
+                                          // Ajouter toutes les données MeCef pour les calculs de TVA
+                                          ...mecefData,
+                                        };
+                                        
+                                        console.log('📊 Objet normalisation final:', normalisationData);
+                                        
+                                        setAfficherFactureNormalisee({
+                                          facture: factureComplete,
+                                          client: factureComplete.client,
+                                          normalisation: normalisationData,
+                                        });
+                                      } else {
+                                        toast.error('Erreur lors du chargement de la facture');
+                                      }
+                                    } catch (error) {
+                                      console.error('Erreur:', error);
+                                      toast.error('Erreur lors du chargement de la facture');
+                                    } finally {
+                                      setLoadingFactureId(null);
+                                    }
+                                  }}
+                                  title="Voir la facture normalisée"
+                                >
+                                  {loadingFactureId === document.id ? (
+                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                  ) : (
+                                    <Eye className="w-4 h-4" />
+                                  )}
+                                </Button>
+                              )}
+
+                              {/* Créer un avoir - seulement pour les factures sans avoir */}
+                              {!isAvoir && !document.has_avoir && (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={loadingAvoirFactureId === document.id}
+                                  onClick={async () => {
+                                    try {
+                                      setLoadingAvoirFactureId(document.id);
+                                      
+                                      // Charger la facture complète avec le client
+                                      const response = await fetch(`/api/factures/${document.id}`);
+                                      
+                                      if (!response.ok) {
+                                        throw new Error(`Erreur HTTP: ${response.status}`);
+                                      }
+                                      
+                                      const factureComplete = await response.json();
+                                      
+                                      // Vérifier que la facture a un client
+                                      if (!factureComplete.client) {
+                                        toast.error('Le client de la facture est introuvable');
+                                        return;
+                                      }
+                                      
+                                      console.log('Facture chargée:', factureComplete);
+                                      
+                                      setNormaliserAvoir({
+                                        facture: factureComplete,
+                                        client: factureComplete.client,
+                                      });
+                                      
+                                    } catch (error) {
+                                      console.error('Erreur chargement facture:', error);
+                                      toast.error('Erreur lors du chargement de la facture');
+                                    } finally {
+                                      setLoadingAvoirFactureId(null);
+                                    }
+                                  }}
+                                  title="Créer un avoir"
+                                  className="text-orange-600 hover:text-orange-700 hover:bg-orange-50 dark:hover:bg-orange-900/20"
+                                >
+                                  {loadingAvoirFactureId === document.id ? (
+                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                  ) : (
+                                    <FileX className="w-4 h-4" />
+                                  )}
+                                </Button>
+                              )}
+
+                              {/* Voir avoir - pour les avoirs */}
+                              {isAvoir && (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={loadingFactureId === document.id}
+                                  onClick={async () => {
+                                    try {
+                                      setLoadingFactureId(document.id);
+                                      
+                                      // Charger l'avoir complet avec le client et la facture
+                                      const response = await fetch(`/api/avoirs/${document.id}`);
+                                      if (response.ok) {
+                                        const avoirComplet = await response.json();
+                                        
+                                        setAfficherAvoir({
+                                          avoir: avoirComplet,
+                                          facture: avoirComplet.facture,
+                                          client: avoirComplet.client,
+                                        });
+                                      } else {
+                                        toast.error('Erreur lors du chargement de l\'avoir');
+                                      }
+                                    } catch (error) {
+                                      console.error('Erreur:', error);
+                                      toast.error('Erreur lors du chargement de l\'avoir');
+                                    } finally {
+                                      setLoadingFactureId(null);
+                                    }
+                                  }}
+                                  title="Voir l'avoir"
+                                  className="text-orange-600 hover:text-orange-700 hover:bg-orange-50 dark:hover:bg-orange-900/20"
+                                >
+                                  {loadingFactureId === document.id ? (
+                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                  ) : (
+                                    <Eye className="w-4 h-4" />
+                                  )}
+                                </Button>
+                              )}
+
+                              {/* Supprimer - pour tous les documents */}
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => {
+                                  setSupprimerDocument({
+                                    document: {
+                                      ...document,
+                                      has_avoir: !isAvoir && document.has_avoir,
+                                    },
+                                    type: isAvoir ? 'avoir' : 'facture',
+                                  });
+                                }}
+                                title={isAvoir ? 'Supprimer la normalisation MeCef de l\'avoir' : 'Supprimer la normalisation MeCef de la facture'}
+                                className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -385,6 +651,75 @@ export default function HistoriqueMeCef() {
         </Card>
 
       </div>
+
+      {/* Dialog de facture normalisée */}
+      {afficherFactureNormalisee && (
+        <FactureNormaliseePDF
+          facture={afficherFactureNormalisee.facture}
+          client={afficherFactureNormalisee.client}
+          normalisation={afficherFactureNormalisee.normalisation}
+          config_entreprise={configEntreprise?.[0]}
+          onClose={() => setAfficherFactureNormalisee(null)}
+        />
+      )}
+
+      {/* Étape 1 : Normaliser l'avoir avec MeCef */}
+      {normaliserAvoir && (
+        <NormaliserAvoirDialog
+          facture={normaliserAvoir.facture}
+          client={normaliserAvoir.client}
+          onClose={() => setNormaliserAvoir(null)}
+          onConfirmationNeeded={(data) => {
+            setConfirmerAvoir(data);
+            setNormaliserAvoir(null);
+          }}
+        />
+      )}
+
+      {/* Étape 2 : Confirmer et créer l'avoir */}
+      {confirmerAvoir && (
+        <ConfirmerAvoirDialog
+          facture={confirmerAvoir.facture}
+          client={confirmerAvoir.client}
+          uid={confirmerAvoir.uid}
+          mecefData={confirmerAvoir.mecefData}
+          avoirData={confirmerAvoir.avoirData}
+          onClose={() => setConfirmerAvoir(null)}
+          onSuccess={(data) => {
+            setConfirmerAvoir(null);
+            // Afficher l'avoir créé
+            setAfficherAvoir({
+              avoir: data.avoir,
+              facture: data.avoir.facture,
+              client: data.avoir.client,
+              configEntreprise: null, // Sera chargé si nécessaire
+            });
+          }}
+        />
+      )}
+
+      {/* Dialog d'affichage d'avoir */}
+      {afficherAvoir && (
+        <AvoirPDF
+          avoir={afficherAvoir.avoir}
+          facture={afficherAvoir.facture}
+          client={afficherAvoir.client}
+          config_entreprise={configEntreprise?.[0]}
+          onClose={() => setAfficherAvoir(null)}
+        />
+      )}
+
+      {/* Dialog de suppression */}
+      <SupprimerMecefDialog
+        open={!!supprimerDocument}
+        onClose={() => setSupprimerDocument(null)}
+        document={supprimerDocument?.document}
+        type={supprimerDocument?.type}
+        onSuccess={() => {
+          // Le queryClient.invalidateQueries est déjà géré dans le dialog
+          setSupprimerDocument(null);
+        }}
+      />
     </div>
   );
 }

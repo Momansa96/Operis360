@@ -53,7 +53,7 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json();
-    const { facture_id } = body;
+    const { facture_id, client_ifu } = body;
 
     if (!facture_id) {
       return NextResponse.json(
@@ -81,6 +81,20 @@ export async function POST(request: Request) {
     if (!configData.api_key || !configData.ifu) {
       return NextResponse.json(
         { error: 'Configuration MeCef incomplète (API KEY ou IFU manquant)' },
+        { status: 400 }
+      );
+    }
+
+    // 1.5. Vérifier que l'entreprise est au Bénin
+    const entrepriseConfig = await prisma.configuration.findFirst({
+      where: {
+        created_by: session.user.id,
+      },
+    });
+
+    if (!entrepriseConfig || entrepriseConfig.pays !== 'Bénin') {
+      return NextResponse.json(
+        { error: 'La normalisation MeCef est uniquement disponible pour les entreprises situées au Bénin.' },
         { status: 400 }
       );
     }
@@ -159,18 +173,6 @@ export async function POST(request: Request) {
     const mecefItems = items.map((item: any) => {
       const produit = item.produit_id ? produitsMap.get(item.produit_id) : null;
       
-      // Prix unitaire (arrondi)
-      const prix = Math.round(
-        parseFloat(
-          item.prix_unitaire_ht || 
-          item.prix || 
-          item.prix_unitaire || 
-          item.prixUnitaire || 
-          item.prix_vente || 
-          0
-        )
-      );
-      
       // Quantité
       const quantite = parseFloat(
         item.quantite || 
@@ -178,6 +180,30 @@ export async function POST(request: Request) {
         item.qte || 
         1
       );
+      
+      // Prix unitaire TTC (arrondi) - MeCef attend le prix TTC
+      let prixUnitaireTTC = 0;
+      
+      if (item.montant_ttc) {
+        // Si on a le montant TTC, on calcule le prix unitaire TTC
+        prixUnitaireTTC = Math.round(parseFloat(item.montant_ttc) / quantite);
+      } else {
+        // Sinon, on utilise le prix unitaire HT disponible
+        const prixUnitaireHT = parseFloat(
+          item.prix_unitaire_ht ||  // ← Champ principal dans les factures
+          item.prix_unitaire || 
+          item.prix || 
+          item.prixUnitaire || 
+          item.prix_vente || 
+          0
+        );
+        
+        // Si on a un taux de TVA et qu'il est appliqué, on calcule le TTC
+        const tauxTVA = (item.appliquer_tva ? item.tva : 0) || produit?.tva || 0;
+        prixUnitaireTTC = Math.round(prixUnitaireHT * (1 + tauxTVA / 100));
+        
+        console.log(`[ITEM] ${item.designation || item.nom}: P.U. HT=${prixUnitaireHT}, TVA=${tauxTVA}%, P.U. TTC=${prixUnitaireTTC}`);
+      }
       
       // Groupe de taxe (A, B, C, D, E, F)
       let taxGroup = 'B'; // Par défaut: Groupe B (TVA 18%)
@@ -190,8 +216,8 @@ export async function POST(request: Request) {
       }
       
       return {
-        name: item.produit_nom || item.nom || item.name || item.designation || 'Produit',
-        price: prix,
+        name: item.designation || item.nom || item.libelle || item.produit_nom || 'Article',
+        price: prixUnitaireTTC,
         quantity: quantite,
         taxGroup: taxGroup,
       };
@@ -220,7 +246,7 @@ export async function POST(request: Request) {
       items: mecefItems,
       client: {
         contact: facture.client?.telephone || '',
-        ifu: facture.client?.ifu || '',
+        ifu: client_ifu || facture.client?.ifu || '', // Utiliser l'IFU fourni en priorité
         name: facture.client?.nom || 'Client',
         address: facture.client?.adresse || '',
       },
@@ -285,7 +311,21 @@ export async function POST(request: Request) {
       );
     }
 
-    // 11. Retourner le UID et les détails pour la confirmation (Étape 2)
+    // 11. Mettre à jour l'IFU du client si fourni et différent
+    if (client_ifu && facture.client && client_ifu !== facture.client.ifu) {
+      try {
+        await prisma.client.update({
+          where: { id: facture.client.id },
+          data: { ifu: client_ifu },
+        });
+        console.log(`✅ IFU du client ${facture.client.nom} mis à jour: ${client_ifu}`);
+      } catch (error) {
+        console.error('⚠️ Erreur lors de la mise à jour de l\'IFU du client:', error);
+        // Ne pas bloquer le processus si la mise à jour échoue
+      }
+    }
+
+    // 12. Retourner le UID et les détails pour la confirmation (Étape 2)
     // NE PAS enregistrer dans la BD pour l'instant !
     return NextResponse.json({
       success: true,

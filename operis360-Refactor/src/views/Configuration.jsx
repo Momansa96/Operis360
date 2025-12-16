@@ -81,6 +81,18 @@ export default function Configuration() {
 
   const config = configs[0] || {};
 
+  // Groupes de taxe
+  const { data: groupesTaxe = [], isLoading: loadingTaxes } = useQuery({
+    queryKey: ['groupes-taxe', user?.id],
+    queryFn: async () => {
+      const response = await fetch('/api/groupes-taxe');
+      if (!response.ok) throw new Error('Erreur lors du chargement des groupes de taxe');
+      return response.json();
+    },
+    enabled: !!user?.id,
+    initialData: [],
+  });
+
   const [formData, setFormData] = useState({
     nom_commerce: '',
     devise: 'XOF',
@@ -299,15 +311,6 @@ export default function Configuration() {
     taux: '',
     description: '',
     actif: true,
-  });
-
-  const { data: groupesTaxe = [], isLoading: loadingTaxes } = useQuery({
-    queryKey: ['groupes-taxe'],
-    queryFn: async () => {
-      const response = await fetch('/api/groupes-taxe');
-      if (!response.ok) throw new Error('Erreur lors du chargement');
-      return response.json();
-    },
   });
 
   const createTaxeMutation = useMutation({
@@ -670,16 +673,34 @@ export default function Configuration() {
                     </div>
                     <div>
                       <Label htmlFor="tva_defaut">TVA par défaut (%)</Label>
-                      <Input
-                        id="tva_defaut"
-                        type="number"
-                        min="0"
-                        max="100"
-                        step="0.1"
-                        value={formData.tva_defaut}
-                        onChange={(e) => setFormData({ ...formData, tva_defaut: parseFloat(e.target.value) || 18 })}
-                        className={isDarkMode ? 'bg-slate-700 border-slate-600' : ''}
-                      />
+                      <Select
+                        value={formData.tva_defaut?.toString()}
+                        onValueChange={(value) => setFormData({ ...formData, tva_defaut: parseFloat(value) })}
+                      >
+                        <SelectTrigger className={isDarkMode ? 'bg-slate-700 border-slate-600' : ''}>
+                          <SelectValue placeholder="Sélectionnez un groupe de taxe" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {groupesTaxe.length === 0 ? (
+                            <SelectItem value="18" disabled>
+                              Aucun groupe de taxe configuré
+                            </SelectItem>
+                          ) : (
+                            groupesTaxe
+                              .filter(g => g.actif !== false)
+                              .map((groupe) => (
+                                <SelectItem key={groupe.id} value={groupe.taux.toString()}>
+                                  {groupe.nom} - {groupe.taux}% ({groupe.code})
+                                </SelectItem>
+                              ))
+                          )}
+                        </SelectContent>
+                      </Select>
+                      {groupesTaxe.length === 0 && (
+                        <p className="text-xs text-slate-500 mt-1">
+                          Aucun groupe de taxe configuré. Veuillez en créer un dans l'onglet "Groupes de Taxe".
+                        </p>
+                      )}
                     </div>
                   </div>
 

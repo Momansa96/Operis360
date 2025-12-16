@@ -16,7 +16,7 @@ export async function PUT(request: Request) {
     }
 
     const body = await request.json();
-    const { uid, facture_id } = body;
+    const { uid, facture_id, mecefData } = body;
 
     if (!uid || !facture_id) {
       return NextResponse.json(
@@ -24,6 +24,8 @@ export async function PUT(request: Request) {
         { status: 400 }
       );
     }
+
+    console.log('📦 mecefData reçu (ÉTAPE 1):', mecefData);
 
     // 1. Récupérer la configuration MeCef
     const mecefConfig = await prisma.configuration.findFirst({
@@ -44,6 +46,20 @@ export async function PUT(request: Request) {
     if (!configData.api_key) {
       return NextResponse.json(
         { error: 'API KEY MeCef manquante' },
+        { status: 400 }
+      );
+    }
+
+    // 1.5. Vérifier que l'entreprise est au Bénin
+    const entrepriseConfig = await prisma.configuration.findFirst({
+      where: {
+        created_by: session.user.id,
+      },
+    });
+
+    if (!entrepriseConfig || entrepriseConfig.pays !== 'Bénin') {
+      return NextResponse.json(
+        { error: 'La normalisation MeCef est uniquement disponible pour les entreprises situées au Bénin.' },
         { status: 400 }
       );
     }
@@ -109,6 +125,13 @@ export async function PUT(request: Request) {
     const confirmResult = await mecefResponse.json();
     console.log('✅ [ÉTAPE 2] Confirmation MeCef réussie:', confirmResult);
 
+    // Combiner les données de l'ÉTAPE 1 (mecefData) et de l'ÉTAPE 2 (confirmResult)
+    const combinedData = {
+      ...mecefData, // Données de calcul de taxes (ta, tb, taa, tab, total, etc.)
+      ...confirmResult, // Données de confirmation (nim, codeMECeFDGI, qrCode, counters, dateTime)
+    };
+    console.log('🔗 Données combinées (ÉTAPE 1 + ÉTAPE 2):', combinedData);
+
     // 5. Vérifier si MeCef retourne une erreur (même avec status 200)
     if (confirmResult.errorCode || confirmResult.errorDesc) {
       const errorMessage = confirmResult.errorDesc 
@@ -147,7 +170,7 @@ export async function PUT(request: Request) {
       }
     }
 
-    // 7. Enregistrer les données MeCef dans la facture
+    // 7. Enregistrer les données MeCef dans la facture (avec données combinées)
     const updatedFacture = await prisma.facture.update({
       where: { id: facture_id },
       data: {
@@ -158,7 +181,7 @@ export async function PUT(request: Request) {
         mecef_counters: confirmResult.counters || null,
         mecef_date_time: confirmResult.dateTime || null,
         mecef_normalized_at: new Date(),
-        mecef_response_json: JSON.stringify(confirmResult),
+        mecef_response_json: JSON.stringify(combinedData), // ✨ Sauvegarder les données combinées
       },
     });
 
