@@ -20,6 +20,7 @@ export async function GET(
       include: {
         fournisseur_prefere: true,
         categorie_produit: true,
+        groupe_taxe: true,
         variantes: true,
         prix_fournisseurs: {
           include: {
@@ -71,6 +72,16 @@ export async function PUT(
       }
     }
 
+    // Normaliser groupe_taxe_id : convertir '', 'none' en null
+    let groupeTaxeId = undefined;
+    if (body.groupe_taxe_id !== undefined) {
+      if (body.groupe_taxe_id === '' || body.groupe_taxe_id === 'none') {
+        groupeTaxeId = null;
+      } else {
+        groupeTaxeId = body.groupe_taxe_id;
+      }
+    }
+
     const data = await prisma.produit.update({
       where: { id },
       data: {
@@ -93,10 +104,12 @@ export async function PUT(
         code_barres: body.code_barres !== undefined ? (body.code_barres || null) : undefined,
         sku: body.sku !== undefined ? (body.sku || null) : undefined,
         fournisseur_prefere_id: body.fournisseur_prefere_id !== undefined ? (body.fournisseur_prefere_id || null) : undefined,
+        groupe_taxe_id: groupeTaxeId,
       },
       include: {
         fournisseur_prefere: true,
         categorie_produit: true,
+        groupe_taxe: true,
         variantes: true,
         prix_fournisseurs: {
           include: {

@@ -83,11 +83,13 @@ model Client {
   email        String?
   telephone    String?
   adresse      String?
+  ifu          String?   // Identifiant Fiscal Unique (pour MeCef)
   created_by   String
   created_date DateTime  @default(now())
   updated_at   DateTime  @updatedAt
   devis        Devis[]
   factures     Facture[]
+  avoirs       Avoir[]
 
   @@index([created_by])
   @@index([nom])
@@ -115,11 +117,13 @@ model Produit {
   code_barres           String?          @unique
   sku                   String?          @unique
   fournisseur_prefere_id String?
+  groupe_taxe_id        String?
   mouvements            MouvementStock[]
   variantes             VarianteProduit[]
   prix_fournisseurs     PrixFournisseur[]
   fournisseur_prefere   Fournisseur?     @relation("FournisseurPrefere", fields: [fournisseur_prefere_id], references: [id])
   categorie_produit     CategorieProduit? @relation(fields: [categorie_id], references: [id])
+  groupe_taxe           GroupeTaxe?      @relation(fields: [groupe_taxe_id], references: [id])
 
   @@index([created_by])
   @@index([nom])
@@ -156,27 +160,80 @@ model Fournisseur {
 }
 
 model Facture {
-  id            String     @id @default(cuid())
-  numero        String     @unique
-  client_id     String
-  date_emission DateTime
-  date_echeance DateTime?
-  montant_total Float
-  montant_paye  Float?     @default(0)
-  statut        String     @default("Non payée") // "Non payée" | "Payée partiellement" | "Payée" | "En retard"
-  notes         String?
-  items         String
-  created_by    String
-  created_date  DateTime   @default(now())
-  updated_at    DateTime   @updatedAt
-  client        Client     @relation(fields: [client_id], references: [id], onDelete: Cascade)
-  paiements     Paiement[]
-  devis         Devis?     @relation("DevisToFacture") // Lien inverse vers le devis source
+  id                     String     @id @default(cuid())
+  numero                 String     @unique
+  client_id              String
+  date_emission          DateTime
+  date_echeance          DateTime?
+  montant_total          Float
+  montant_paye           Float?     @default(0)
+  statut                 String     @default("Non payée") // "Non payée" | "Payée partiellement" | "Payée" | "En retard"
+  notes                  String?
+  items                  String
+  created_by             String
+  created_date           DateTime   @default(now())
+  updated_at             DateTime   @updatedAt
+  
+  // Normalisation MeCef (DGI Bénin)
+  mecef_uid              String?    // UUID retourné par MeCef lors de l'envoi initial
+  mecef_nim              String?    // Numéro d'Identification MeCef (ex: IN01000005) - peut se répéter
+  mecef_code             String?    @unique // Code MECeF DGI (ex: X537-E4DB-AJUU-HHXN-FWIS-FEKJ) - UNIQUE par transaction
+  mecef_qr_code          String?    // Données du QR code (ex: F;IN01000005;X537E4DBAJUUHHXNFWISFEKJ;...)
+  mecef_counters         String?    // Compteur MeCef (ex: 64/64 FV)
+  mecef_date_time        String?    // Date/heure de normalisation (format: dd/MM/yyyy HH:mm:ss)
+  mecef_normalized_at    DateTime?  // Timestamp de la normalisation
+  mecef_response_json    String?    // JSON complet de la réponse MeCef (pour historique)
+  
+  client                 Client     @relation(fields: [client_id], references: [id], onDelete: Cascade)
+  paiements              Paiement[]
+  devis                  Devis?     @relation("DevisToFacture") // Lien inverse vers le devis source
+  avoirs                 Avoir[]    // Avoirs créés à partir de cette facture
 
   @@index([client_id])
   @@index([created_by])
   @@index([numero])
   @@index([statut])
+  @@index([mecef_nim])
+  @@index([mecef_code])
+  @@index([mecef_normalized_at])
+}
+
+model Avoir {
+  id                     String    @id @default(cuid())
+  numero                 String    @unique
+  facture_id             String    // Facture d'origine
+  client_id              String
+  date_emission          DateTime  @default(now())
+  montant_total          Float
+  motif                  String?   // Raison de l'avoir (erreur, retour, remise, etc.)
+  items                  String    // JSON des articles avec montants à créditer
+  statut                 String    @default("Émis") // "Émis" | "Utilisé" | "Annulé"
+  notes                  String?
+  created_by             String
+  created_date           DateTime  @default(now())
+  updated_at             DateTime  @updatedAt
+  
+  // Normalisation MeCef (DGI Bénin) - Propre à l'avoir
+  mecef_uid              String?    // UUID retourné par MeCef lors de l'envoi initial
+  mecef_nim              String?    // Numéro d'Identification MeCef de l'avoir
+  mecef_code             String?    @unique // Code MECeF DGI de l'avoir - UNIQUE par transaction
+  mecef_qr_code          String?    // Données du QR code de l'avoir
+  mecef_counters         String?    // Compteur MeCef de l'avoir
+  mecef_date_time        String?    // Date/heure de normalisation de l'avoir
+  mecef_normalized_at    DateTime?  // Timestamp de la normalisation de l'avoir
+  mecef_response_json    String?    // JSON complet de la réponse MeCef
+  
+  facture                Facture   @relation(fields: [facture_id], references: [id], onDelete: Cascade)
+  client                 Client    @relation(fields: [client_id], references: [id], onDelete: Cascade)
+  
+  @@index([facture_id])
+  @@index([client_id])
+  @@index([created_by])
+  @@index([numero])
+  @@index([statut])
+  @@index([mecef_nim])
+  @@index([mecef_code])
+  @@index([mecef_normalized_at])
 }
 
 model Devis {
@@ -327,6 +384,7 @@ model PaiementFournisseur {
 model Configuration {
   id                 String   @id @default(cuid())
   cle                String   @unique
+  nom_commerce       String?
   nom_entreprise     String?
   email              String?
   telephone          String?
@@ -334,15 +392,35 @@ model Configuration {
   pays               String?
   logo_url           String?
   devise             String?  @default("FCFA")
+  symbole_devise     String?  @default("FCFA")
+  tva_defaut         Float?   @default(18)
   tva                Float?   @default(0)
   rccm               String?
   ifu                String?
   seuil_alerte_stock Int?     @default(5)
+  donnees_json       String?  // Pour stocker des configurations JSON (ex: MeCef)
   created_by         String
   created_date       DateTime @default(now())
   updated_at         DateTime @updatedAt
 
   @@index([cle])
+}
+
+model GroupeTaxe {
+  id          String    @id @default(cuid())
+  code        String
+  nom         String
+  taux        Float
+  description String?
+  actif       Boolean   @default(true)
+  created_by  String
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+  produits    Produit[]
+
+  @@unique([code, created_by])
+  @@index([created_by])
+  @@index([actif])
 }
 
 model Emprunt {

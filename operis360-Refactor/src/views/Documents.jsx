@@ -19,6 +19,9 @@ import DeleteConfirmModal from "../components/documents/DeleteConfirmModal";
 import ConvertToFactureDialog from "../components/documents/ConvertToFactureDialog";
 import EnregistrerPaiementDialog from "../components/factures/EnregistrerPaiementDialog";
 import HistoriquePaiements from "../components/factures/HistoriquePaiements";
+import NormaliserFactureDialog from "../components/factures/NormaliserFactureDialog";
+import ConfirmerNormalisationDialog from "../components/factures/ConfirmerNormalisationDialog";
+import FactureNormaliseePDF from "../components/factures/FactureNormaliseePDF";
 import { toast } from "sonner";
 
 
@@ -41,6 +44,9 @@ export default function Documents() {
   const [convertDevis, setConvertDevis] = useState(null);
   const [paiementFacture, setPaiementFacture] = useState(null);
   const [historiqueFacture, setHistoriqueFacture] = useState(null);
+  const [normaliserFacture, setNormaliserFacture] = useState(null);
+  const [confirmerNormalisation, setConfirmerNormalisation] = useState(null);
+  const [afficherFactureNormalisee, setAfficherFactureNormalisee] = useState(null);
 
   const { data: devis = [], isLoading: loadingDevis } = useQuery({
     queryKey: ['devis'],
@@ -55,6 +61,15 @@ export default function Documents() {
   const { data: clients = [] } = useQuery({
     queryKey: ['clients'],
     queryFn: () => base44.entities.Client.list(),
+  });
+
+  const { data: configEntreprise } = useQuery({
+    queryKey: ['configuration'],
+    queryFn: async () => {
+      const response = await fetch('/api/configuration');
+      if (!response.ok) throw new Error('Erreur chargement configuration');
+      return response.json();
+    },
   });
 
   const deleteMutation = useMutation({
@@ -212,6 +227,11 @@ export default function Documents() {
                                   📄 {facture.devis.numero}
                                 </Badge>
                               )}
+                              {facture.mecef_nim && (
+                                <Badge className="text-xs bg-green-600 text-white hover:bg-green-700">
+                                  ✓ Normalisée MeCef
+                                </Badge>
+                              )}
                             </div>
                             <div className="text-sm text-slate-600">
                               <p>Client: {client?.nom || 'Client inconnu'}</p>
@@ -245,6 +265,57 @@ export default function Documents() {
                               >
                                 <DollarSign className="w-4 h-4 mr-2" />
                                 Paiement
+                              </Button>
+                            )}
+                            {facture.statut === 'Payée' && !facture.mecef_nim && configEntreprise?.[0]?.pays === 'Bénin' && (
+                              <Button
+                                variant="default"
+                                size="sm"
+                                onClick={() => setNormaliserFacture(facture)}
+                                className="bg-gradient-to-r from-green-600 to-green-500 hover:from-green-700 hover:to-green-600"
+                              >
+                                <FileText className="w-4 h-4 mr-2" />
+                                Normaliser cette facture
+                              </Button>
+                            )}
+                            {facture.mecef_nim && (
+                              <Button
+                                variant="default"
+                                size="sm"
+                                onClick={async () => {
+                                  // Charger la facture complète avec le client
+                                  const response = await fetch(`/api/factures/${facture.id}`);
+                                  if (response.ok) {
+                                    const factureComplete = await response.json();
+                                    
+                                    // Parser la réponse MeCef si disponible
+                                    let mecefResponse = {};
+                                    if (factureComplete.mecef_response_json) {
+                                      try {
+                                        mecefResponse = JSON.parse(factureComplete.mecef_response_json);
+                                      } catch (e) {
+                                        console.error('Erreur parsing mecef_response_json:', e);
+                                      }
+                                    }
+                                    
+                                    setAfficherFactureNormalisee({
+                                      facture: factureComplete,
+                                      client: factureComplete.client,
+                                      normalisation: {
+                                        nim: factureComplete.mecef_nim,
+                                        codeMECeFDGI: factureComplete.mecef_code,
+                                        qrCode: factureComplete.mecef_qr_code,
+                                        counters: factureComplete.mecef_counters,
+                                        dateTime: factureComplete.mecef_date_time,
+                                        ...mecefResponse,
+                                      },
+                                    });
+                                  }
+                                }}
+                                className="bg-gradient-to-r from-green-600 to-green-500 hover:from-green-700 hover:to-green-600"
+                              >
+                                <FileText className="w-4 h-4 mr-2" />
+                                Voir facture normalisée
                               </Button>
                             )}
                             {hasPaiements && (
@@ -481,6 +552,65 @@ export default function Documents() {
         <HistoriquePaiements
           facture={historiqueFacture}
           onClose={() => setHistoriqueFacture(null)}
+        />
+      )}
+
+      {normaliserFacture && (
+        <NormaliserFactureDialog
+          facture={normaliserFacture}
+          client={clients.find(c => c.id === normaliserFacture.client_id)}
+          onClose={() => setNormaliserFacture(null)}
+          onConfirmationNeeded={(data) => {
+            setConfirmerNormalisation({
+              facture: normaliserFacture,
+              client: clients.find(c => c.id === normaliserFacture.client_id),
+              uid: data.uid,
+              mecefData: data.mecefData,
+            });
+            setNormaliserFacture(null);
+          }}
+        />
+      )}
+
+      {confirmerNormalisation && (
+        <ConfirmerNormalisationDialog
+          facture={confirmerNormalisation.facture}
+          client={confirmerNormalisation.client}
+          uid={confirmerNormalisation.uid}
+          mecefData={confirmerNormalisation.mecefData}
+          onClose={() => setConfirmerNormalisation(null)}
+          onSuccess={async (data) => {
+            setConfirmerNormalisation(null);
+            
+            // Recharger la facture avec les données MeCef mises à jour
+            const factureResponse = await fetch(`/api/factures/${data.facture_id}`);
+            if (factureResponse.ok) {
+              const factureComplete = await factureResponse.json();
+              
+              setAfficherFactureNormalisee({
+                facture: factureComplete,
+                client: confirmerNormalisation.client,
+                normalisation: {
+                  nim: data.nim,
+                  codeMECeFDGI: data.codeMECeFDGI,
+                  qrCode: data.qrCode,
+                  counters: data.counters,
+                  dateTime: data.dateTime,
+                  ...confirmerNormalisation.mecefData,
+                },
+              });
+            }
+          }}
+        />
+      )}
+
+      {afficherFactureNormalisee && (
+        <FactureNormaliseePDF
+          facture={afficherFactureNormalisee.facture}
+          client={afficherFactureNormalisee.client}
+          normalisation={afficherFactureNormalisee.normalisation}
+          config_entreprise={configEntreprise?.[0]}
+          onClose={() => setAfficherFactureNormalisee(null)}
         />
       )}
     </div>

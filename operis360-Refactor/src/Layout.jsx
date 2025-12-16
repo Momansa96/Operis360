@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createPageUrl } from "@/utils";
 import { useSession, signOut } from "next-auth/react";
 import { useTheme } from "@/contexts/ThemeContext";
-import { LayoutDashboard, FileText, ShoppingCart, Users as UsersIcon, Package, FileText as FileTextIcon, CreditCard, Truck, ShoppingBag, DollarSign, PieChart, Settings, TrendingDown, LogOut, User, Shield, Landmark, Upload, Tag, Share2, Receipt, UserCog } from "lucide-react";
+import { LayoutDashboard, FileText, ShoppingCart, Users as UsersIcon, Package, FileText as FileTextIcon, CreditCard, Truck, ShoppingBag, DollarSign, PieChart, Settings, TrendingDown, LogOut, User, Shield, Landmark, Upload, Tag, Share2, Receipt, UserCog, History } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -124,6 +124,11 @@ const NAVIGATION_ITEMS = [
         title: "Configuration",
         url: createPageUrl("Configuration"),
         icon: Settings,
+      },
+      {
+        title: "Historique MeCef",
+        url: createPageUrl("HistoriqueMeCef"),
+        icon: History,
       },
       {
         title: "Historique paiements",

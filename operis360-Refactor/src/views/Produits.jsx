@@ -50,6 +50,17 @@ export default function Produits() {
     enabled: !!user?.id,
   });
 
+  // Récupérer les groupes de taxe pour le formulaire produit
+  const { data: groupesTaxe = [] } = useQuery({
+    queryKey: ['groupes-taxe'],
+    queryFn: async () => {
+      const response = await fetch('/api/groupes-taxe');
+      if (!response.ok) throw new Error('Failed to fetch groupes taxe');
+      return response.json();
+    },
+    enabled: !!user?.id,
+  });
+
   const createMutation = useMutation({
     mutationFn: async (data) => {
       console.log("📤 Création du produit avec les données :", data);
@@ -225,6 +236,7 @@ export default function Produits() {
           <ProduitForm
             produit={editingProduit}
             fournisseurs={fournisseurs}
+            groupesTaxe={groupesTaxe}
             onSubmit={handleSubmit}
             onCancel={() => {
               setShowForm(false);

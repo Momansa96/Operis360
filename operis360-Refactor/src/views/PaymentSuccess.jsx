@@ -210,8 +210,8 @@ export default function PaymentSuccess() {
             </div>
             {isActive && (
               <>
-                <Sparkles className="w-8 h-8 text-yellow-400 absolute top-0 right-1/3 animate-bounce" />
-                <Sparkles className="w-6 h-6 text-purple-400 absolute bottom-0 left-1/3 animate-pulse" />
+            <Sparkles className="w-8 h-8 text-yellow-400 absolute top-0 right-1/3 animate-bounce" />
+            <Sparkles className="w-6 h-6 text-purple-400 absolute bottom-0 left-1/3 animate-pulse" />
               </>
             )}
           </div>
