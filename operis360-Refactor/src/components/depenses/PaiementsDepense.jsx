@@ -1,11 +1,12 @@
-import React, { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import React, { useState, useEffect } from 'react';
+import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { DollarSign, Plus, Calendar, CreditCard, CheckCircle2, AlertCircle } from 'lucide-react';
@@ -13,19 +14,57 @@ import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { fetchWithCsrf } from "@/lib/fetch-with-csrf";
 import { toast } from "sonner";
+import { useSession } from "next-auth/react";
 
-const MODES_PAIEMENT = ["Espèces", "Carte", "Virement", "Chèque", "Mobile Money"];
+const MODES_PAIEMENT = ["Virement", "Chèque", "Carte bancaire", "Espèces", "Mobile Money"];
 
 export default function PaiementsDepense({ depense, open, onClose, formatMontant }) {
   const queryClient = useQueryClient();
+  const { data: session } = useSession();
+  const user = session?.user;
+  
   const [showForm, setShowForm] = useState(false);
   const [formData, setFormData] = useState({
     montant: '',
-    mode_paiement: 'Espèces',
+    mode_paiement: 'Virement',
+    compte_id: '',
     date_paiement: new Date().toISOString().split('T')[0],
     reference: '',
     notes: ''
   });
+
+  // Récupérer les comptes bancaires
+  const { data: comptesBancaires = [] } = useQuery({
+    queryKey: ['comptes-bancaires', user?.id],
+    queryFn: async () => {
+      if (!user?.id) return [];
+      const response = await fetch('/api/comptes-bancaires');
+      if (!response.ok) return [];
+      return response.json();
+    },
+    enabled: !!user?.id,
+  });
+
+  // Filtrer les comptes actifs
+  const comptesActifs = comptesBancaires.filter(c => c.actif);
+
+  // Vérifier si le mode nécessite la sélection d'un compte bancaire
+  const needsBankAccount = ['Virement', 'Chèque', 'Carte bancaire', 'Carte'].includes(formData.mode_paiement);
+
+  // Présélectionner le compte principal
+  useEffect(() => {
+    if (needsBankAccount && !formData.compte_id && comptesActifs.length > 0) {
+      const comptePrincipal = comptesActifs.find(c => c.est_principal);
+      if (comptePrincipal) {
+        setFormData(prev => ({ ...prev, compte_id: comptePrincipal.id }));
+      } else {
+        setFormData(prev => ({ ...prev, compte_id: comptesActifs[0].id }));
+      }
+    }
+    if (!needsBankAccount && formData.compte_id) {
+      setFormData(prev => ({ ...prev, compte_id: '' }));
+    }
+  }, [formData.mode_paiement, needsBankAccount, comptesActifs.length]);
 
   // Calculs
   const montantPaye = depense?.paiements?.reduce((sum, p) => sum + p.montant, 0) || 0;
@@ -47,10 +86,12 @@ export default function PaiementsDepense({ depense, open, onClose, formatMontant
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['depenses'] });
+      queryClient.invalidateQueries({ queryKey: ['comptes-bancaires'] });
       toast.success('Paiement enregistré avec succès');
       setFormData({
         montant: '',
-        mode_paiement: 'Espèces',
+        mode_paiement: 'Virement',
+        compte_id: '',
         date_paiement: new Date().toISOString().split('T')[0],
         reference: '',
         notes: ''
@@ -75,13 +116,38 @@ export default function PaiementsDepense({ depense, open, onClose, formatMontant
       return;
     }
 
-    createPaiementMutation.mutate({
+    // Validation du compte bancaire si nécessaire
+    if (needsBankAccount && !formData.compte_id) {
+      toast.error("Veuillez sélectionner un compte bancaire");
+      return;
+    }
+
+    // Vérification du solde si un compte bancaire est sélectionné
+    if (formData.compte_id) {
+      const compteSelectionne = comptesActifs.find(c => c.id === formData.compte_id);
+      if (compteSelectionne) {
+        const montantPaiement = parseFloat(formData.montant);
+        if (compteSelectionne.solde_actuel < montantPaiement) {
+          toast.error(`Solde insuffisant ! Le compte "${compteSelectionne.nom}" a un solde de ${compteSelectionne.solde_actuel.toLocaleString()} FCFA`);
+          return;
+        }
+      }
+    }
+
+    const payload = {
       montant: parseFloat(formData.montant),
       mode_paiement: formData.mode_paiement,
       date_paiement: formData.date_paiement,
       reference: formData.reference || null,
       notes: formData.notes || null,
-    });
+    };
+
+    // Ajouter compte_id si nécessaire
+    if (formData.compte_id) {
+      payload.compte_id = formData.compte_id;
+    }
+
+    createPaiementMutation.mutate(payload);
   };
 
   const getStatutBadge = (statut) => {
@@ -252,23 +318,94 @@ export default function PaiementsDepense({ depense, open, onClose, formatMontant
                     </div>
                   </div>
 
-                  <div className="grid md:grid-cols-2 gap-4">
+                  <div>
+                    <Label>Mode de paiement *</Label>
+                    <Select
+                      value={formData.mode_paiement}
+                      onValueChange={(value) => setFormData({ ...formData, mode_paiement: value })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {MODES_PAIEMENT.map(mode => (
+                          <SelectItem key={mode} value={mode}>{mode}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Sélection du compte bancaire (si Virement/Chèque/Carte) */}
+                  {needsBankAccount && (
                     <div>
-                      <Label>Mode de paiement *</Label>
+                      <Label>Compte bancaire *</Label>
                       <Select
-                        value={formData.mode_paiement}
-                        onValueChange={(value) => setFormData({ ...formData, mode_paiement: value })}
+                        value={formData.compte_id}
+                        onValueChange={(value) => setFormData({...formData, compte_id: value})}
                       >
                         <SelectTrigger>
-                          <SelectValue />
+                          <SelectValue placeholder="Sélectionner un compte" />
                         </SelectTrigger>
                         <SelectContent>
-                          {MODES_PAIEMENT.map(mode => (
-                            <SelectItem key={mode} value={mode}>{mode}</SelectItem>
-                          ))}
+                          {comptesActifs.length === 0 ? (
+                            <div className="p-2 text-sm text-muted-foreground text-center">
+                              Aucun compte bancaire actif
+                            </div>
+                          ) : (
+                            comptesActifs.map((compte) => (
+                              <SelectItem key={compte.id} value={compte.id}>
+                                <div className="flex justify-between items-center w-full">
+                                  <span className="font-medium">{compte.nom}</span>
+                                  <span className={`text-xs ml-4 ${
+                                    compte.solde_actuel >= 0 ? 'text-green-600' : 'text-red-600'
+                                  }`}>
+                                    {compte.solde_actuel.toLocaleString()} FCFA
+                                  </span>
+                                </div>
+                              </SelectItem>
+                            ))
+                          )}
                         </SelectContent>
                       </Select>
+                      {formData.compte_id && (() => {
+                        const compteSelectionne = comptesActifs.find(c => c.id === formData.compte_id);
+                        const montantPaiement = parseFloat(formData.montant) || 0;
+                        const soldeApres = compteSelectionne ? compteSelectionne.solde_actuel - montantPaiement : 0;
+                        const soldeInsuffisant = compteSelectionne && compteSelectionne.solde_actuel < montantPaiement;
+
+                        return (
+                          <div className="mt-2">
+                            {soldeInsuffisant && montantPaiement > 0 && (
+                              <Alert variant="destructive" className="mb-2">
+                                <AlertCircle className="h-4 w-4" />
+                                <AlertDescription>
+                                  Solde insuffisant ! Le solde actuel est de {compteSelectionne.solde_actuel.toLocaleString()} FCFA
+                                </AlertDescription>
+                              </Alert>
+                            )}
+                            {!soldeInsuffisant && montantPaiement > 0 && (
+                              <p className="text-xs text-muted-foreground">
+                                Solde après paiement : {soldeApres.toLocaleString()} FCFA
+                              </p>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </div>
+                  )}
+
+                  {!needsBankAccount && (
+                    <Alert>
+                      <AlertCircle className="h-4 w-4" />
+                      <AlertDescription>
+                        Le montant sera déduit automatiquement du compte approprié ({
+                          formData.mode_paiement === 'Espèces' ? 'Caisse' : 'Mobile Money'
+                        })
+                      </AlertDescription>
+                    </Alert>
+                  )}
+
+                  <div className="grid md:grid-cols-2 gap-4">
                     <div>
                       <Label>Référence</Label>
                       <Input

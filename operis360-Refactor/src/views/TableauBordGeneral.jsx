@@ -74,6 +74,50 @@ export default function TableauBordGeneral() {
     enabled: !!user?.id,
   });
 
+  const { data: comptesBancaires = [] } = useQuery({
+    queryKey: ['comptes-bancaires', user?.id],
+    queryFn: async () => {
+      if (!user?.id) return [];
+      const response = await fetch('/api/comptes-bancaires');
+      if (!response.ok) return [];
+      return response.json();
+    },
+    enabled: !!user?.id,
+  });
+
+  const { data: paiementsClients = [] } = useQuery({
+    queryKey: ['paiements', user?.id],
+    queryFn: async () => {
+      if (!user?.id) return [];
+      const response = await fetch('/api/paiements');
+      if (!response.ok) return [];
+      return response.json();
+    },
+    enabled: !!user?.id,
+  });
+
+  const { data: paiementsFournisseurs = [] } = useQuery({
+    queryKey: ['paiements_fournisseurs', user?.id],
+    queryFn: async () => {
+      if (!user?.id) return [];
+      const response = await fetch('/api/paiements-fournisseur');
+      if (!response.ok) return [];
+      return response.json();
+    },
+    enabled: !!user?.id,
+  });
+
+  const { data: transactionsBancaires = [] } = useQuery({
+    queryKey: ['transactions-bancaires', user?.id],
+    queryFn: async () => {
+      if (!user?.id) return [];
+      const response = await fetch('/api/transactions-bancaires');
+      if (!response.ok) return [];
+      return response.json();
+    },
+    enabled: !!user?.id,
+  });
+
   const stats = useMemo(() => {
     const now = new Date();
 
@@ -107,19 +151,63 @@ export default function TableauBordGeneral() {
       return sum;
     }, 0);
 
-    // Calcul trésorerie (Recettes - Décaissements)
+    // Calcul trésorerie EXACTEMENT comme la page Trésorerie
+    // 1. Entrées = Paiements clients (API) + Emprunts
+    const totalPaiementsClients = paiementsClients.reduce((sum, p) => sum + (p.montant || 0), 0);
+    const totalEmprunts = emprunts.reduce((sum, e) => sum + (e.montant_initial || 0), 0);
+    const totalEntrees = totalPaiementsClients + totalEmprunts;
+
+    // 2. Sorties = Paiements fournisseurs + Paiements dépenses + Remboursements emprunts
+    const paiementsDepensesSimples = depenses.flatMap(d => d.paiements || []);
+    
+    // Extraire tous les remboursements d'emprunts
+    const remboursementsEmprunts = emprunts.flatMap(emprunt => {
+      let paiements = [];
+      if (emprunt.paiements) {
+        if (typeof emprunt.paiements === 'string') {
+          try {
+            paiements = JSON.parse(emprunt.paiements);
+          } catch (e) {
+            console.error('Erreur parsing paiements emprunt:', e);
+            paiements = [];
+          }
+        } else if (Array.isArray(emprunt.paiements)) {
+          paiements = emprunt.paiements;
+        }
+      }
+      return paiements.filter(p => p.montant && p.montant > 0);
+    });
+    
+    const toutesLesSorties = [...paiementsFournisseurs, ...paiementsDepensesSimples, ...remboursementsEmprunts];
+    const totalSorties = toutesLesSorties.reduce((sum, p) => sum + (p.montant || 0), 0);
+    
+    // 3. Solde initial de tous les comptes bancaires actifs
+    const soldeInitialComptes = comptesBancaires.reduce((sum, c) =>
+      c.actif ? sum + (c.solde_initial || 0) : sum, 0
+    );
+    
+    // 4. Solde trésorerie = Solde initial + Entrées - Sorties (EXACTEMENT comme Trésorerie)
+    const solde_tresorerie = soldeInitialComptes + totalEntrees - totalSorties;
+    
+    // Variables pour compatibilité avec le reste du code
     const total_achats = achats.reduce((sum, a) => sum + (a.montant_total || 0), 0);
-    const total_paye_fournisseurs = achats.reduce((sum, a) => sum + (a.montant_paye || 0), 0);
+    const total_paye_fournisseurs = paiementsFournisseurs.reduce((sum, p) => sum + (p.montant || 0), 0);
+    const montant_paye_depenses = paiementsDepensesSimples.reduce((sum, p) => sum + (p.montant || 0), 0);
+    const recettes = totalEntrees;
+    const depenses_decaissees = totalSorties;
 
-    // Pour la trésorerie, on compte ce qui a été payé
-    const montant_paye_depenses = depenses.reduce((sum, d) => {
-      const totalPaye = d.paiements?.reduce((s, p) => s + (p.montant || 0), 0) || 0;
-      return sum + totalPaye;
-    }, 0);
-
-    const recettes = ca_paye;
-    const depenses_decaissees = total_paye_fournisseurs + montant_paye_depenses;
-    const solde_tresorerie = recettes - depenses_decaissees;
+    // Log pour vérification
+    console.log('📊 Dashboard Standard - Calcul Trésorerie:', {
+      soldeInitialComptes,
+      totalEntrees: { paiementsClients: totalPaiementsClients, emprunts: totalEmprunts, total: totalEntrees },
+      totalSorties: { 
+        paiementsFournisseurs: total_paye_fournisseurs,
+        paiementsDepenses: montant_paye_depenses,
+        remboursementsEmprunts: remboursementsEmprunts.reduce((s, p) => s + (p.montant || 0), 0),
+        total: totalSorties
+      },
+      solde_tresorerie
+    });
 
     // Résultat Net = CA - (Dépenses + Intérêts emprunts)
     const resultat_net_global = ca_total - (total_depenses + total_interets);
@@ -188,6 +276,7 @@ export default function TableauBordGeneral() {
       total_achats,
       total_depenses,
       total_interets,
+      totalEntrees, // Ajouter totalEntrees pour cohérence avec Tresorerie.jsx
       solde_tresorerie,
       resultat_net_global,
       taux_marge_global,
@@ -208,7 +297,7 @@ export default function TableauBordGeneral() {
       montant_creances,
       montant_dettes
     };
-  }, [factures, achats, depenses, clients, fournisseurs, produits, emprunts, periodFilter, user]);
+  }, [factures, achats, depenses, clients, fournisseurs, produits, emprunts, comptesBancaires, paiementsClients, paiementsFournisseurs, transactionsBancaires, periodFilter, user]);
 
   const getPeriodLabel = () => {
     switch (periodFilter) {

@@ -2,38 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { auth } from '@/lib/auth';
 
-// Fonction utilitaire pour recalculer le statut de paiement
-async function updateStatutPaiement(depenseId: string) {
-  const depense = await prisma.depense.findUnique({
-    where: { id: depenseId },
-    include: { paiements: true }
-  });
-
-  if (!depense) return;
-
-  const montantPaye = depense.paiements.reduce((sum, p) => sum + p.montant, 0);
-  const montantTotal = depense.montant;
-
-  let statut: string;
-  if (montantPaye >= montantTotal) {
-    statut = "Payé";
-  } else if (montantPaye > 0) {
-    statut = "Partiellement payé";
-  } else {
-    // Vérifier si en retard
-    if (depense.date_echeance && new Date(depense.date_echeance) < new Date()) {
-      statut = "En retard";
-    } else {
-      statut = "Non payé";
-    }
-  }
-
-  await prisma.depense.update({
-    where: { id: depenseId },
-    data: { statut_paiement: statut }
-  });
-}
-
 // GET /api/depenses/[id]/paiements - Liste les paiements d'une dépense
 export async function GET(
   request: NextRequest,
@@ -169,10 +137,31 @@ export async function POST(
         console.log(`✅ Solde compte bancaire mis à jour après paiement dépense: ${compteBancaire.nom} - Nouveau solde: ${compteBancaire.solde_actuel - parseFloat(body.montant)} FCFA`);
       }
 
-      // 5. Recalculer et mettre à jour le statut
-      await updateStatutPaiement(id);
+      // 5. Calculer le nouveau statut directement (sans requête supplémentaire)
+      const nouveauMontantPaye = montantPaye + parseFloat(body.montant);
+      const montantTotal = depense.montant;
 
-      // 6. Récupérer la dépense mise à jour
+      let nouveauStatut: string;
+      if (nouveauMontantPaye >= montantTotal) {
+        nouveauStatut = "Payé";
+      } else if (nouveauMontantPaye > 0) {
+        nouveauStatut = "Partiellement payé";
+      } else {
+        // Vérifier si en retard
+        if (depense.date_echeance && new Date(depense.date_echeance) < new Date()) {
+          nouveauStatut = "En retard";
+        } else {
+          nouveauStatut = "Non payé";
+        }
+      }
+
+      // 6. Mettre à jour le statut de la dépense
+      await tx.depense.update({
+        where: { id },
+        data: { statut_paiement: nouveauStatut }
+      });
+
+      // 7. Récupérer la dépense mise à jour
       const depenseUpdated = await tx.depense.findUnique({
         where: { id },
         include: {
@@ -183,6 +172,8 @@ export async function POST(
       });
 
       return { paiement, depense: depenseUpdated };
+    }, {
+      timeout: 10000 // Augmenter le timeout à 10 secondes
     });
 
     return NextResponse.json(result, { status: 201 });

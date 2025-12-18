@@ -101,7 +101,7 @@ export default function RadialGoalWidgetLight({
                 transition={{ delay: 0.5 }}
                 className="text-3xl font-bold text-slate-800"
               >
-                {Math.round(percentage)}%
+                {Math.round(percentage) || 0}%
               </motion.span>
               <span className="text-xs text-slate-600">atteint</span>
             </div>

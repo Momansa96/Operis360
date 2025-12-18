@@ -1,96 +1,146 @@
-import React, { useState } from "react";
-import { base44 } from "@/api/base44Client";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import React, { useState, useEffect } from "react";
+import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { X, CreditCard } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { X, CreditCard, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
+import { fetchWithCsrf } from '@/lib/fetch-with-csrf';
+import { useSession } from "next-auth/react";
 
 export default function PaiementEmpruntDialog({ emprunt, onClose }) {
   const queryClient = useQueryClient();
+  const { data: session } = useSession();
+  const user = session?.user;
+
   const [formData, setFormData] = useState({
     date: new Date().toISOString().split('T')[0],
     montant: '',
-    montant_principal: '',
-    montant_interet: '',
+    mode_paiement: 'Virement',
+    compte_id: '',
     reference: '',
     valide: true,
   });
+
+  // Récupérer les comptes bancaires
+  const { data: comptesBancaires = [] } = useQuery({
+    queryKey: ['comptes-bancaires', user?.id],
+    queryFn: async () => {
+      if (!user?.id) return [];
+      const response = await fetch('/api/comptes-bancaires');
+      if (!response.ok) return [];
+      return response.json();
+    },
+    enabled: !!user?.id,
+  });
+
+  // Filtrer les comptes actifs
+  const comptesActifs = comptesBancaires.filter(c => c.actif);
 
   // Calculer suggestion de paiement mensuel
   const tauxMensuel = emprunt.taux_interet / 12 / 100;
   const montantMensuel = emprunt.montant_initial * tauxMensuel * Math.pow(1 + tauxMensuel, emprunt.duree_mois) / 
     (Math.pow(1 + tauxMensuel, emprunt.duree_mois) - 1);
 
+  // Modes de paiement disponibles
+  const modesPaiement = [
+    'Virement',
+    'Chèque',
+    'Carte bancaire',
+    'Espèces',
+    'Mobile Money',
+  ];
+
+  // Vérifier si le mode nécessite la sélection d'un compte bancaire
+  const needsBankAccount = ['Virement', 'Chèque', 'Carte bancaire'].includes(formData.mode_paiement);
+
+  // Présélectionner le compte principal au chargement ou au changement de mode
+  useEffect(() => {
+    if (needsBankAccount && !formData.compte_id && comptesActifs.length > 0) {
+      const comptePrincipal = comptesActifs.find(c => c.est_principal);
+      if (comptePrincipal) {
+        setFormData(prev => ({ ...prev, compte_id: comptePrincipal.id }));
+      } else {
+        // Si pas de compte principal, prendre le premier
+        setFormData(prev => ({ ...prev, compte_id: comptesActifs[0].id }));
+      }
+    }
+    // Réinitialiser compte_id si mode ne nécessite pas de sélection
+    if (!needsBankAccount && formData.compte_id) {
+      setFormData(prev => ({ ...prev, compte_id: '' }));
+    }
+  }, [formData.mode_paiement, needsBankAccount, comptesActifs.length]);
+
   const paiementMutation = useMutation({
     mutationFn: async (data) => {
-      const montant = parseFloat(data.montant);
-      const montantPrincipal = parseFloat(data.montant_principal) || montant * 0.8;
-      const montantInteret = parseFloat(data.montant_interet) || montant * 0.2;
-
-      const nouveauPaiement = {
+      const payload = {
+        montant: parseFloat(data.montant),
         date: data.date,
-        montant: montant,
-        montant_principal: montantPrincipal,
-        montant_interet: montantInteret,
+        mode_paiement: data.mode_paiement,
         reference: data.reference,
         valide: data.valide,
       };
 
-      // Parser les paiements existants s'ils sont en string JSON
-      let paiementsExistants = [];
-      if (emprunt.paiements) {
-        if (typeof emprunt.paiements === 'string') {
-          try {
-            paiementsExistants = JSON.parse(emprunt.paiements);
-          } catch (e) {
-            console.error('Erreur parsing paiements:', e);
-            paiementsExistants = [];
-          }
-        } else if (Array.isArray(emprunt.paiements)) {
-          paiementsExistants = emprunt.paiements;
-        }
+      // Ajouter compte_id si nécessaire
+      if (data.compte_id) {
+        payload.compte_id = data.compte_id;
       }
 
-      const nouveauxPaiements = [...paiementsExistants, nouveauPaiement];
-      const nouveauMontantRembourse = (emprunt.montant_rembourse || 0) + montant;
-      const nouveauMontantRestant = emprunt.montant_initial - nouveauMontantRembourse;
-
-      const nouveauStatut = nouveauMontantRestant <= 0 ? 'Soldé' : emprunt.statut;
-
-      console.log('🔍 Debug paiement:', {
-        paiementsExistants,
-        nouveauPaiement,
-        nouveauxPaiements,
-        montantTotal: nouveauMontantRembourse
+      const response = await fetchWithCsrf(`/api/emprunts/${emprunt.id}/paiements`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
       });
 
-      return base44.entities.Emprunt.update(emprunt.id, {
-        paiements: nouveauxPaiements,
-        montant_rembourse: nouveauMontantRembourse,
-        montant_restant: nouveauMontantRestant,
-        statut: nouveauStatut,
-      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Erreur lors de l\'enregistrement du paiement');
+      }
+
+      return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ['emprunts'] });
-      toast.success('Paiement enregistré');
+      queryClient.invalidateQueries({ queryKey: ['comptes-bancaires'] });
+      toast.success(result.message || 'Paiement enregistré avec succès');
       onClose();
     },
     onError: (error) => {
-      toast.error("Erreur: " + error.message);
+      toast.error(error.message || 'Erreur lors de l\'enregistrement du paiement');
     }
   });
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    
+    // Validation du montant
     if (!formData.montant || parseFloat(formData.montant) <= 0) {
       toast.error("Veuillez saisir un montant valide");
       return;
     }
+
+    // Validation du compte bancaire si nécessaire
+    if (needsBankAccount && !formData.compte_id) {
+      toast.error("Veuillez sélectionner un compte bancaire");
+      return;
+    }
+
+    // Vérification du solde si un compte bancaire est sélectionné
+    if (formData.compte_id) {
+      const compteSelectionne = comptesActifs.find(c => c.id === formData.compte_id);
+      if (compteSelectionne) {
+        const montantPaiement = parseFloat(formData.montant);
+        if (compteSelectionne.solde_actuel < montantPaiement) {
+          toast.error(`Solde insuffisant ! Le compte "${compteSelectionne.nom}" a un solde de ${compteSelectionne.solde_actuel.toLocaleString()} FCFA`);
+          return;
+        }
+      }
+    }
+
     paiementMutation.mutate(formData);
   };
 
@@ -162,29 +212,94 @@ export default function PaiementEmpruntDialog({ emprunt, onClose }) {
               />
             </div>
 
-            <div className="grid md:grid-cols-2 gap-4">
-              <div>
-                <Label>Montant principal</Label>
-                <Input
-                  type="number"
-                  value={formData.montant_principal}
-                  onChange={(e) => setFormData({...formData, montant_principal: e.target.value})}
-                  placeholder="Auto"
-                  step="0.01"
-                />
-              </div>
-
-              <div>
-                <Label>Montant intérêts</Label>
-                <Input
-                  type="number"
-                  value={formData.montant_interet}
-                  onChange={(e) => setFormData({...formData, montant_interet: e.target.value})}
-                  placeholder="Auto"
-                  step="0.01"
-                />
-              </div>
+            <div>
+              <Label>Mode de paiement *</Label>
+              <Select
+                value={formData.mode_paiement}
+                onValueChange={(value) => setFormData({...formData, mode_paiement: value})}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Sélectionner un mode" />
+                </SelectTrigger>
+                <SelectContent>
+                  {modesPaiement.map((mode) => (
+                    <SelectItem key={mode} value={mode}>
+                      {mode}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
+
+            {/* Sélection du compte bancaire (si Virement/Chèque/Carte) */}
+            {needsBankAccount && (
+              <div>
+                <Label>Compte bancaire *</Label>
+                <Select
+                  value={formData.compte_id}
+                  onValueChange={(value) => setFormData({...formData, compte_id: value})}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Sélectionner un compte" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {comptesActifs.length === 0 ? (
+                      <div className="p-2 text-sm text-muted-foreground text-center">
+                        Aucun compte bancaire actif
+                      </div>
+                    ) : (
+                      comptesActifs.map((compte) => (
+                        <SelectItem key={compte.id} value={compte.id}>
+                          <div className="flex justify-between items-center w-full">
+                            <span className="font-medium">{compte.nom}</span>
+                            <span className={`text-xs ml-4 ${
+                              compte.solde_actuel >= 0 ? 'text-green-600' : 'text-red-600'
+                            }`}>
+                              {compte.solde_actuel.toLocaleString()} FCFA
+                            </span>
+                          </div>
+                        </SelectItem>
+                      ))
+                    )}
+                  </SelectContent>
+                </Select>
+                {formData.compte_id && (() => {
+                  const compteSelectionne = comptesActifs.find(c => c.id === formData.compte_id);
+                  const montantPaiement = parseFloat(formData.montant) || 0;
+                  const soldeApres = compteSelectionne ? compteSelectionne.solde_actuel - montantPaiement : 0;
+                  const soldeInsuffisant = compteSelectionne && compteSelectionne.solde_actuel < montantPaiement;
+
+                  return (
+                    <div className="mt-2">
+                      {soldeInsuffisant && montantPaiement > 0 && (
+                        <Alert variant="destructive" className="mb-2">
+                          <AlertCircle className="h-4 w-4" />
+                          <AlertDescription>
+                            Solde insuffisant ! Le solde actuel est de {compteSelectionne.solde_actuel.toLocaleString()} FCFA
+                          </AlertDescription>
+                        </Alert>
+                      )}
+                      {!soldeInsuffisant && montantPaiement > 0 && (
+                        <p className="text-xs text-muted-foreground">
+                          Solde après paiement : {soldeApres.toLocaleString()} FCFA
+                        </p>
+                      )}
+                    </div>
+                  );
+                })()}
+              </div>
+            )}
+
+            {!needsBankAccount && (
+              <Alert>
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription>
+                  Le montant sera déduit automatiquement du compte approprié ({
+                    formData.mode_paiement === 'Espèces' ? 'Caisse' : 'Mobile Money'
+                  })
+                </AlertDescription>
+              </Alert>
+            )}
 
             <div>
               <Label>Référence</Label>

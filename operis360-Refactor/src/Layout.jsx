@@ -6,7 +6,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { createPageUrl } from "@/utils";
 import { useSession, signOut } from "next-auth/react";
 import { useTheme } from "@/contexts/ThemeContext";
-import { LayoutDashboard, FileText, ShoppingCart, Users as UsersIcon, Package, FileText as FileTextIcon, CreditCard, Truck, ShoppingBag, DollarSign, PieChart, Settings, TrendingDown, LogOut, User, Shield, Landmark, Upload, Tag, Share2, Receipt, UserCog, History } from "lucide-react";
+import { LayoutDashboard, FileText, ShoppingCart, Users as UsersIcon, Package, FileText as FileTextIcon, CreditCard, Truck, ShoppingBag, DollarSign, PieChart, Settings, TrendingDown, LogOut, User, Shield, Landmark, Upload, Tag, Share2, Receipt, UserCog, History, Users, Briefcase } from "lucide-react";
+import { toast } from "sonner";
 import {
   Sidebar,
   SidebarContent,
@@ -114,6 +115,25 @@ const NAVIGATION_ITEMS = [
         title: "Import / Export",
         url: "/import-export",
         icon: Upload,
+      },
+    ]
+  },
+  {
+    section: "Business",
+    items: [
+      {
+        title: "CRM",
+        url: "/crm",
+        icon: Users,
+        disabled: true,
+        comingSoon: true,
+      },
+      {
+        title: "RH",
+        url: "/rh",
+        icon: Briefcase,
+        disabled: true,
+        comingSoon: true,
       },
     ]
   },
@@ -513,17 +533,29 @@ export default function Layout({ children, currentPageName }) {
                     {section.items.map((item) => {
                       // Les items admin ne sont jamais désactivés
                       const isAdminSection = section.section === "Administration";
-                      const isDisabled = isPending && !isAdminSection;
+                      const isDisabled = (isPending && !isAdminSection) || item.disabled;
+                      const isComingSoon = item.comingSoon;
+                      
+                      const handleComingSoonClick = (e) => {
+                        if (isComingSoon) {
+                          e.preventDefault();
+                          toast.info(`${item.title} sera bientôt disponible !`, {
+                            description: "Cette fonctionnalité est en cours de développement.",
+                            duration: 3000,
+                          });
+                        }
+                      };
+                      
                       return (
                         <SidebarMenuItem key={item.title}>
                           <SidebarMenuButton
                             asChild={!isDisabled}
-                            disabled={isDisabled}
+                            disabled={isDisabled && !isComingSoon}
                             className={`transition-all duration-300 rounded-xl mb-1 ${
                               isDisabled
                                 ? isDarkMode
-                                  ? 'opacity-40 cursor-not-allowed bg-slate-800/50 text-slate-600'
-                                  : 'opacity-40 cursor-not-allowed bg-slate-100 text-slate-400'
+                                  ? 'opacity-50 cursor-pointer bg-slate-800/30 text-slate-500 hover:bg-slate-800/50'
+                                  : 'opacity-50 cursor-pointer bg-slate-50 text-slate-400 hover:bg-slate-100'
                                 : pathname === item.url
                                 ? isDarkMode
                                   ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white hover:text-white shadow-lg shadow-blue-500/30'
@@ -533,7 +565,24 @@ export default function Layout({ children, currentPageName }) {
                                 : 'text-slate-600 hover:bg-blue-50 hover:text-blue-900'
                             }`}
                           >
-                            {isDisabled ? (
+                            {isDisabled && isComingSoon ? (
+                              <div 
+                                onClick={handleComingSoonClick} 
+                                className="flex items-center justify-between gap-3 px-4 py-3 w-full"
+                              >
+                                <div className="flex items-center gap-3">
+                                  <item.icon className="w-5 h-5" />
+                                  <span className="font-medium">{item.title}</span>
+                                </div>
+                                <span className={`text-xs px-2 py-0.5 rounded-full ${
+                                  isDarkMode 
+                                    ? 'bg-amber-900/50 text-amber-400 border border-amber-700/50' 
+                                    : 'bg-amber-100 text-amber-700 border border-amber-300'
+                                }`}>
+                                  Bientôt
+                                </span>
+                              </div>
+                            ) : isDisabled ? (
                               <div className="flex items-center gap-3 px-4 py-3">
                                 <item.icon className="w-5 h-5" />
                                 <span className="font-medium">{item.title}</span>

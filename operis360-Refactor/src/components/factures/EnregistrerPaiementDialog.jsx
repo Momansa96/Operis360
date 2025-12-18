@@ -1,20 +1,24 @@
-import React, { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import React, { useState, useEffect } from 'react';
+import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { X, DollarSign, Calendar, CreditCard, FileText } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { X, DollarSign, Calendar, CreditCard, FileText, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatCurrency, useAppConfig } from '../utils/CurrencyFormatter';
 import { fetchWithCsrf } from '@/lib/fetch-with-csrf';
+import { useSession } from "next-auth/react";
 
 export default function EnregistrerPaiementDialog({ facture, onClose, onSuccess }) {
   const config = useAppConfig();
   const formatMontant = (montant) => formatCurrency(montant, config);
   const queryClient = useQueryClient();
+  const { data: session } = useSession();
+  const user = session?.user;
 
   const montantRestant = facture.montant_total - (facture.montant_paye || 0);
 
@@ -22,19 +26,69 @@ export default function EnregistrerPaiementDialog({ facture, onClose, onSuccess 
     montant: montantRestant,
     date_paiement: new Date().toISOString().split('T')[0],
     mode_paiement: 'Virement',
+    compte_id: '',
     reference: '',
     notes: '',
   });
 
+  // Récupérer les comptes bancaires
+  const { data: comptesBancaires = [], isLoading: loadingComptes } = useQuery({
+    queryKey: ['comptes-bancaires', user?.id],
+    queryFn: async () => {
+      if (!user?.id) {
+        console.log('❌ Pas de user.id disponible');
+        return [];
+      }
+      console.log('🔍 Récupération des comptes bancaires pour user:', user.id);
+      const response = await fetch('/api/comptes-bancaires');
+      if (!response.ok) {
+        console.log('❌ Erreur lors de la récupération des comptes:', response.status);
+        return [];
+      }
+      const comptes = await response.json();
+      console.log('📦 Comptes récupérés:', comptes);
+      return comptes;
+    },
+    enabled: !!user?.id,
+  });
+
+  // Filtrer les comptes actifs
+  const comptesActifs = comptesBancaires.filter(c => c.actif);
+  
+  // Log pour débogage
+  useEffect(() => {
+    console.log('💳 Comptes bancaires:', comptesBancaires);
+    console.log('✅ Comptes actifs:', comptesActifs);
+    console.log('👤 User:', user);
+  }, [comptesBancaires, comptesActifs, user]);
+
   const modesPaiement = [
     'Virement',
-    'Espèces',
     'Chèque',
-    'Mobile Money',
     'Carte bancaire',
+    'Espèces',
+    'Mobile Money',
     'Prélèvement',
     'Autre',
   ];
+
+  // Vérifier si le mode nécessite la sélection d'un compte bancaire
+  const needsBankAccount = ['Virement', 'Chèque', 'Carte bancaire'].includes(formData.mode_paiement);
+
+  // Présélectionner le compte principal
+  useEffect(() => {
+    if (needsBankAccount && !formData.compte_id && comptesActifs.length > 0) {
+      const comptePrincipal = comptesActifs.find(c => c.est_principal);
+      if (comptePrincipal) {
+        setFormData(prev => ({ ...prev, compte_id: comptePrincipal.id }));
+      } else {
+        setFormData(prev => ({ ...prev, compte_id: comptesActifs[0].id }));
+      }
+    }
+    if (!needsBankAccount && formData.compte_id) {
+      setFormData(prev => ({ ...prev, compte_id: '' }));
+    }
+  }, [formData.mode_paiement, needsBankAccount, comptesActifs.length]);
 
   const paiementMutation = useMutation({
     mutationFn: async (data) => {
@@ -54,6 +108,8 @@ export default function EnregistrerPaiementDialog({ facture, onClose, onSuccess 
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ['factures'] });
       queryClient.invalidateQueries({ queryKey: ['factures', facture.id] });
+      queryClient.invalidateQueries({ queryKey: ['comptes-bancaires'] });
+      queryClient.invalidateQueries({ queryKey: ['paiements'] });
       toast.success(result.message || 'Paiement enregistré avec succès');
       if (onSuccess) onSuccess(result);
       onClose();
@@ -74,6 +130,24 @@ export default function EnregistrerPaiementDialog({ facture, onClose, onSuccess 
     if (formData.montant > montantRestant) {
       toast.error(`Le montant ne peut pas dépasser ${formatMontant(montantRestant)}`);
       return;
+    }
+
+    // Validation du compte bancaire si nécessaire
+    if (needsBankAccount && !formData.compte_id) {
+      toast.error("Veuillez sélectionner un compte bancaire");
+      return;
+    }
+
+    // Vérification du solde si un compte bancaire est sélectionné
+    if (formData.compte_id) {
+      const compteSelectionne = comptesActifs.find(c => c.id === formData.compte_id);
+      if (compteSelectionne) {
+        const montantPaiement = parseFloat(formData.montant);
+        if (compteSelectionne.solde_actuel < montantPaiement) {
+          toast.error(`Solde insuffisant ! Le compte "${compteSelectionne.nom}" a un solde de ${compteSelectionne.solde_actuel.toLocaleString()} FCFA`);
+          return;
+        }
+      }
     }
 
     paiementMutation.mutate(formData);
@@ -221,6 +295,77 @@ export default function EnregistrerPaiementDialog({ facture, onClose, onSuccess 
                 </Select>
               </div>
             </div>
+
+            {/* Sélection du compte bancaire (si Virement/Chèque/Carte) */}
+            {needsBankAccount && (
+              <div>
+                <Label>Compte bancaire *</Label>
+                <Select
+                  value={formData.compte_id}
+                  onValueChange={(value) => setFormData({...formData, compte_id: value})}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Sélectionner un compte" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {loadingComptes ? (
+                      <div className="p-2 text-sm text-muted-foreground text-center">
+                        Chargement des comptes...
+                      </div>
+                    ) : comptesActifs.length === 0 ? (
+                      <div className="p-3">
+                        <p className="text-sm text-red-600 font-medium mb-2">Aucun compte bancaire actif</p>
+                        <p className="text-xs text-muted-foreground">
+                          Total de comptes : {comptesBancaires.length}<br/>
+                          Comptes actifs : {comptesActifs.length}<br/>
+                          User ID : {user?.id || 'Non défini'}
+                        </p>
+                      </div>
+                    ) : (
+                      comptesActifs.map((compte) => (
+                        <SelectItem key={compte.id} value={compte.id}>
+                          <div className="flex justify-between items-center w-full">
+                            <span className="font-medium">{compte.nom}</span>
+                            <span className={`text-xs ml-4 ${
+                              compte.solde_actuel >= 0 ? 'text-green-600' : 'text-red-600'
+                            }`}>
+                              {compte.solde_actuel.toLocaleString()} FCFA
+                            </span>
+                          </div>
+                        </SelectItem>
+                      ))
+                    )}
+                  </SelectContent>
+                </Select>
+                {formData.compte_id && (() => {
+                  const compteSelectionne = comptesActifs.find(c => c.id === formData.compte_id);
+                  const montantPaiement = parseFloat(formData.montant) || 0;
+                  const soldeApres = compteSelectionne ? compteSelectionne.solde_actuel + montantPaiement : 0;
+                  const soldeInsuffisant = compteSelectionne && compteSelectionne.solde_actuel < 0 && soldeApres < 0;
+
+                  return (
+                    <div className="mt-2">
+                      {montantPaiement > 0 && (
+                        <p className={`text-xs ${soldeInsuffisant ? 'text-red-600' : 'text-muted-foreground'}`}>
+                          Solde après encaissement : {soldeApres.toLocaleString()} FCFA
+                        </p>
+                      )}
+                    </div>
+                  );
+                })()}
+              </div>
+            )}
+
+            {!needsBankAccount && (
+              <Alert>
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription>
+                  Le montant sera crédité automatiquement au compte approprié ({
+                    formData.mode_paiement === 'Espèces' ? 'Caisse' : 'Mobile Money'
+                  })
+                </AlertDescription>
+              </Alert>
+            )}
 
             {/* Aperçu simplifié */}
             {formData.montant > 0 && formData.montant >= montantRestant && (

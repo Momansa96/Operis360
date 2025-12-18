@@ -4,7 +4,7 @@ import React, { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { useTheme } from "@/contexts/ThemeContext";
-import { TrendingUp, TrendingDown, Wallet, Calendar, Download, CreditCard, Bell, CheckCircle2, AlertCircle, Building2, Smartphone } from "lucide-react";
+import { TrendingUp, TrendingDown, Wallet, Calendar, Download, CreditCard, Bell, CheckCircle2, AlertCircle, Building2, Smartphone, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -17,7 +17,7 @@ import RecettesDepensesChart from "../components/finances/RecettesDepensesChart"
 import FluxTresorerie from "../components/finances/FluxTresorerie";
 import ComptesBancaires from "../components/finances/ComptesBancaires";
 import AlertesEcheances from "../components/finances/AlertesEcheances";
-import PlanTresorerie from "../components/finances/PlanTresorerie";
+import CrediterTresorerieDialog from "../components/finances/CrediterTresorerieDialog";
 
 export default function Tresorerie() {
   const { isDarkMode } = useTheme();
@@ -27,6 +27,7 @@ export default function Tresorerie() {
   const [activeTab, setActiveTab] = useState("overview");
   const [successMessage, setSuccessMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
+  const [showCrediterDialog, setShowCrediterDialog] = useState(false);
 
   const { data: session } = useSession();
   const user = session?.user;
@@ -91,12 +92,36 @@ export default function Tresorerie() {
     enabled: !!user?.id,
   });
 
+  // Récupérer les emprunts
+  const { data: emprunts = [] } = useQuery({
+    queryKey: ['emprunts', user?.id],
+    queryFn: async () => {
+      if (!user?.id) return [];
+      const response = await fetch('/api/emprunts');
+      if (!response.ok) return [];
+      return response.json();
+    },
+    enabled: !!user?.id,
+  });
+
   // Récupérer les comptes bancaires
   const { data: comptesBancaires = [] } = useQuery({
     queryKey: ['comptes-bancaires', user?.id],
     queryFn: async () => {
       if (!user?.id) return [];
       const response = await fetch('/api/comptes-bancaires');
+      if (!response.ok) return [];
+      return response.json();
+    },
+    enabled: !!user?.id,
+  });
+
+  // Récupérer les transactions bancaires
+  const { data: transactionsBancaires = [] } = useQuery({
+    queryKey: ['transactions-bancaires', user?.id],
+    queryFn: async () => {
+      if (!user?.id) return [];
+      const response = await fetch('/api/transactions-bancaires');
       if (!response.ok) return [];
       return response.json();
     },
@@ -214,26 +239,98 @@ export default function Tresorerie() {
   // Calcul des statistiques
   const stats = useMemo(() => {
     // Calculer entrées (recettes) et sorties (dépenses)
-    const totalEntrees = paiementsClients.reduce((sum, p) => sum + (p.montant || 0), 0);
+    const totalPaiementsClients = paiementsClients.reduce((sum, p) => sum + (p.montant || 0), 0);
+    
+    // Ajouter les emprunts aux entrées (montant initial uniquement)
+    const totalEmprunts = emprunts.reduce((sum, e) => sum + (e.montant_initial || 0), 0);
+    
+    const totalEntrees = totalPaiementsClients + totalEmprunts;
+    
+    // Log pour vérification
+    console.log('💰 Calcul Entrées Totales:', {
+      paiementsClients: totalPaiementsClients,
+      emprunts: totalEmprunts,
+      total: totalEntrees
+    });
 
     // Paiements fournisseurs + paiements dépenses
     const paiementsDepensesSimples = depenses.flatMap(d => d.paiements || []);
-    const toutesLesSorties = [...paiementsFournisseurs, ...paiementsDepensesSimples];
+    
+    // Extraire tous les remboursements d'emprunts
+    const remboursementsEmprunts = emprunts.flatMap(emprunt => {
+      let paiements = [];
+      if (emprunt.paiements) {
+        if (typeof emprunt.paiements === 'string') {
+          try {
+            paiements = JSON.parse(emprunt.paiements);
+          } catch (e) {
+            console.error('Erreur parsing paiements emprunt:', e);
+            paiements = [];
+          }
+        } else if (Array.isArray(emprunt.paiements)) {
+          paiements = emprunt.paiements;
+        }
+      }
+      return paiements.filter(p => p.montant && p.montant > 0);
+    });
+    
+    const toutesLesSorties = [...paiementsFournisseurs, ...paiementsDepensesSimples, ...remboursementsEmprunts];
     const totalSorties = toutesLesSorties.reduce((sum, p) => sum + (p.montant || 0), 0);
 
-    // Solde net de trésorerie par catégorie
-    const soldesCategories = calculerSoldeNetParCategorie(paiementsClients, toutesLesSorties);
+    // Préparer toutes les entrées incluant les transactions bancaires de type Crédit
+    const transactionsCredits = transactionsBancaires
+      .filter(t => t.type === 'Crédit')
+      .map(t => {
+        // Extraire le mode de paiement depuis les notes si présent (format: "Mode: XXX | notes...")
+        let modePaiement = 'Virement';
+        if (t.notes && t.notes.startsWith('Mode: ')) {
+          const match = t.notes.match(/^Mode: ([^|]+)/);
+          if (match) {
+            modePaiement = match[1].trim();
+          }
+        }
+        return { ...t, mode_paiement: modePaiement };
+      });
+    
+    const toutesLesEntrees = [...paiementsClients, ...transactionsCredits];
+
+    // Préparer toutes les sorties incluant les transactions bancaires de type Débit
+    const transactionsDebits = transactionsBancaires
+      .filter(t => t.type === 'Débit')
+      .map(t => {
+        // Extraire le mode de paiement depuis les notes si présent
+        let modePaiement = 'Virement';
+        if (t.notes && t.notes.startsWith('Mode: ')) {
+          const match = t.notes.match(/^Mode: ([^|]+)/);
+          if (match) {
+            modePaiement = match[1].trim();
+          }
+        }
+        return { ...t, mode_paiement: modePaiement };
+      });
+    
+    const toutesLesSortiesAvecTransactions = [...toutesLesSorties, ...transactionsDebits];
+
+    // Solde net de trésorerie par catégorie (incluant les transactions bancaires)
+    const soldesCategories = calculerSoldeNetParCategorie(toutesLesEntrees, toutesLesSortiesAvecTransactions);
 
     const thisMonth = new Date().getMonth();
     const thisYear = new Date().getFullYear();
 
-    const entreesMois = paiementsClients.filter(p => {
+    const paiementsClientsMois = paiementsClients.filter(p => {
       const date = new Date(p.date_paiement);
       return date.getMonth() === thisMonth && date.getFullYear() === thisYear;
     }).reduce((sum, p) => sum + (p.montant || 0), 0);
 
+    const empruntsMois = emprunts.filter(e => {
+      const date = new Date(e.date_debut);
+      return date.getMonth() === thisMonth && date.getFullYear() === thisYear;
+    }).reduce((sum, e) => sum + (e.montant_initial || 0), 0);
+
+    const entreesMois = paiementsClientsMois + empruntsMois;
+
     const sortiesMois = toutesLesSorties.filter(p => {
-      const date = new Date(p.date_paiement);
+      const date = new Date(p.date_paiement || p.date);
       return date.getMonth() === thisMonth && date.getFullYear() === thisYear;
     }).reduce((sum, p) => sum + (p.montant || 0), 0);
 
@@ -296,7 +393,7 @@ export default function Tresorerie() {
       soldeComptes,
       alertesActives,
     };
-  }, [paiementsClients, paiementsFournisseurs, factures, achats, depenses, comptesBancaires, alertes]);
+  }, [paiementsClients, paiementsFournisseurs, factures, achats, depenses, emprunts, comptesBancaires, alertes]);
 
   const exportToCSV = () => {
     const headers = ['Date', 'Type', 'Référence', 'Description', 'Recettes', 'Dépenses'];
@@ -369,18 +466,27 @@ export default function Tresorerie() {
               Suivi de vos flux financiers, comptes et échéances
             </p>
           </div>
-          <Button
-            onClick={exportToCSV}
-            variant="outline"
-            className={`transition-colors duration-300 ${
-              isDarkMode
-                ? 'border-slate-700 hover:bg-slate-800/50 text-slate-200 hover:text-white'
-                : 'border-slate-300 hover:bg-slate-50 text-slate-700'
-            }`}
-          >
-            <Download className="w-4 h-4 mr-2" />
-            Exporter (CSV)
-          </Button>
+          <div className="flex gap-3">
+            <Button
+              onClick={() => setShowCrediterDialog(true)}
+              className="bg-green-600 hover:bg-green-700 text-white"
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              Créditer la trésorerie
+            </Button>
+            <Button
+              onClick={exportToCSV}
+              variant="outline"
+              className={`transition-colors duration-300 ${
+                isDarkMode
+                  ? 'border-slate-700 hover:bg-slate-800/50 text-slate-200 hover:text-white'
+                  : 'border-slate-300 hover:bg-slate-50 text-slate-700'
+              }`}
+            >
+              <Download className="w-4 h-4 mr-2" />
+              Exporter (CSV)
+            </Button>
+          </div>
         </div>
 
         {/* Messages de succès et d'erreur */}
@@ -595,15 +701,10 @@ export default function Tresorerie() {
             <FluxTresorerie
               paiementsClients={paiementsClients}
               paiementsFournisseurs={paiementsFournisseurs}
-              config={config}
-            />
-
-            <PlanTresorerie
-              factures={factures}
-              achats={achats}
               depenses={depenses}
-              soldeTresorerieActuel={stats.soldeTresorerie}
-              formatMontant={formatMontant}
+              emprunts={emprunts}
+              transactionsBancaires={transactionsBancaires}
+              config={config}
             />
           </TabsContent>
 
@@ -630,6 +731,13 @@ export default function Tresorerie() {
           </TabsContent>
         </Tabs>
       </div>
+
+      {/* Dialog Créditer la trésorerie */}
+      {showCrediterDialog && (
+        <CrediterTresorerieDialog 
+          onClose={() => setShowCrediterDialog(false)}
+        />
+      )}
     </div>
   );
 }

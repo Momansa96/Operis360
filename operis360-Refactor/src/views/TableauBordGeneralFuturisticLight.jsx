@@ -68,14 +68,116 @@ export default function TableauBordGeneralFuturisticLight() {
     queryFn: () => base44.entities.Produit.list(),
   });
 
+  const { data: emprunts = [] } = useQuery({
+    queryKey: ['emprunts', user?.id],
+    queryFn: async () => {
+      if (!user?.id) return [];
+      return base44.entities.Emprunt.filter({ created_by: user.id }, '-date_debut');
+    },
+    enabled: !!user?.id,
+  });
+
+  const { data: comptesBancaires = [] } = useQuery({
+    queryKey: ['comptes-bancaires', user?.id],
+    queryFn: async () => {
+      if (!user?.id) return [];
+      const response = await fetch('/api/comptes-bancaires');
+      if (!response.ok) return [];
+      return response.json();
+    },
+    enabled: !!user?.id,
+  });
+
+  const { data: paiementsClients = [] } = useQuery({
+    queryKey: ['paiements', user?.id],
+    queryFn: async () => {
+      if (!user?.id) return [];
+      const response = await fetch('/api/paiements');
+      if (!response.ok) return [];
+      return response.json();
+    },
+    enabled: !!user?.id,
+  });
+
+  const { data: paiementsFournisseurs = [] } = useQuery({
+    queryKey: ['paiements_fournisseurs', user?.id],
+    queryFn: async () => {
+      if (!user?.id) return [];
+      const response = await fetch('/api/paiements-fournisseur');
+      if (!response.ok) return [];
+      return response.json();
+    },
+    enabled: !!user?.id,
+  });
+
+  const { data: transactionsBancaires = [] } = useQuery({
+    queryKey: ['transactions-bancaires', user?.id],
+    queryFn: async () => {
+      if (!user?.id) return [];
+      const response = await fetch('/api/transactions-bancaires');
+      if (!response.ok) return [];
+      return response.json();
+    },
+    enabled: !!user?.id,
+  });
+
   // Calculate stats
   const stats = useMemo(() => {
     const ca_total = factures.reduce((sum, f) => sum + (f.montant_total || 0), 0);
     const ca_paye = factures.reduce((sum, f) => sum + (f.montant_paye || 0), 0);
     const total_depenses = depenses.reduce((sum, d) => sum + (d.montant || 0), 0);
     const total_achats = achats.reduce((sum, a) => sum + (a.montant_total || 0), 0);
-    const solde_tresorerie = ca_paye - total_achats;
+    
+    // Calcul trésorerie EXACTEMENT comme la page Trésorerie
+    // 1. Entrées = Paiements clients (API) + Emprunts
+    const totalPaiementsClients = paiementsClients.reduce((sum, p) => sum + (p.montant || 0), 0);
+    const totalEmprunts = emprunts.reduce((sum, e) => sum + (e.montant_initial || 0), 0);
+    const totalEntrees = totalPaiementsClients + totalEmprunts;
+    
+    // 2. Sorties = Paiements fournisseurs + Paiements dépenses + Remboursements emprunts
+    const paiementsDepensesSimples = depenses.flatMap(d => d.paiements || []);
+    
+    // Extraire tous les remboursements d'emprunts
+    const remboursementsEmprunts = emprunts.flatMap(emprunt => {
+      let paiements = [];
+      if (emprunt.paiements) {
+        if (typeof emprunt.paiements === 'string') {
+          try {
+            paiements = JSON.parse(emprunt.paiements);
+          } catch (e) {
+            console.error('Erreur parsing paiements emprunt:', e);
+            paiements = [];
+          }
+        } else if (Array.isArray(emprunt.paiements)) {
+          paiements = emprunt.paiements;
+        }
+      }
+      return paiements.filter(p => p.montant && p.montant > 0);
+    });
+    
+    const toutesLesSorties = [...paiementsFournisseurs, ...paiementsDepensesSimples, ...remboursementsEmprunts];
+    const totalSorties = toutesLesSorties.reduce((sum, p) => sum + (p.montant || 0), 0);
+    
+    // 3. Solde initial des comptes bancaires
+    const soldeInitialComptes = comptesBancaires.reduce((sum, c) =>
+      c.actif ? sum + (c.solde_initial || 0) : sum, 0
+    );
+    
+    // 4. Solde trésorerie = Solde initial + Entrées - Sorties (EXACTEMENT comme Trésorerie)
+    const solde_tresorerie = soldeInitialComptes + totalEntrees - totalSorties;
     const resultat_net = ca_total - total_depenses;
+
+    console.log('💰 Dashboard Futuristic Light - Calcul Trésorerie:', {
+      soldeInitialComptes,
+      totalEntrees: { paiementsClients: totalPaiementsClients, emprunts: totalEmprunts, total: totalEntrees },
+      totalSorties: { 
+        paiementsFournisseurs: paiementsFournisseurs.reduce((s, p) => s + (p.montant || 0), 0),
+        paiementsDepenses: paiementsDepensesSimples.reduce((s, p) => s + (p.montant || 0), 0),
+        remboursementsEmprunts: remboursementsEmprunts.reduce((s, p) => s + (p.montant || 0), 0),
+        total: totalSorties
+      },
+      solde_tresorerie
+    });
 
     // Calculate monthly CA (current month only)
     const now = new Date();
@@ -109,7 +211,7 @@ export default function TableauBordGeneralFuturisticLight() {
       nbFacturesMois: facturesMoisCourant.length,
       chartData,
     };
-  }, [factures, achats, depenses, clients, fournisseurs, produits]);
+  }, [factures, achats, depenses, clients, fournisseurs, produits, emprunts, comptesBancaires, paiementsClients, paiementsFournisseurs, transactionsBancaires]);
 
   if (loadingFactures) {
     return (
